@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
+      titulo: ${{ steps.versao.outputs.titulo }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,6 +38,8 @@ jobs:
             echo "::error::A tag $GITHUB_REF_NAME não bate com __version__ ($v) em aprendiz/__init__.py."; exit 1
           fi
           echo "versao=$v" >> "$GITHUB_OUTPUT"
+          # "LTS" no título da release quando o CHANGELOG marca a versão assim: ## [2.10.0] - data · LTS
+          if grep -q "^## \[$v\].*LTS" CHANGELOG.md; then echo "titulo=Aprendiz $v LTS"; else echo "titulo=Aprendiz $v"; fi >> "$GITHUB_OUTPUT"
       - name: Notas da versão (a seção do CHANGELOG.md precisa existir)
         run: |
           python3 - "${{ steps.versao.outputs.versao }}" > notas.md <<'PY'
@@ -197,5 +200,5 @@ jobs:
             gh release upload "$TAG" arquivos/* --clobber -R "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" arquivos/* -R "$GITHUB_REPOSITORY" \
-              --title "Aprendiz ${TAG#v}" --notes-file baixados/notas/notas.md
+              --title "${{ needs.linux.outputs.titulo }}" --notes-file baixados/notas/notas.md
           fi

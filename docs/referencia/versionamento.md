@@ -33,6 +33,20 @@ estava instalado deixa de funcionar.
 4. Com tudo testado (suíte, homologação com a loja), o branch entra na `main`, o CHANGELOG
    ganha a data e sai a tag `v2.6.0`, com a release.
 5. Depois disso, só correções: `2.6.1`, `2.6.2`…
+6. A release é publicada pelo workflow [Lançamento](../../.github/workflows/lancamento.yml) ao subir a
+   tag: ele monta os instaladores, homologa cada um e cria a release com as notas do CHANGELOG.
+
+## Versão de longo suporte (LTS)
+
+Uma versão MENOR pode ser marcada como **LTS**: a indicada para quem usa o Aprendiz no dia a dia,
+pelo instalador. A primeira é a **2.10 LTS**.
+
+- A linha LTS recebe **só correções** (`2.10.1`, `2.10.2`…), feitas no branch `lts-2.10` e levadas
+  também para a `main`. Nada de recurso novo, addon novo obrigatório ou mudança de comportamento.
+- A `main` continua recebendo os pacotes de melhorias (`2.11`, `2.12`…), que saem como versões comuns.
+- O formato `.aprendiz` e o banco da LTS continuam abertos pelas versões seguintes: atualizar sai da
+  LTS sem perder nada.
+- Uma LTS vale até a seguinte ser publicada. A release e o CHANGELOG trazem "LTS" no título.
 
 ## Addons
 

@@ -6,6 +6,14 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.10.0] - 2026-12-03 · LTS
+
+Primeira **versão de longo suporte** do Aprendiz e a primeira com **instaladores**: baixe, instale com
+dois cliques e use, sem Python, sem terminal e sem internet. A linha 2.10 recebe só correções
+([política da LTS](docs/referencia/versionamento.md#versão-de-longo-suporte-lts)). Junta a Ponte Jano
+(2.8) e o texto tirado da frase (2.9): com a Calculadora RTC Fácil 1.9 aberta, o botão *Perguntar ao
+Aprendiz* abre o assistente ao lado, e ele executa os pedidos na tela da calculadora.
+
 ### Adicionado
 - **Instaladores com ícone** na página de versões: `.exe` (Windows), `.deb` (Debian, Ubuntu, Mint) e
   `.rpm` (Fedora, openSUSE), além das versões portáteis `.zip` e `.tar.gz`. Levam o executável do
@@ -754,7 +762,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...v2.9.0
 [2.8.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.7.0...v2.8.0
