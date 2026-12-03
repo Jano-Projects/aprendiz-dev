@@ -180,6 +180,7 @@ def test_ambiguidade_vira_pergunta_com_opcoes(no_modo_ferramenta, aberta):
 def test_confirma_antes_de_gravar(no_modo_ferramenta, aberta):
     texto, _ = no_modo_ferramenta("salva o arquivo agora")
     assert "Confirma?" in texto and aberta == []
+    assert "Salva o arquivo." in texto and "()" not in texto   # diz o que vai fazer, sem parênteses vazios
     texto, _ = no_modo_ferramenta("sim")
     assert texto == "salvar feito." and aberta[0]["confirmado"] is True
 

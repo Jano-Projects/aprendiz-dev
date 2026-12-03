@@ -1476,9 +1476,14 @@ class Assistente:
         if self.ponte.precisa_confirmar(pedido) and not pedido.confirmado:
             etapas.marcar("Ponte", {**info, "situacao": "aguardando confirmação"})
             etapas.meta["ponte"] = {"pendente": pedido.como_dict(), "confirmar": True}
+            acao = self.ponte.acao(ferramenta, pedido.acao) or {}
+            texto = f"Vou executar **{pedido.acao}**"
+            if acao.get("descricao"):
+                texto += f": {acao['descricao']}"
             valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
-            return (f"Vou executar **{pedido.acao}** ({valores}). Confirma? (sim/não)",
-                    "ferramenta", [])
+            if valores:
+                texto += f"\nCom {valores}."
+            return texto + "\nConfirma? (sim/não)", "ferramenta", []
         try:
             retorno = self.ponte.chamar(pedido)
         except ErroPonte as erro:
