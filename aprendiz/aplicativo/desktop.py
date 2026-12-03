@@ -271,6 +271,8 @@ def main(argv: list[str] | None = None) -> None:
                 elif resultado is False:
                     webbrowser.open(url)
                     esperar_interface(app)
+    except KeyboardInterrupt:   # Ctrl+C no terminal com a janela aberta: encerra sem traceback
+        pass
     finally:
         servidor.should_exit = True
         log("Até logo!")
