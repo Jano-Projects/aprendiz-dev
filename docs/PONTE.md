@@ -1,0 +1,166 @@
+# Ponte Jano — especificação (ponte 1)
+
+Contrato que liga o Aprendiz às ferramentas do Projeto Jano (Calculadora RTC, JasperLivre e outras).
+Tudo roda na própria máquina: nada sai para a rede.
+
+## 1. Papéis
+
+| Papel | Quem | O que faz |
+|---|---|---|
+| `assistente` | Aprendiz | Lê os manifestos, entende o pedido do usuário e chama as ações |
+| `ferramenta` | Calculadora RTC, JasperLivre… | Declara suas ações, executa e mostra o resultado na própria tela |
+
+## 2. Pasta de manifestos
+
+| | Todos os usuários (instalação com admin) | Só o usuário (sem admin) |
+|---|---|---|
+| Linux | `/usr/share/jano/ferramentas/` | `$XDG_DATA_HOME/jano/ferramentas/` (padrão `~/.local/share/jano/ferramentas/`) |
+| Windows | `%ProgramData%\Jano\ferramentas\` | `%LOCALAPPDATA%\Jano\ferramentas\` |
+
+Regras:
+
+1. **Todo instalador da Jano cria a pasta se ela não existir**, sem erro se já existir.
+2. Cada programa grava **apenas** o próprio arquivo: `<id>.json`.
+3. Na desinstalação, cada programa apaga **apenas** o próprio arquivo; a pasta só é removida se ficar vazia.
+4. Instalação sem permissão de administrador: o instalador avisa e usa o nível do usuário.
+5. O assistente lê os dois níveis; para o mesmo `id`, **o do usuário prevalece**.
+6. Pasta ausente ou vazia = nenhuma integração; nunca é erro.
+7. A pasta só guarda informação pública. **Nunca** token, senha ou dado do usuário.
+
+## 3. Manifesto (`<id>.json`)
+
+```json
+{
+  "ponte": 1,
+  "papel": "ferramenta",
+  "id": "calculadora-rtc",
+  "nome": "Calculadora RTC Fácil",
+  "versao": "1.7.0",
+  "descricao": "Calcula tributos da Reforma Tributária (CBS, IBS, IS).",
+  "addon_recomendado": "aplicacao-calculadora-rtc",
+  "acoes": [
+    {
+      "nome": "comparar_tributacao",
+      "descricao": "Compara a tributação de um item em duas datas.",
+      "parametros": {
+        "item":   { "tipo": "texto", "obrigatorio": true,  "descricao": "Produto ou NCM" },
+        "data_1": { "tipo": "data",  "obrigatorio": true,  "descricao": "Primeira data" },
+        "data_2": { "tipo": "data",  "obrigatorio": true,  "descricao": "Segunda data" }
+      },
+      "exemplos": [
+        "qual a diferença de imposto do chocolate hoje e em 01/03/2027",
+        "compara o imposto do café entre hoje e o ano que vem"
+      ],
+      "confirmar": false
+    }
+  ]
+}
+```
+
+Campos:
+
+- `id`: minúsculas, números e hífen; igual ao nome do arquivo.
+- `addon_recomendado`: addon `.aprendiz` da classe *aplicação* que ensina o vocabulário da ferramenta (opcional).
+- `exemplos`: frases que o addon usa para ligar a fala do usuário à ação.
+- `confirmar: true`: ações que gravam, sobrescrevem ou apagam. O assistente **pergunta ao usuário antes** e envia `"confirmado": true`.
+
+Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM-DD`), `lista` (com `"itens": {tipo}`), `escolha` (com `"opcoes": [...]`).
+
+### Manifesto do assistente (`aprendiz.json`)
+
+```json
+{
+  "ponte": 1,
+  "papel": "assistente",
+  "id": "aprendiz",
+  "nome": "Aprendiz",
+  "versao": "3.0.0",
+  "executavel": "/opt/jano/aprendiz/executar",
+  "abrir_em_ferramenta": ["--ferramenta", "{id}"]
+}
+```
+
+A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
+`executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id.
+
+## 4. Arquivo de execução (privado)
+
+Enquanto está aberta, a ferramenta mantém um arquivo só do usuário dizendo onde e como falar com ela:
+
+| Sistema | Pasta |
+|---|---|
+| Linux | `$XDG_STATE_HOME/jano/ponte/` (padrão `~/.local/state/jano/ponte/`), permissão `0700`; arquivo `0600` |
+| Windows | `%LOCALAPPDATA%\Jano\ponte\` |
+
+`<id>.json`:
+
+```json
+{ "ponte": 1, "id": "calculadora-rtc", "porta": 41873, "token": "…", "pid": 12345, "iniciado_em": "2026-12-03T10:52:00" }
+```
+
+- Porta escolhida pelo sistema ao abrir (porta 0), escutando **somente em `127.0.0.1`**.
+- Token novo a cada abertura (`secrets.token_urlsafe(32)` ou equivalente).
+- Ao fechar, a ferramenta apaga o arquivo. Se sobrar um arquivo antigo, o assistente o trata como "ferramenta fechada" quando `/ponte/saude` não responder.
+
+## 5. Canal HTTP
+
+### `GET /ponte/saude` (sem token)
+
+```json
+{ "ok": true, "id": "calculadora-rtc", "versao": "1.7.0", "ponte": 1 }
+```
+
+### `POST /ponte/acao`
+
+Cabeçalho obrigatório: `Authorization: Bearer <token>`.
+
+```json
+{ "id_pedido": "a1b2", "acao": "comparar_tributacao",
+  "parametros": { "item": "chocolate", "data_1": "2026-12-03", "data_2": "2027-03-01" },
+  "confirmado": false }
+```
+
+Sucesso:
+
+```json
+{ "ok": true, "id_pedido": "a1b2",
+  "resultado": { "...": "dados estruturados" },
+  "mensagem": "Texto curto para o assistente mostrar no chat." }
+```
+
+Falha:
+
+```json
+{ "ok": false, "id_pedido": "a1b2",
+  "erro": { "codigo": "parametro_invalido", "mensagem": "Data fora do período da reforma.", "campo": "data_2",
+            "opcoes": ["chocolate em barra", "bombom", "achocolatado em pó"] } }
+```
+
+`campo` e `opcoes` são opcionais. Com `opcoes`, o assistente pergunta ao usuário qual delas e repete o pedido.
+
+| Código | HTTP | Significado |
+|---|---|---|
+| `nao_autorizado` | 401 | Token ausente ou errado |
+| `rota_desconhecida` | 404 | Caminho inexistente |
+| `pedido_invalido` | 400 | JSON malformado |
+| `acao_desconhecida` | 400 | Ação não declarada no manifesto |
+| `parametro_ausente` | 400 | Falta parâmetro obrigatório (`campo` indica qual) |
+| `parametro_invalido` | 400 | Valor fora do tipo ou do domínio |
+| `ambiguo` | 409 | Mais de uma interpretação; ver `opcoes` |
+| `precisa_confirmacao` | 409 | Ação com `confirmar: true` chegou sem `confirmado: true` |
+| `falha_execucao` | 500 | Erro interno da ferramenta |
+
+A ferramenta executa a ação **e atualiza a própria tela** (preenche os campos, destaca o resultado).
+O assistente só mostra a `mensagem` no chat.
+
+## 6. Segurança
+
+- Escutar só em `127.0.0.1`; nunca em `0.0.0.0`.
+- Comparar o token em tempo constante.
+- **Não** enviar cabeçalhos CORS: assim uma página aberta no navegador não consegue chamar a ponte.
+- Validar todos os parâmetros pelo manifesto antes de executar.
+
+## 7. Versão da ponte
+
+`"ponte": 1` só muda quando um campo obrigatório muda ou some. Campos novos e opcionais não mudam o número;
+quem lê ignora campos que não conhece.
