@@ -6,6 +6,13 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.10.1] - 2026-12-03 · LTS
+
+### Corrigido
+- **Ponte Jano:** a confirmação antes de uma ação que grava dizia só o nome técnico, com parênteses vazios
+  quando não havia parâmetro ("Vou executar **compilar** ()"). Agora diz o que a ação faz, pela descrição
+  do manifesto da ferramenta, e lista os valores só quando há algum.
+
 ## [2.10.0] - 2026-12-03 · LTS
 
 Primeira **versão de longo suporte** do Aprendiz e a primeira com **instaladores**: baixe, instale com
@@ -762,7 +769,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...HEAD
+[2.10.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...v2.10.1
 [2.10.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...v2.9.0
 [2.8.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...v2.8.1

@@ -21,4 +21,4 @@ Mapa dos pacotes:
     └── aplicativo/      → caminhos, configurações, atualização e a janela de desktop
 """
 
-__version__ = "2.10.0"
+__version__ = "2.10.1"
