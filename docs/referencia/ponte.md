@@ -74,7 +74,7 @@ Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM
   "papel": "assistente",
   "id": "aprendiz",
   "nome": "Aprendiz",
-  "versao": "2.7.0",
+  "versao": "2.8.0",
   "executavel": "/home/usuario/aprendiz/.venv/bin/python",
   "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"]
 }
