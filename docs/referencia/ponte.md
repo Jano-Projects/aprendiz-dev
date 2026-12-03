@@ -62,6 +62,9 @@ Campos:
 - `id`: minúsculas, números e hífen; igual ao nome do arquivo.
 - `addon_recomendado`: addon `.aprendiz` da classe *aplicação* que ensina o vocabulário da ferramenta (opcional).
 - `exemplos`: frases que o addon usa para ligar a fala do usuário à ação.
+- `palavras` (opcional): a frase precisa ter ao menos uma delas (ou uma data, se a ação recebe data) para virar
+  esta ação. Evita que uma dúvida parecida com o comando seja executada: com `"palavras": ["imposto", "tributo",
+  "cbs"]`, *qual a diferença entre CST e cClassTrib?* vai para a base de conhecimento, e não para a comparação.
 - `confirmar: true`: ações que gravam, sobrescrevem ou apagam. O assistente **pergunta ao usuário antes** e envia `"confirmado": true`.
 
 Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM-DD`), `lista` (com `"itens": {tipo}`), `escolha` (com `"opcoes": [...]`).

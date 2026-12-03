@@ -143,6 +143,16 @@ def test_reconhece_acao_e_parametros(ponte):
     assert pedido.acao == "somar" and pedido.parametros == {"a": 7, "b": 8} and not pedido.falta
 
 
+def test_palavras_da_acao_separam_duvida_de_comando(pastas):
+    sistema, usuario, execucao = pastas
+    acao = {**MANIFESTO["acoes"][1], "palavras": ["imposto", "tributo"]}
+    (usuario / "teste.json").write_text(json.dumps({**MANIFESTO, "acoes": [acao]}))
+    p = Ponte(pastas=[usuario], execucao=execucao, hoje=lambda: HOJE)
+    assert p.interpretar("qual a diferença entre cst e cclasstrib?", "teste") is None
+    assert p.interpretar("qual a diferença de imposto do café entre hoje e 01/03/2027", "teste").acao == "comparar"
+    assert p.interpretar("qual a diferença do café entre hoje e 01/03/2027", "teste").acao == "comparar"  # a data basta
+
+
 def test_mensagem_fora_do_assunto_nao_vira_comando(ponte):
     assert ponte.interpretar("qual a senha do wifi?", "teste") is None
     assert ponte.interpretar("quanto é 7 mais 8", "outra-ferramenta") is None
