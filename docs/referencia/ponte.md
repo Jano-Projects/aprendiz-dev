@@ -76,15 +76,20 @@ Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM
   "nome": "Aprendiz",
   "versao": "2.8.0",
   "executavel": "/home/usuario/aprendiz/.venv/bin/python",
-  "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"]
+  "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"],
+  "pasta_trabalho": "/home/usuario/aprendiz"
 }
 ```
 
 - O Aprendiz grava este arquivo no nível do usuário **a cada abertura** (só reescreve se algo mudou),
   então o caminho do executável fica sempre certo. O instalador pode gravá-lo também.
 - No Windows, `executavel` aponta para o `pythonw.exe` (sem janela de console).
+- `pasta_trabalho` (opcional): a pasta de onde o comando deve rodar. O Aprendiz precisa dela porque
+  `python -m aprendiz` só acha o pacote de dentro da pasta do projeto. No executável empacotado,
+  `abrir_em_ferramenta` é só `["--ferramenta", "{id}"]`.
 - A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
-  `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id.
+  `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id, dentro de `pasta_trabalho`
+(se houver). Se o processo terminar logo com erro, a ferramenta mostra o motivo em vez de ficar calada.
 
 ### Modo ferramenta
 

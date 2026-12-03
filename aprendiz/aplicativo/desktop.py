@@ -43,7 +43,7 @@ import uvicorn
 
 from aprendiz.aplicativo import config
 from aprendiz.api import criar_app
-from aprendiz.capacidades.ponte import executavel_python, registrar_assistente
+from aprendiz.capacidades.ponte import comando_de_abertura, registrar_assistente
 
 NAVEGADORES_CHROMIUM = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
@@ -238,7 +238,8 @@ def main(argv: list[str] | None = None) -> None:
     url = f"http://127.0.0.1:{porta}/"
     log(f"Servidor em {url}  ·  dados em {config.pasta_dados()}")
     # Ponte Jano: avisa às ferramentas que o Aprendiz está instalado (docs/referencia/ponte.md).
-    registrar_assistente(config.VERSAO, executavel_python())
+    executavel, argumentos, pasta_trabalho = comando_de_abertura()
+    registrar_assistente(config.VERSAO, executavel, argumentos=argumentos, pasta_trabalho=pasta_trabalho)
     # Modo ferramenta: janela estreita (a interface entra no layout compacto)
     # e o chat manda o id da ferramenta em cada pergunta.
     tamanho = (1120, 780)

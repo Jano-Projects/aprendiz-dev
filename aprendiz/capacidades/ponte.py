@@ -73,7 +73,9 @@ def pasta_execucao() -> Path:
     return Path(estado) / "jano" / "ponte"
 
 
-def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None) -> Path | None:
+def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None,
+                         argumentos: list[str] | None = None,
+                         pasta_trabalho: str | None = None) -> Path | None:
     """
     Grava (ou atualiza) o manifesto `aprendiz.json` no nível do usuário.
 
@@ -86,8 +88,10 @@ def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None
     manifesto = {
         "ponte": VERSAO_PONTE, "papel": "assistente", "id": "aprendiz",
         "nome": "Aprendiz", "versao": versao, "executavel": executavel,
-        "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"],
+        "abrir_em_ferramenta": argumentos or ["-m", "aprendiz", "--ferramenta", "{id}"],
     }
+    if pasta_trabalho:
+        manifesto["pasta_trabalho"] = pasta_trabalho
     destino = pasta / "aprendiz.json"
     try:
         pasta.mkdir(parents=True, exist_ok=True)
@@ -102,6 +106,21 @@ def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None
         return destino
     except OSError:
         return None
+
+
+def comando_de_abertura() -> tuple[str, list[str], str]:
+    """
+    Como uma ferramenta abre o Aprendiz: (executável, argumentos, pasta de trabalho).
+
+    O pacote `aprendiz` não é instalado no Python do .venv: `python -m aprendiz`
+    só funciona de dentro da pasta do projeto (é o que executar.sh faz com o cd).
+    Por isso o manifesto leva a `pasta_trabalho`. No executável empacotado
+    (PyInstaller), o próprio executável já é o Aprendiz.
+    """
+    if getattr(sys, "frozen", False):
+        return sys.executable, ["--ferramenta", "{id}"], str(Path(sys.executable).parent)
+    raiz = Path(__file__).resolve().parents[2]      # aprendiz/capacidades/ponte.py → raiz
+    return executavel_python(), ["-m", "aprendiz", "--ferramenta", "{id}"], str(raiz)
 
 
 def executavel_python() -> str:

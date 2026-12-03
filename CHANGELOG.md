@@ -6,6 +6,14 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.8.1] - 2026-12-03
+
+### Corrigido
+- **Ponte Jano:** o botão *Perguntar ao Aprendiz* das ferramentas não abria nada. O comando do
+  manifesto (`python -m aprendiz`) só funciona de dentro da pasta do projeto, e a ferramenta o rodava
+  da pasta dela. O `aprendiz.json` agora leva `pasta_trabalho`; no executável empacotado, o comando é
+  o próprio executável.
+
 ## [2.8.0] - 2026-12-03
 
 O Aprendiz passa a trabalhar junto com as ferramentas do Projeto Jano. Aberto de dentro de uma
@@ -720,7 +728,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...HEAD
+[2.8.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.7.0...v2.8.0
 [2.5.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.4.0...v2.5.0

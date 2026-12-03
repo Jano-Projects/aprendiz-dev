@@ -1,6 +1,7 @@
 """Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada (docs/referencia/ponte.md)."""
 
 import json
+from pathlib import Path
 import threading
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -230,3 +231,17 @@ def test_api_lista_ferramentas(tmp_path, ponte):
     lista = TestClient(app).get("/api/ferramentas").json()
     assert lista == [{"id": "teste", "nome": "Ferramenta de teste", "versao": "0.1.0",
                       "acoes": ["somar", "comparar", "salvar"]}]
+
+
+def test_comando_de_abertura_roda_da_pasta_do_projeto(tmp_path):
+    """Sem a pasta de trabalho, `python -m aprendiz` não acha o pacote (o botão da ferramenta não abria)."""
+    import subprocess
+    from aprendiz.capacidades.ponte import comando_de_abertura, registrar_assistente
+    executavel, argumentos, pasta = comando_de_abertura()
+    assert (Path(pasta) / "aprendiz" / "__init__.py").is_file()
+    dados = json.loads(registrar_assistente("9.0.0", executavel, tmp_path, argumentos, pasta).read_text())
+    assert dados["pasta_trabalho"] == pasta
+    # Rodando de outra pasta, como a ferramenta faz: com a pasta de trabalho, o pacote é achado.
+    ajuda = [a for a in argumentos if a not in ("--ferramenta", "{id}")] + ["--help"]
+    r = subprocess.run([executavel, *ajuda], cwd=pasta, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "--ferramenta" in r.stdout
