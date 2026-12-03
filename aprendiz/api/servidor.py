@@ -98,6 +98,8 @@ class PedidoChat(BaseModel):
     conversa_id: str | None = None
     busca: str | None = None     # sem valor → o padrão das Configurações
     resposta: str | None = None
+    # Modo ferramenta: id da ferramenta de onde o chat foi aberto (docs/referencia/ponte.md).
+    ferramenta: str | None = Field(None, max_length=64, pattern=r"^[a-z0-9-]+$")
 
 
 class PedidoRevisao(BaseModel):
@@ -258,6 +260,13 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
         app.state.ultimo_sinal = time.monotonic()
         return {"ok": True}
 
+    @app.get("/api/ferramentas")
+    def ferramentas():
+        """Ferramentas do Projeto Jano instaladas (manifestos da Ponte Jano)."""
+        return [{"id": m["id"], "nome": m.get("nome", m["id"]), "versao": m.get("versao"),
+                 "acoes": [a.get("nome") for a in m.get("acoes", [])]}
+                for m in assistente.ponte.ferramentas().values()]
+
     @app.get("/api/algoritmos")
     def algoritmos():
         dados = listar_algoritmos()
@@ -291,7 +300,8 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
     def chat(pedido: PedidoChat):
         try:
             return assistente.responder(pedido.mensagem, pedido.conversa_id,
-                                        pedido.busca, pedido.resposta)
+                                        pedido.busca, pedido.resposta,
+                                        ferramenta=pedido.ferramenta)
         except ValueError as erro:
             raise HTTPException(400, str(erro)) from erro
 
@@ -316,7 +326,8 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
             try:
                 r = assistente.responder(pedido.mensagem, pedido.conversa_id, pedido.busca,
                                          pedido.resposta,
-                                         ouvinte=lambda e: fila.put({"evento": "etapa", **e}))
+                                         ouvinte=lambda e: fila.put({"evento": "etapa", **e}),
+                                         ferramenta=pedido.ferramenta)
                 fila.put({"evento": "fim", "resposta": r})
             except ValueError as erro:
                 fila.put({"evento": "erro", "mensagem": str(erro)})

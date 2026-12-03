@@ -6,6 +6,30 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.8.0] - 2026-12-03
+
+O Aprendiz passa a trabalhar junto com as ferramentas do Projeto Jano. Aberto de dentro de uma
+ferramenta, ele entende comandos ("quanto é 7 mais 8", "compara o imposto de hoje e de 01/03/2027"),
+pergunta o que falta e executa a ação na própria ferramenta. Tudo na máquina, sem rede.
+
+### Adicionado
+- **Ponte Jano** ([contrato](docs/referencia/ponte.md)): as ferramentas declaram suas ações num
+  manifesto numa pasta compartilhada (nível do sistema e do usuário) e recebem os pedidos por um
+  canal HTTP só em `127.0.0.1`, com token privado renovado a cada abertura.
+- **Capacidade `ponte`** (`aprendiz/capacidades/ponte.py`): escolhe a ação pelas frases de exemplo,
+  tira datas ("hoje", "amanhã", 01/03/2027) e números (inclusive por extenso) da mensagem, pergunta
+  um parâmetro de cada vez, pede confirmação nas ações que gravam e repassa as opções quando a
+  ferramenta acha o pedido ambíguo. Responder "não" cancela.
+- **Modo ferramenta**: `executar.sh --ferramenta <id>` abre o Aprendiz como painel estreito, com o
+  selo da ferramenta no topo; só nesse modo os comandos são executados.
+- **Registro automático**: a cada abertura o Aprendiz grava o manifesto `aprendiz.json`, que faz as
+  ferramentas mostrarem o botão *Perguntar ao Aprendiz*.
+- `GET /api/ferramentas` lista as ferramentas instaladas; `POST /api/chat` aceita `ferramenta`.
+- `ferramentas/ponte_teste.py`: ferramenta de exemplo (soma) para estudar e testar a ponte.
+
+### Corrigido
+- Ctrl+C no terminal com a janela aberta encerra sem traceback.
+
 ### Documentação e homologação
 - **README enxuto** (de 307 para 129 linhas): o que é, plataformas homologadas, instalar, primeiros
   passos e links. O detalhe foi para [Recursos](docs/guias/recursos.md),
@@ -696,7 +720,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.5.1...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.7.0...v2.8.0
 [2.5.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.3.1...v2.4.0

@@ -45,6 +45,7 @@ from aprendiz.capacidades.dialogo import SO_SEM_ASSUNTO, Dialogo
 from aprendiz.capacidades.dicionario import Dicionario
 from aprendiz.core import monitor
 from aprendiz.capacidades import revisao
+from aprendiz.capacidades.ponte import ErroPonte, Pedido as PedidoPonte, Ponte
 
 from aprendiz.core.expressao import Expressao
 from aprendiz.core.padroes import Padroes
@@ -244,6 +245,7 @@ class Assistente:
         self.compreensao = Compreensao(banco, self.linguagem)
         self.dialogo = Dialogo(banco, self.linguagem)
         self.revisor = revisao.Revisor(banco, self.linguagem.lexico)
+        self.ponte = Ponte()   # ferramentas do Projeto Jano (docs/referencia/ponte.md)
         self.classificador = ClassificadorIntencoes()
         self._versao_classificador = -1
         self._frases_exatas: dict[str, str] = {}  # frase normalizada → intenção
@@ -613,7 +615,12 @@ class Assistente:
     # ================================================================ CONVERSA
     def responder(self, mensagem: str, conversa_id: str | None = None,
                   busca: str | None = None, resposta: str | None = None,
-                  ouvinte: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+                  ouvinte: Callable[[dict[str, Any]], None] | None = None,
+                  ferramenta: str | None = None) -> dict[str, Any]:
+        """
+        `ferramenta`: id da ferramenta de onde a conversa foi aberta (modo
+        ferramenta). Só nesse modo o Aprendiz executa ações da Ponte Jano.
+        """
         mensagem = mensagem.strip()
         if not mensagem:
             raise ValueError("Mensagem vazia.")
@@ -630,6 +637,8 @@ class Assistente:
             titulo = mensagem[:48] + ("…" if len(mensagem) > 48 else "")
             conversa_id = self.banco.criar_conversa(titulo)["id"]
         contexto = self._contexto(conversa_id)
+        if ferramenta:
+            contexto["ferramenta"] = ferramenta
         msg_usuario = self.banco.adicionar_mensagem(conversa_id, "usuario", mensagem)
 
         etapas = Etapas(ouvinte)
@@ -712,6 +721,14 @@ class Assistente:
             else:
                 texto = f"Anotado! Guardei esta informação:\n\n{c['conteudo']}"
             return texto, "ensino", [self._fonte(c)]
+
+        # 2a0. Ponte Jano (modo ferramenta) ---------------------------------
+        # "quanto é 7 mais 8" dentro de uma ferramenta vira uma ação dela.
+        # Fora do modo ferramenta, esta etapa não existe.
+        if profundidade == 0 and contexto.get("ferramenta"):
+            respondido = self._ponte(mensagem, contexto, etapas)
+            if respondido:
+                return respondido
 
         # 2a. Revisão de texto (addon de norma) ------------------------------
         # "revise: ...", "o certo é exceção ou excessão?", "como se escreve
@@ -1429,6 +1446,58 @@ class Assistente:
         resultado = self.revisor.revisar(texto, norma)
         resultado["motivo"] = motivo
         return resultado
+
+    def _ponte(self, mensagem: str, contexto: dict[str, Any],
+               etapas: Etapas) -> tuple[str, str, list] | None:
+        """
+        Uma volta da Ponte Jano: reconhece o comando (ou a resposta a uma
+        pergunta anterior da ponte), pergunta o que falta, pede confirmação
+        quando a ação grava algo e, por fim, chama a ferramenta.
+        """
+        ferramenta = contexto["ferramenta"]
+        anterior = (((contexto.get("resposta") or {}).get("meta") or {}).get("ponte") or {})
+        pedido: PedidoPonte | str | None = None
+        if (anterior.get("pendente") or {}).get("ferramenta") == ferramenta:
+            pedido = self.ponte.continuar(PedidoPonte.de_dict(anterior["pendente"]), mensagem,
+                                          bool(anterior.get("confirmar")))
+            if pedido == "cancelado":
+                etapas.marcar("Ponte", {"ferramenta": ferramenta, "cancelado": True})
+                return "Tudo bem, não fiz nada.", "ferramenta", []
+        if pedido is None:
+            pedido = self.ponte.interpretar(mensagem, ferramenta)
+        if pedido is None:
+            return None
+
+        info = {"ferramenta": ferramenta, **pedido.como_dict()}
+        if pedido.falta:
+            etapas.marcar("Ponte", {**info, "situacao": "falta informação"})
+            etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
+            return self.ponte.pergunta_falta(pedido), "ferramenta", []
+        if self.ponte.precisa_confirmar(pedido) and not pedido.confirmado:
+            etapas.marcar("Ponte", {**info, "situacao": "aguardando confirmação"})
+            etapas.meta["ponte"] = {"pendente": pedido.como_dict(), "confirmar": True}
+            valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
+            return (f"Vou executar **{pedido.acao}** ({valores}). Confirma? (sim/não)",
+                    "ferramenta", [])
+        try:
+            retorno = self.ponte.chamar(pedido)
+        except ErroPonte as erro:
+            etapas.marcar("Ponte", {**info, "erro": erro.codigo})
+            return erro.mensagem, "ferramenta", []
+
+        etapas.marcar("Ponte", {**info, "ok": bool(retorno.get("ok"))})
+        if retorno.get("ok"):
+            etapas.meta["ponte"] = {"resultado": retorno.get("resultado")}
+            return retorno.get("mensagem") or "Feito.", "ferramenta", []
+        erro = retorno.get("erro") or {}
+        # A ferramenta pede para escolher ("chocolate em barra ou bombom?").
+        if erro.get("opcoes") and erro.get("campo"):
+            pedido.parametros.pop(erro["campo"], None)
+            pedido.falta = [erro["campo"]]
+            etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
+            opcoes = "\n".join(f"- {o}" for o in erro["opcoes"])
+            return f"{erro.get('mensagem') or 'Qual delas?'}\n\n{opcoes}", "ferramenta", []
+        return erro.get("mensagem") or "A ferramenta não conseguiu executar.", "erro", []
 
     def _revisao(self, pedido, consulta, etapas: Etapas) -> tuple[str, str, list] | None:
         """Atende um pedido de revisão; None = deixa o pipeline seguir."""

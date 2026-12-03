@@ -103,6 +103,7 @@ DESCRICOES: dict[str, str] = {
     "docs/guias/desenvolvimento.md": "Comandos do dia a dia, CI, executável e onde ficam os dados",
     "docs/referencia/estrutura.md": "Este mapa (gerado por ferramentas/gerar_estrutura.py)",
     "docs/referencia/versionamento.md": "Regra de versões do app e dos addons, branches e pré-versões",
+    "docs/referencia/ponte.md": "Ponte Jano: contrato entre o Aprendiz e as ferramentas do Projeto Jano",
     "docs/referencia/homologacao.md": "Homologação automática e manual por plataforma: roteiro e registro",
     "docs/estudo/linguagem.md": "O pipeline de PLN, etapa por etapa",
     # ---- exemplos e ferramentas

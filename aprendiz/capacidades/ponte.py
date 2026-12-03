@@ -1,0 +1,353 @@
+"""
+Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
+
+O contrato completo está em docs/referencia/ponte.md. Resumo do caminho de um pedido:
+
+1. Descoberta: lê os manifestos `<id>.json` da pasta compartilhada (nível do
+   sistema e do usuário; o do usuário prevalece).
+2. Escolha da ação: compara a mensagem com as frases de `exemplos` de cada
+   ação, sem os números e as datas ("quanto é 7 mais 8" ≈ "quanto é 2 mais 3").
+3. Parâmetros: datas e números saem da própria mensagem, na ordem em que
+   aparecem; o que faltar o Aprendiz pergunta, um de cada vez.
+4. Chamada: lê o arquivo de execução privado (porta e token) e faz
+   POST /ponte/acao em 127.0.0.1. A ferramenta executa e atualiza a própria tela.
+
+A ponte só age no modo ferramenta (conversa aberta de dentro de uma
+ferramenta): fora dele, o Aprendiz responde como sempre.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any, Callable
+
+from rapidfuzz import fuzz
+
+from aprendiz.linguagem.normalizador import normalizar
+
+VERSAO_PONTE = 1
+LIMIAR_ACAO = 70        # semelhança mínima (0–100) entre a mensagem e um exemplo
+TEMPO_LIMITE = 15       # segundos esperando a ferramenta executar
+
+_SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "manda", "faz", "faca"}
+_NAO = {"nao", "n", "cancela", "cancelar", "deixa", "esquece", "para", "pare"}
+_NUMERICOS = {"inteiro", "decimal"}
+
+# 2026-03-01 | 01/03/2027 | 1/3 | hoje | amanhã | ontem
+_DATA = re.compile(
+    r"\b(?:(\d{4})-(\d{1,2})-(\d{1,2})"
+    r"|(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?"
+    r"|(hoje|amanh[ãa]|ontem))\b",
+    re.IGNORECASE,
+)
+_RELATIVAS = {"hoje": 0, "amanha": 1, "amanhã": 1, "ontem": -1}
+_NUMERO = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?(?![\w])")
+
+
+# --------------------------------------------------------------- caminhos
+def pastas_ferramentas() -> list[Path]:
+    """Pastas de manifestos: sistema primeiro, usuário depois (o do usuário prevalece)."""
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return [Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "Jano" / "ferramentas",
+                Path(local) / "Jano" / "ferramentas"]
+    dados = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return [Path("/usr/share/jano/ferramentas"), Path(dados) / "jano" / "ferramentas"]
+
+
+def pasta_execucao() -> Path:
+    """Pasta privada onde cada ferramenta aberta deixa porta e token."""
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(local) / "Jano" / "ponte"
+    estado = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
+    return Path(estado) / "jano" / "ponte"
+
+
+def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None) -> Path | None:
+    """
+    Grava (ou atualiza) o manifesto `aprendiz.json` no nível do usuário.
+
+    O Aprendiz faz isso a cada abertura: assim o caminho do executável fica
+    sempre certo, mesmo se a pasta do programa mudar. As ferramentas só
+    mostram o botão "Perguntar ao Aprendiz" se este arquivo existir.
+    Nunca impede o Aprendiz de abrir: em caso de erro, devolve None.
+    """
+    pasta = pasta if pasta is not None else pastas_ferramentas()[-1]
+    manifesto = {
+        "ponte": VERSAO_PONTE, "papel": "assistente", "id": "aprendiz",
+        "nome": "Aprendiz", "versao": versao, "executavel": executavel,
+        "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"],
+    }
+    destino = pasta / "aprendiz.json"
+    try:
+        pasta.mkdir(parents=True, exist_ok=True)
+        try:
+            if json.loads(destino.read_text(encoding="utf-8")) == manifesto:
+                return destino          # já está certo: não reescreve
+        except (OSError, ValueError):
+            pass
+        temporario = destino.with_suffix(".tmp")
+        temporario.write_text(json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporario.replace(destino)     # troca atômica: ninguém lê um arquivo pela metade
+        return destino
+    except OSError:
+        return None
+
+
+def executavel_python() -> str:
+    """O Python que está rodando o Aprendiz (no Windows, a versão sem console)."""
+    atual = Path(sys.executable)
+    if os.name == "nt":
+        sem_console = atual.with_name("pythonw.exe")
+        if sem_console.exists():
+            return str(sem_console)
+    return str(atual)
+
+
+# --------------------------------------------------------------- extração
+def extrair_datas(texto: str, hoje: date) -> tuple[list[str], str]:
+    """Datas na ordem em que aparecem (AAAA-MM-DD) e o texto sem elas."""
+    datas: list[str] = []
+
+    def trocar(m: re.Match) -> str:
+        try:
+            if m.group(1):
+                d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            elif m.group(4):
+                ano = m.group(6)
+                ano = hoje.year if ano is None else int(ano) + (2000 if len(ano) == 2 else 0)
+                d = date(ano, int(m.group(5)), int(m.group(4)))
+            else:
+                d = hoje + timedelta(days=_RELATIVAS[m.group(7).lower()])
+        except ValueError:          # 31/02, por exemplo: não é data, fica no texto
+            return m.group(0)
+        datas.append(d.isoformat())
+        return " "
+
+    return datas, _DATA.sub(trocar, texto)
+
+
+def extrair_numeros(texto: str) -> list[int | float]:
+    """
+    Números na ordem em que aparecem. Com algarismos no texto, vale o que está
+    escrito ("2,5" → 2.5); sem algarismos, os números por extenso ("dois" → 2).
+    """
+    achados = _NUMERO.findall(texto)
+    if not achados:
+        achados = [t for t in normalizar(texto).split() if t.isdigit()]
+    numeros: list[int | float] = []
+    for bruto in achados:
+        valor = bruto.replace(",", ".")
+        numeros.append(float(valor) if "." in valor else int(valor))
+    return numeros
+
+
+def _sem_valores(texto: str) -> str:
+    """O "esqueleto" da frase: normalizada, sem datas nem números."""
+    _, texto = extrair_datas(texto, date(2000, 1, 1))
+    return " ".join(t for t in normalizar(texto).split() if not t.isdigit())
+
+
+def _resposta_curta(mensagem: str) -> set[str]:
+    return set(normalizar(mensagem).split()[:3])
+
+
+# --------------------------------------------------------------- pedido
+@dataclass
+class Pedido:
+    ferramenta: str
+    acao: str
+    parametros: dict[str, Any] = field(default_factory=dict)
+    falta: list[str] = field(default_factory=list)
+    confirmado: bool = False
+    nota: int = 0                   # semelhança com o exemplo escolhido (0–100)
+
+    def como_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def de_dict(cls, dados: dict[str, Any]) -> "Pedido":
+        campos = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in dados.items() if k in campos})
+
+
+class ErroPonte(Exception):
+    def __init__(self, codigo: str, mensagem: str):
+        super().__init__(mensagem)
+        self.codigo = codigo
+        self.mensagem = mensagem
+
+
+# --------------------------------------------------------------- ponte
+class Ponte:
+    def __init__(self, pastas: list[Path] | None = None, execucao: Path | None = None,
+                 hoje: Callable[[], date] = date.today):
+        self._pastas = pastas
+        self._execucao = execucao
+        self._hoje = hoje
+        # Conexões só em 127.0.0.1: nunca passam por proxy configurado no sistema.
+        self._abrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+    # ---- descoberta
+    def ferramentas(self) -> dict[str, dict[str, Any]]:
+        """Manifestos válidos de ferramentas instaladas, por id."""
+        encontradas: dict[str, dict[str, Any]] = {}
+        for pasta in self._pastas if self._pastas is not None else pastas_ferramentas():
+            if not pasta.is_dir():
+                continue
+            for arquivo in sorted(pasta.glob("*.json")):
+                try:
+                    dados = json.loads(arquivo.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if (isinstance(dados, dict) and dados.get("ponte") == VERSAO_PONTE
+                        and dados.get("papel") == "ferramenta"
+                        and dados.get("id") == arquivo.stem):
+                    encontradas[dados["id"]] = dados
+        return encontradas
+
+    def manifesto(self, ferramenta: str) -> dict[str, Any] | None:
+        return self.ferramentas().get(ferramenta)
+
+    def acao(self, ferramenta: str, nome: str) -> dict[str, Any] | None:
+        for acao in (self.manifesto(ferramenta) or {}).get("acoes", []):
+            if acao.get("nome") == nome:
+                return acao
+        return None
+
+    # ---- interpretação
+    def interpretar(self, mensagem: str, ferramenta: str) -> Pedido | None:
+        """Pedido para a ferramenta ativa, ou None se a mensagem não é um comando dela."""
+        manifesto = self.manifesto(ferramenta)
+        if not manifesto:
+            return None
+        alvo = _sem_valores(mensagem)
+        if not alvo:
+            return None
+        curta = len(alvo.split()) < 3   # "soma" casaria com tudo no token_set
+        melhor, nota = None, 0
+        for acao in manifesto.get("acoes", []):
+            for exemplo in acao.get("exemplos", []):
+                base = _sem_valores(exemplo)
+                n = fuzz.token_sort_ratio(alvo, base) if curta else max(
+                    fuzz.token_set_ratio(alvo, base), fuzz.token_sort_ratio(alvo, base))
+                if n > nota:
+                    melhor, nota = acao, int(n)
+        if melhor is None or nota < LIMIAR_ACAO:
+            return None
+        pedido = Pedido(ferramenta, melhor["nome"], nota=nota)
+        self._preencher(pedido, melhor, mensagem)
+        return pedido
+
+    def _preencher(self, pedido: Pedido, acao: dict[str, Any], mensagem: str) -> None:
+        datas, sem_datas = extrair_datas(mensagem, self._hoje())
+        numeros = extrair_numeros(sem_datas)
+        palavras = set(normalizar(mensagem).split())
+        for nome, espec in acao.get("parametros", {}).items():
+            tipo = espec.get("tipo")
+            if tipo == "data" and datas:
+                pedido.parametros[nome] = datas.pop(0)
+            elif tipo in _NUMERICOS and numeros:
+                valor = numeros.pop(0)
+                pedido.parametros[nome] = int(valor) if tipo == "inteiro" else valor
+            elif tipo == "escolha":
+                for opcao in espec.get("opcoes", []):
+                    if set(normalizar(str(opcao)).split()) <= palavras:
+                        pedido.parametros[nome] = opcao
+                        break
+        pedido.falta = [nome for nome, espec in acao.get("parametros", {}).items()
+                        if espec.get("obrigatorio") and nome not in pedido.parametros]
+
+    def continuar(self, pendente: Pedido, mensagem: str,
+                  aguardando_confirmacao: bool) -> Pedido | str | None:
+        """
+        A mensagem seguinte a uma pergunta da ponte.
+        Devolve o pedido atualizado, "cancelado", ou None (não era resposta:
+        segue o fluxo normal, que pode reconhecer um comando novo).
+        """
+        curta = _resposta_curta(mensagem)
+        if curta & _NAO:
+            return "cancelado"
+        if aguardando_confirmacao:
+            if curta & _SIM:
+                pendente.confirmado = True
+                return pendente
+            return None
+        acao = self.acao(pendente.ferramenta, pendente.acao)
+        if acao is None or not pendente.falta:
+            return None
+        nome = pendente.falta[0]
+        espec = acao["parametros"][nome]
+        tipo = espec.get("tipo")
+        if tipo == "data":
+            datas, _ = extrair_datas(mensagem, self._hoje())
+            valor: Any = datas[0] if datas else None
+        elif tipo in _NUMERICOS:
+            numeros = extrair_numeros(mensagem)
+            valor = (int(numeros[0]) if tipo == "inteiro" else numeros[0]) if numeros else None
+        elif tipo == "booleano":
+            valor = True if curta & _SIM else None
+        elif tipo == "escolha":
+            palavras = set(normalizar(mensagem).split())
+            valor = next((o for o in espec.get("opcoes", [])
+                          if set(normalizar(str(o)).split()) <= palavras), None)
+        else:                       # texto: a resposta inteira
+            valor = mensagem.strip() or None
+        if valor is not None:
+            pendente.parametros[nome] = valor
+            pendente.falta = pendente.falta[1:]
+        return pendente
+
+    def pergunta_falta(self, pedido: Pedido) -> str:
+        acao = self.acao(pedido.ferramenta, pedido.acao) or {}
+        espec = acao.get("parametros", {}).get(pedido.falta[0], {})
+        texto = espec.get("descricao") or pedido.falta[0]
+        dica = {"data": " (ex.: 01/03/2027 ou hoje)", "inteiro": " (um número)",
+                "decimal": " (um número)"}.get(espec.get("tipo"), "")
+        opcoes = espec.get("opcoes")
+        if opcoes:
+            dica = " — " + ", ".join(str(o) for o in opcoes)
+        return f"Para isso preciso de mais uma informação: **{texto}**{dica}?"
+
+    def precisa_confirmar(self, pedido: Pedido) -> bool:
+        return bool((self.acao(pedido.ferramenta, pedido.acao) or {}).get("confirmar"))
+
+    # ---- chamada
+    def chamar(self, pedido: Pedido) -> dict[str, Any]:
+        """Executa a ação. Devolve a resposta da ferramenta ({"ok": ...}) ou levanta ErroPonte."""
+        nome = (self.manifesto(pedido.ferramenta) or {}).get("nome", pedido.ferramenta)
+        pasta = self._execucao if self._execucao is not None else pasta_execucao()
+        try:
+            execucao = json.loads((pasta / f"{pedido.ferramenta}.json").read_text(encoding="utf-8"))
+            porta = int(execucao["porta"])
+            token = str(execucao["token"])
+        except (OSError, ValueError, KeyError, TypeError):
+            raise ErroPonte("fechada", f"A {nome} não está aberta. Abra-a e peça de novo.")
+
+        corpo = json.dumps({"id_pedido": secrets.token_hex(4), "acao": pedido.acao,
+                            "parametros": pedido.parametros,
+                            "confirmado": pedido.confirmado}).encode("utf-8")
+        requisicao = urllib.request.Request(
+            f"http://127.0.0.1:{porta}/ponte/acao", data=corpo, method="POST",
+            headers={"Authorization": f"Bearer {token}",
+                     "Content-Type": "application/json; charset=utf-8"})
+        try:
+            with self._abrir(requisicao, timeout=TEMPO_LIMITE) as resposta:
+                return json.loads(resposta.read())
+        except urllib.error.HTTPError as erro:
+            try:
+                return json.loads(erro.read())
+            except ValueError:
+                raise ErroPonte("falha_execucao", f"A {nome} devolveu um erro ({erro.code}).")
+        except (OSError, ValueError):
+            raise ErroPonte("fechada", f"A {nome} não respondeu. Ela está aberta?")

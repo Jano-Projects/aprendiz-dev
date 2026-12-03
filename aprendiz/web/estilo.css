@@ -702,3 +702,11 @@ body.com-monitor .seletor select { min-width: 0; max-width: 200px; text-overflow
 
 /* Ajuste pessoal (2.6): botões lado a lado numa seção das Configurações */
 .linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Modo ferramenta (Ponte Jano): selo com a ferramenta conectada */
+.selo-ferramenta {
+  flex: none; max-width: 45%; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--primaria-suave); color: var(--primaria); border: 1px solid var(--primaria);
+}
+.selo-ferramenta.ausente { background: var(--fundo-suave); color: var(--texto-suave); border-color: var(--borda); }

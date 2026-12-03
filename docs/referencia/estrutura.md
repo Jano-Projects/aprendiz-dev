@@ -74,6 +74,7 @@ aprendiz/
 │   │   ├── compreensao.py               # Compreensão: o motor que usa os addons "compreensao" e "vetores" (0.7+).
 │   │   ├── dialogo.py                   # Diálogo: o motor que usa a seção "dialogo" dos addons de compreensão (0.9+).
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
+│   │   ├── ponte.py                     # Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
 │   │   └── revisao.py                   # Revisão de texto pela NORMA de um país (Aprendiz 0.8+).
 │   ├── core/                            # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
 │   │   ├── __init__.py                  # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
@@ -129,6 +130,7 @@ aprendiz/
 │   │   ├── arquitetura.md               # Camadas, decisões de projeto e tabelas do banco
 │   │   ├── estrutura.md                 # Este mapa (gerado por ferramentas/gerar_estrutura.py)
 │   │   ├── homologacao.md               # Homologação automática e manual por plataforma: roteiro e registro
+│   │   ├── ponte.md                     # Ponte Jano: contrato entre o Aprendiz e as ferramentas do Projeto Jano
 │   │   └── versionamento.md             # Regra de versões do app e dos addons, branches e pré-versões
 │   └── README.md                        # Índice da documentação: por onde começar e o que tem em cada pasta
 ├── exemplos/                            # Exemplos prontos para usar e estudar
@@ -153,6 +155,7 @@ aprendiz/
 │   ├── criar_addon.py                   # Cria (ou confere) um addon do Aprendiz — um arquivo .aprendiz.
 │   ├── gerar_estrutura.py               # Gera docs/referencia/estrutura.md: a árvore indentada de pastas e arquivos do projeto…
 │   ├── homologar.py                     # Homologação: perguntas de gente de verdade contra os addons REAIS da loja.
+│   ├── ponte_teste.py                   # Ferramenta de teste da Ponte Jano (ponte 1). Só biblioteca padrão.
 │   ├── treinar_calibrado.py             # Treina a busca Calibrada (aprendiz/algoritmos/busca/calibrado.py).
 │   └── verificar.py                     # Verificador de instalação do Aprendiz.
 ├── requirements/                        # Dependências opcionais (desenvolvimento, janela nativa, treino)
@@ -189,6 +192,7 @@ aprendiz/
 │   ├── test_monitor.py                  # Testes do Monitor (2.4): etapas ao vivo, rota de fluxo e ficha do modelo.
 │   ├── test_numeros.py                  # Números e contas escritos de jeitos diferentes viram uma forma só (fase 1 da 2.0).
 │   ├── test_padroes.py                  # Padrões de frase (2.0): a estrutura da frase diz o conceito; as lacunas são exemplos.
+│   ├── test_ponte.py                    # Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada…
 │   ├── test_recomendacao.py             # Testes da 0.5: recomendação de algoritmos, grupos de addons e as opções ao instalar.
 │   ├── test_resolucao.py                # Testes da junção de abreviações e sinônimos de vários addons (1.0).
 │   ├── test_revisao.py                  # Testes das normas da língua e da revisão de texto (0.8).

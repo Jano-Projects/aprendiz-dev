@@ -1,0 +1,232 @@
+"""Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada (docs/referencia/ponte.md)."""
+
+import json
+import threading
+from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from aprendiz.capacidades.ponte import Ponte, extrair_datas, extrair_numeros
+
+HOJE = date(2026, 12, 3)
+TOKEN = "segredo-de-teste"
+
+MANIFESTO = {
+    "ponte": 1, "papel": "ferramenta", "id": "teste", "nome": "Ferramenta de teste",
+    "versao": "0.1.0",
+    "acoes": [
+        {"nome": "somar", "descricao": "Soma dois números.",
+         "parametros": {"a": {"tipo": "decimal", "obrigatorio": True, "descricao": "Primeiro número"},
+                        "b": {"tipo": "decimal", "obrigatorio": True, "descricao": "Segundo número"}},
+         "exemplos": ["quanto é 2 mais 3", "soma 10 com 4"]},
+        {"nome": "comparar", "descricao": "Compara um item em duas datas.",
+         "parametros": {"item": {"tipo": "texto", "obrigatorio": True, "descricao": "Produto"},
+                        "data_1": {"tipo": "data", "obrigatorio": True},
+                        "data_2": {"tipo": "data", "obrigatorio": True}},
+         "exemplos": ["qual a diferença de imposto entre hoje e 01/03/2027"]},
+        {"nome": "salvar", "descricao": "Salva o arquivo.", "parametros": {},
+         "exemplos": ["salva o arquivo agora"], "confirmar": True},
+    ],
+}
+
+
+class _Ferramenta(BaseHTTPRequestHandler):
+    recebidos: list = []
+
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        if self.headers.get("Authorization") != f"Bearer {TOKEN}":
+            return self._json(401, {"ok": False, "erro": {"codigo": "nao_autorizado", "mensagem": "x"}})
+        pedido = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        _Ferramenta.recebidos.append(pedido)
+        p = pedido["parametros"]
+        if pedido["acao"] == "somar":
+            return self._json(200, {"ok": True, "resultado": {"soma": p["a"] + p["b"]},
+                                    "mensagem": f"Deu {p['a'] + p['b']}."})
+        if pedido["acao"] == "comparar" and p["item"] == "chocolate":
+            return self._json(409, {"ok": False, "erro": {
+                "codigo": "ambiguo", "mensagem": "Qual chocolate?", "campo": "item",
+                "opcoes": ["chocolate em barra", "bombom"]}})
+        return self._json(200, {"ok": True, "mensagem": f"{pedido['acao']} feito."})
+
+    def _json(self, status, corpo):
+        dados = json.dumps(corpo).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(dados)))
+        self.end_headers()
+        self.wfile.write(dados)
+
+
+@pytest.fixture
+def pastas(tmp_path):
+    sistema, usuario, execucao = (tmp_path / n for n in ("sistema", "usuario", "execucao"))
+    for p in (sistema, usuario, execucao):
+        p.mkdir()
+    return sistema, usuario, execucao
+
+
+@pytest.fixture
+def ponte(pastas):
+    sistema, usuario, execucao = pastas
+    (usuario / "teste.json").write_text(json.dumps(MANIFESTO), encoding="utf-8")
+    return Ponte(pastas=[sistema, usuario], execucao=execucao, hoje=lambda: HOJE)
+
+
+@pytest.fixture
+def aberta(pastas):
+    """A ferramenta de teste aberta: servidor local + arquivo de execução."""
+    servidor = HTTPServer(("127.0.0.1", 0), _Ferramenta)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    (pastas[2] / "teste.json").write_text(json.dumps(
+        {"ponte": 1, "id": "teste", "porta": servidor.server_address[1], "token": TOKEN}))
+    _Ferramenta.recebidos = []
+    yield _Ferramenta.recebidos
+    servidor.shutdown()
+    servidor.server_close()
+
+
+@pytest.fixture
+def no_modo_ferramenta(assistente, ponte):
+    assistente.ponte = ponte
+    estado = {"conversa": None}
+
+    def falar(mensagem):
+        r = assistente.responder(mensagem, estado["conversa"], ferramenta="teste")
+        estado["conversa"] = r["conversa_id"]
+        return r["mensagem"]["texto"], r["mensagem"]["meta"]["tipo"]
+    return falar
+
+
+# ------------------------------------------------------------- extração
+def test_datas_na_ordem_e_relativas():
+    datas, resto = extrair_datas("de hoje até 01/03/2027 e 2027-05-10, amanhã", HOJE)
+    assert datas == ["2026-12-03", "2027-03-01", "2027-05-10", "2026-12-04"]
+    assert "2027" not in resto
+
+
+def test_data_invalida_fica_no_texto():
+    datas, resto = extrair_datas("31/02/2027", HOJE)
+    assert datas == [] and "31/02/2027" in resto
+
+
+def test_numeros_com_virgula_e_por_extenso():
+    assert extrair_numeros("some 2,5 e 3") == [2.5, 3]
+    assert extrair_numeros("quanto é dois mais três") == [2, 3]
+
+
+# ------------------------------------------------------------- descoberta
+def test_usuario_prevalece_sobre_sistema(pastas, ponte):
+    sistema = pastas[0]
+    (sistema / "teste.json").write_text(json.dumps({**MANIFESTO, "versao": "9.9.9"}))
+    assert ponte.ferramentas()["teste"]["versao"] == "0.1.0"
+
+
+def test_ignora_manifesto_invalido_ou_com_id_trocado(pastas, ponte):
+    usuario = pastas[1]
+    (usuario / "quebrado.json").write_text("{nao é json")
+    (usuario / "outro.json").write_text(json.dumps({**MANIFESTO, "id": "teste-2"}))
+    (usuario / "aprendiz.json").write_text(json.dumps({"ponte": 1, "papel": "assistente", "id": "aprendiz"}))
+    assert list(ponte.ferramentas()) == ["teste"]
+
+
+def test_pasta_inexistente_nao_e_erro(tmp_path):
+    assert Ponte(pastas=[tmp_path / "nada"], execucao=tmp_path).ferramentas() == {}
+
+
+# ------------------------------------------------------------- interpretação
+def test_reconhece_acao_e_parametros(ponte):
+    pedido = ponte.interpretar("quanto é 7 mais 8?", "teste")
+    assert pedido.acao == "somar" and pedido.parametros == {"a": 7, "b": 8} and not pedido.falta
+
+
+def test_mensagem_fora_do_assunto_nao_vira_comando(ponte):
+    assert ponte.interpretar("qual a senha do wifi?", "teste") is None
+    assert ponte.interpretar("quanto é 7 mais 8", "outra-ferramenta") is None
+
+
+# ------------------------------------------------------------- conversa
+def test_executa_no_modo_ferramenta(no_modo_ferramenta, aberta):
+    texto, tipo = no_modo_ferramenta("quanto é 7 mais 8")
+    assert tipo == "ferramenta" and texto == "Deu 15."
+    assert aberta[0]["parametros"] == {"a": 7, "b": 8}
+
+
+def test_fora_do_modo_ferramenta_nao_chama(assistente, ponte, aberta):
+    assistente.ponte = ponte
+    r = assistente.responder("quanto é 7 mais 8")
+    assert r["mensagem"]["meta"]["tipo"] != "ferramenta" and aberta == []
+
+
+def test_pergunta_o_que_falta_e_completa(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("qual a diferença de imposto entre hoje e 01/03/2027")
+    assert "Produto" in texto
+    texto, _ = no_modo_ferramenta("café")
+    assert texto == "comparar feito."
+    assert aberta[0]["parametros"] == {"item": "café", "data_1": "2026-12-03", "data_2": "2027-03-01"}
+
+
+def test_ambiguidade_vira_pergunta_com_opcoes(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("qual a diferença de imposto entre hoje e 01/03/2027")
+    texto, _ = no_modo_ferramenta("chocolate")
+    assert "Qual chocolate?" in texto and "- bombom" in texto
+    texto, _ = no_modo_ferramenta("bombom")
+    assert texto == "comparar feito." and aberta[-1]["parametros"]["item"] == "bombom"
+
+
+def test_confirma_antes_de_gravar(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("salva o arquivo agora")
+    assert "Confirma?" in texto and aberta == []
+    texto, _ = no_modo_ferramenta("sim")
+    assert texto == "salvar feito." and aberta[0]["confirmado"] is True
+
+
+def test_cancela(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("salva o arquivo agora")
+    texto, _ = no_modo_ferramenta("não")
+    assert texto == "Tudo bem, não fiz nada." and aberta == []
+
+
+def test_ferramenta_fechada(no_modo_ferramenta):
+    texto, tipo = no_modo_ferramenta("quanto é 7 mais 8")
+    assert tipo == "ferramenta" and "não está aberta" in texto
+
+
+# ------------------------------------------------------------- registro e modo ferramenta
+def test_aprendiz_se_registra_e_nao_aparece_como_ferramenta(pastas, ponte):
+    from aprendiz.capacidades.ponte import registrar_assistente
+    usuario = pastas[1]
+    destino = registrar_assistente("9.0.0", "/caminho/python", usuario)
+    dados = json.loads(destino.read_text(encoding="utf-8"))
+    assert dados["papel"] == "assistente" and dados["executavel"] == "/caminho/python"
+    assert "{id}" in dados["abrir_em_ferramenta"]
+    assert list(ponte.ferramentas()) == ["teste"]
+    assert registrar_assistente("9.0.0", "/caminho/python", usuario) == destino  # idempotente
+
+
+def test_registro_sem_permissao_nao_impede_abrir(tmp_path):
+    from aprendiz.capacidades.ponte import registrar_assistente
+    bloqueio = tmp_path / "arquivo"
+    bloqueio.write_text("x")
+    assert registrar_assistente("9.0.0", "py", bloqueio / "sub") is None
+
+
+def test_opcao_ferramenta_valida_o_id():
+    import argparse
+    from aprendiz.aplicativo.desktop import id_de_ferramenta
+    assert id_de_ferramenta("calculadora-rtc") == "calculadora-rtc"
+    for ruim in ("Calc", "../x", "a b", ""):
+        with pytest.raises(argparse.ArgumentTypeError):
+            id_de_ferramenta(ruim)
+
+
+def test_api_lista_ferramentas(tmp_path, ponte):
+    from fastapi.testclient import TestClient
+    from aprendiz.api import criar_app
+    app = criar_app(tmp_path / "api.db")
+    app.state.assistente.ponte = ponte
+    lista = TestClient(app).get("/api/ferramentas").json()
+    assert lista == [{"id": "teste", "nome": "Ferramenta de teste", "versao": "0.1.0",
+                      "acoes": ["somar", "comparar", "salvar"]}]
