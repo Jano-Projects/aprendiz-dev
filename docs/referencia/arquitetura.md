@@ -227,7 +227,7 @@ outra norma, vocabulário por busca binária num bloco de bytes, sugestões por 
 gramática de tipos fixos. `aprendiz/addons/normas.py` valida os arquivos. Detalhes em
 [revisao.md](../estudo/revisao.md).
 
-`aprendiz/capacidades/ponte.py` liga o Aprendiz às ferramentas do Projeto Jano (Ponte Jano, [contrato](ponte.md)). A etapa só existe no modo ferramenta (`--ferramenta <id>`) e vem logo depois do ensino explícito: compara a mensagem com as frases de exemplo das ações, tira datas e números, pergunta o que falta e chama a ferramenta em `127.0.0.1`. Perguntas pendentes e confirmações ficam no meta da resposta (`meta.ponte`), como o diálogo faz com a troca anterior.
+`aprendiz/capacidades/ponte.py` liga o Aprendiz às ferramentas do Projeto Jano (Ponte Jano, [contrato](ponte.md)). A etapa só existe no modo ferramenta (`--ferramenta <id>`) e vem logo depois do ensino explícito: compara a mensagem com as frases de exemplo das ações, tira datas, números e o texto da frase (o que sobra além das palavras dos exemplos), pergunta o que falta e chama a ferramenta em `127.0.0.1`. Perguntas pendentes e confirmações ficam no meta da resposta (`meta.ponte`), como o diálogo faz com a troca anterior.
 
 ## Recomendação de algoritmos e grupos
 

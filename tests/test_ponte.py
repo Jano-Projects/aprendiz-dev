@@ -245,3 +245,37 @@ def test_comando_de_abertura_roda_da_pasta_do_projeto(tmp_path):
     ajuda = [a for a in argumentos if a not in ("--ferramenta", "{id}")] + ["--help"]
     r = subprocess.run([executavel, *ajuda], cwd=pasta, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "--ferramenta" in r.stdout
+
+
+# ------------------------------------------------------------- texto dito na própria frase (2.9)
+@pytest.mark.parametrize("mensagem, esperado", [
+    ("qual a diferença de imposto do café entre hoje e 01/03/2027", "café"),
+    ("Aprendiz, qual a diferença de imposto sobre o item café torrado de hoje e 01/03/2027", "café torrado"),
+    ("qual a diferença de imposto entre hoje e 01/03/2027 pra mim por favor", None),
+])
+def test_texto_sai_da_frase(ponte, mensagem, esperado):
+    pedido = ponte.interpretar(mensagem, "teste")
+    assert pedido.acao == "comparar" and pedido.parametros.get("item") == esperado
+
+
+def test_produto_na_frase_executa_sem_perguntar(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
+    assert texto == "comparar feito."
+    assert aberta[0]["parametros"] == {"item": "café", "data_1": "2026-12-03", "data_2": "2027-03-01"}
+
+
+def test_produto_ambiguo_na_frase_vira_escolha(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("qual a diferença de imposto do chocolate entre hoje e 01/03/2027")
+    assert "Qual chocolate?" in texto
+    texto, _ = no_modo_ferramenta("bombom")
+    assert texto == "comparar feito." and aberta[-1]["parametros"]["item"] == "bombom"
+
+
+def test_dois_parametros_de_texto_nao_adivinha(tmp_path):
+    acao = {"nome": "x", "exemplos": ["copia o arquivo para a pasta"],
+            "parametros": {"origem": {"tipo": "texto", "obrigatorio": True},
+                           "destino": {"tipo": "texto", "obrigatorio": True}}}
+    manifesto = {**MANIFESTO, "acoes": [acao]}
+    (tmp_path / "teste.json").write_text(json.dumps(manifesto))
+    pedido = Ponte(pastas=[tmp_path], execucao=tmp_path).interpretar("copia o arquivo nota.txt para a pasta", "teste")
+    assert pedido.parametros == {} and pedido.falta == ["origem", "destino"]

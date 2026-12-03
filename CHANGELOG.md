@@ -6,6 +6,17 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.9.0] - 2026-12-03
+
+O Aprendiz entende o que você já disse no comando: em *qual a diferença de imposto do chocolate entre
+hoje e 01/03/2027*, ele não pergunta mais qual é o produto.
+
+### Adicionado
+- **Ponte Jano: texto tirado da frase.** Quando a ação tem um parâmetro de texto, o valor é o trecho
+  da mensagem que não está nos exemplos da ação, sem datas, números e palavras vazias nas pontas
+  ("sobre o item **café torrado** de hoje" → "café torrado"). Com dois parâmetros de texto, o Aprendiz
+  não adivinha: pergunta cada um. Se a ferramenta achar o texto ambíguo, as opções aparecem como antes.
+
 ## [2.8.1] - 2026-12-03
 
 ### Corrigido
@@ -728,7 +739,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...v2.9.0
 [2.8.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.7.0...v2.8.0
 [2.5.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.5.0...v2.5.1

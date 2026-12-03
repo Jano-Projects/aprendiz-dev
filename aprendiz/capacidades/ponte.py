@@ -42,6 +42,15 @@ _SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "manda", "faz"
 _NAO = {"nao", "n", "cancela", "cancelar", "deixa", "esquece", "para", "pare"}
 _NUMERICOS = {"inteiro", "decimal"}
 
+# Palavras que sobram de um comando sem serem o valor de um parâmetro de texto:
+# "qual a diferença de imposto *sobre o item* chocolate *de hoje*" → "chocolate".
+_VAZIAS = {
+    "a", "o", "as", "os", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+    "e", "entre", "para", "pra", "por", "pelo", "pela", "com", "sobre", "que", "qual", "quais", "se",
+    "item", "produto", "mercadoria", "dia", "data", "favor", "aprendiz", "me", "mim", "eu", "voce",
+    "hoje", "amanha", "ontem", "ai", "aqui", "agora", "isso", "esse", "essa", "este", "esta",
+}
+
 # 2026-03-01 | 01/03/2027 | 1/3 | hoje | amanhã | ontem
 _DATA = re.compile(
     r"\b(?:(\d{4})-(\d{1,2})-(\d{1,2})"
@@ -268,6 +277,36 @@ class Ponte:
         self._preencher(pedido, melhor, mensagem)
         return pedido
 
+    @staticmethod
+    def texto_que_sobra(mensagem: str, acao: dict[str, Any]) -> str | None:
+        """
+        O valor de um parâmetro de texto dito na própria frase: as palavras da
+        mensagem que não estão em nenhum exemplo da ação, sem datas, números nem
+        palavras vazias nas pontas. "qual a diferença de imposto do chocolate
+        entre hoje e 01/03/2027" → "chocolate". None se não sobrar nada.
+        """
+        _, sem_datas = extrair_datas(mensagem, date(2000, 1, 1))
+        conhecidas = {t for ex in acao.get("exemplos", []) for t in normalizar(ex).split()}
+        sobra: list[str] = []
+        for original in re.findall(r"[\wÀ-ÿ'-]+", sem_datas):
+            chave = normalizar(original)
+            if not chave or chave.isdigit() or chave in conhecidas:
+                if sobra:          # a sobra é um trecho só: o que vem depois de um buraco já é outra coisa
+                    sobra.append("|")
+                continue
+            sobra.append(original)
+        trechos = [t.strip() for t in " ".join(sobra).split("|")]
+        candidatos = []
+        for trecho in trechos:
+            palavras = trecho.split()
+            while palavras and normalizar(palavras[0]) in _VAZIAS:
+                palavras.pop(0)
+            while palavras and normalizar(palavras[-1]) in _VAZIAS:
+                palavras.pop()
+            if palavras:
+                candidatos.append(" ".join(palavras))
+        return max(candidatos, key=len) if candidatos else None
+
     def _preencher(self, pedido: Pedido, acao: dict[str, Any], mensagem: str) -> None:
         datas, sem_datas = extrair_datas(mensagem, self._hoje())
         numeros = extrair_numeros(sem_datas)
@@ -284,6 +323,12 @@ class Ponte:
                     if set(normalizar(str(opcao)).split()) <= palavras:
                         pedido.parametros[nome] = opcao
                         break
+        # Texto: só quando a ação tem UM parâmetro de texto (senão não dá para saber qual é qual).
+        textos = [n for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "texto"]
+        if len(textos) == 1 and textos[0] not in pedido.parametros:
+            valor = self.texto_que_sobra(mensagem, acao)
+            if valor:
+                pedido.parametros[textos[0]] = valor
         pedido.falta = [nome for nome, espec in acao.get("parametros", {}).items()
                         if espec.get("obrigatorio") and nome not in pedido.parametros]
 
