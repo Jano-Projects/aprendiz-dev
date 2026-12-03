@@ -6,6 +6,14 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.10.2] - 2026-12-03 · LTS
+
+### Corrigido
+- **Ponte Jano:** no modo ferramenta, uma dúvida parecida com um comando era executada como comando
+  (*qual a diferença entre CST e cClassTrib?* virava a comparação de impostos e pedia uma data). As ações
+  podem declarar `palavras` no manifesto: sem nenhuma delas na frase (nem uma data, quando a ação recebe
+  data), a mensagem segue para a base de conhecimento. Manifestos sem o campo funcionam como antes.
+
 ## [2.10.1] - 2026-12-03 · LTS
 
 ### Corrigido
@@ -769,7 +777,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...HEAD
+[2.10.2]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...v2.10.2
 [2.10.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...v2.10.1
 [2.10.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.8.1...v2.9.0

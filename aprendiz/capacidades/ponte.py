@@ -273,9 +273,26 @@ class Ponte:
                     melhor, nota = acao, int(n)
         if melhor is None or nota < LIMIAR_ACAO:
             return None
+        if not self._tem_palavra_da_acao(mensagem, melhor):
+            return None   # parecia o comando, mas é uma dúvida: segue para a base de conhecimento
         pedido = Pedido(ferramenta, melhor["nome"], nota=nota)
         self._preencher(pedido, melhor, mensagem)
         return pedido
+
+    def _tem_palavra_da_acao(self, mensagem: str, acao: dict[str, Any]) -> bool:
+        """
+        `palavras` (opcional no manifesto): a frase precisa ter ao menos uma delas,
+        ou uma data quando a ação recebe data. Sem isso, "qual a diferença entre
+        CST e cClassTrib?" seria lida como "qual a diferença de imposto entre…".
+        """
+        palavras = acao.get("palavras")
+        if not palavras:
+            return True
+        texto = f" {normalizar(mensagem)} "
+        if any(f" {normalizar(str(p))} " in texto for p in palavras):
+            return True
+        recebe_data = any(e.get("tipo") == "data" for e in acao.get("parametros", {}).values())
+        return recebe_data and bool(extrair_datas(mensagem, self._hoje())[0])
 
     @staticmethod
     def texto_que_sobra(mensagem: str, acao: dict[str, Any]) -> str | None:
