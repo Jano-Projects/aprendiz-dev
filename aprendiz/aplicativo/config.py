@@ -53,7 +53,8 @@ def pasta_dados() -> Path:
     elif sys.platform == "darwin":
         pasta = Path.home() / "Library" / "Application Support" / NOME_APP
     else:
-        base = os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")
+        # "or": XDG_DATA_HOME definida mas vazia vale como ausente (senão a pasta ficaria relativa)
+        base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
         pasta = Path(base) / "aprendiz"
 
     pasta.mkdir(parents=True, exist_ok=True)

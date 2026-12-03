@@ -19,6 +19,7 @@ echo - Instalando o PyInstaller
 echo - Gerando o executavel (pode levar alguns minutos)
 .venv\Scripts\python -m PyInstaller --noconfirm --clean --windowed ^
   --name Aprendiz ^
+  --icon distribuicao\icone\aprendiz.ico ^
   --add-data "aprendiz/web;aprendiz/web" ^
   --collect-submodules uvicorn ^
   --paths . ^

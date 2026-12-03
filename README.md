@@ -73,6 +73,18 @@ durante a instalação e quando você pede para atualizar ("verifique e atualize
 Aprendiz baixa as versões novas dos addons da loja oficial e, se foi instalado pelo código,
 atualiza a si mesmo.
 
+**Mais fácil: o instalador.** Na [página de versões](https://github.com/Jano-Projects/aprendiz-dev/releases/latest)
+baixe o do seu sistema e instale com dois cliques. Ele já traz o próprio Python, cria o atalho no menu
+e não precisa de internet para funcionar:
+
+| Sistema | Arquivo |
+|---|---|
+| **Windows** | `Aprendiz-<versão>-instalador-windows.exe` |
+| **Debian, Ubuntu, Mint** | `aprendiz_<versão>_amd64.deb` (ou `sudo apt install ./aprendiz_<versão>_amd64.deb`) |
+| **Fedora, openSUSE** | `aprendiz-<versão>-1.x86_64.rpm` (ou `sudo dnf install ./aprendiz-<versão>-1.x86_64.rpm`) |
+
+**Pelo código-fonte** (para estudar e modificar):
+
 | Sistema | Instalar | Abrir |
 |---|---|---|
 | **Linux** (Ubuntu, Debian, Fedora, openSUSE, Arch…) | `bash instalar.sh` | `bash executar.sh` |

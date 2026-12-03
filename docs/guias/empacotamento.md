@@ -33,6 +33,34 @@ Os pontos de atenção que os scripts já tratam:
 
 Gere o executável em cada sistema operacional de destino: não existe compilação cruzada.
 
+## Instaladores
+
+Os instaladores levam o executável do PyInstaller, então quem instala não precisa de Python.
+Ao criar uma tag `v*`, o workflow [lancamento.yml](../../.github/workflows/lancamento.yml) monta
+tudo, homologa cada pacote num sistema limpo (instala, abre como usuário comum, conversa, confere o
+manifesto da Ponte Jano e desinstala) e só então publica na página de versões.
+
+| Arquivo | Como é montado | Onde instala |
+|---|---|---|
+| `.deb` | `distribuicao/linux/montar-deb.sh` | `/usr/lib/aprendiz`, lançador `/usr/bin/aprendiz` |
+| `.rpm` | `distribuicao/linux/montar-rpm.sh` (receita `aprendiz.spec`) | igual ao `.deb` |
+| `.exe` | Inno Setup com `distribuicao/windows/aprendiz.iss` | `%LOCALAPPDATA%\Programs\Aprendiz` (ou *Arquivos de Programas*, se escolher "para todos") |
+| `.tar.gz` / `.zip` | a pasta `dist/Aprendiz` compactada | onde você descompactar |
+
+Os dois pacotes Linux usam a mesma árvore (`distribuicao/linux/preparar-arvore.sh`): o programa,
+o lançador, o atalho do menu (`aprendiz.desktop`) e os ícones em todos os tamanhos. Os ícones saem de
+`distribuicao/icone/aprendiz.svg` (o mesmo desenho da interface) por `gerar_icones.py`.
+
+Na máquina, para montar o `.deb` sem esperar o GitHub:
+
+```bash
+bash instalar.sh && bash distribuicao/empacotar.sh
+sh distribuicao/linux/montar-deb.sh          # → saida/aprendiz_<versão>_amd64.deb
+```
+
+A memória (`~/.local/share/aprendiz` ou `%APPDATA%\Aprendiz`) nunca fica na pasta do programa:
+desinstalar ou atualizar não apaga o que você ensinou.
+
 ## Verificador
 
 `ferramentas/verificar.py` testa Python, SQLite/FTS5, dependências e um chat completo

@@ -8,8 +8,8 @@
 #     partindo de contêineres SEM Python: o instalador instala o Python
 #     da própria distribuição pelo gerenciador de pacotes
 #
-# Em tags "v*" (ex.: v0.1.0) também gera os executáveis de Windows e Linux
-# e os anexa como artefatos.
+# Os executáveis e instaladores das versões ficam no workflow Lançamento
+# (lancamento.yml), que roda nas tags "v*".
 # =============================================================================
 name: Testes
 
@@ -88,35 +88,3 @@ jobs:
         run: .venv/bin/python -m pytest -q
       - name: Verificar instalação
         run: .venv/bin/python ferramentas/verificar.py
-
-  executaveis:
-    name: Executável
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: [windows, windows-sem-python, linux]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-22.04]   # 22.04: executável roda em distros mais antigas também
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Empacotar (Windows)
-        if: runner.os == 'Windows'
-        shell: cmd
-        run: instalar.bat && distribuicao\empacotar.bat
-      - name: Empacotar (Linux)
-        if: runner.os == 'Linux'
-        run: bash instalar.sh && bash distribuicao/empacotar.sh
-      - name: Verificar executável (Windows)
-        if: runner.os == 'Windows'
-        run: python ferramentas/verificar.py --executavel dist/Aprendiz/Aprendiz.exe
-      - name: Verificar executável (Linux)
-        if: runner.os == 'Linux'
-        run: python ferramentas/verificar.py --executavel dist/Aprendiz/Aprendiz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Aprendiz-${{ runner.os }}
-          path: dist/Aprendiz

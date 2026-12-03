@@ -29,6 +29,7 @@ aprendiz/
 │   │   └── config.yml                   # Desliga a issue em branco; atalhos para segurança e para a loja
 │   ├── workflows/                       # Integração contínua (GitHub Actions)
 │   │   ├── homologacao.yml              # Homologação com os addons da loja em Debian, Fedora, Ubuntu e Windows
+│   │   ├── lancamento.yml               # Lançamento: na tag v*, monta, homologa e publica os instaladores
 │   │   └── testes.yml                   # Testa a instalação em Windows, Ubuntu, Fedora e Debian
 │   ├── CODE_OF_CONDUCT.md               # Código de conduta da comunidade
 │   ├── CONTRIBUTING.md                  # Como contribuir: ambiente, padrões e fluxo de PR
@@ -106,6 +107,28 @@ aprendiz/
 │   ├── __init__.py                      # Aprendiz — um assistente pessoal local, leve e offline.
 │   └── __main__.py                      # Permite executar com `python -m aprendiz`.
 ├── distribuicao/                        # Instalador do Windows, empacotamento e ponto de entrada do executável
+│   ├── icone/                           # Ícones dos instaladores, gerados a partir do desenho da interface
+│   │   ├── png/                         # O ícone em PNG, de 16 a 512 px, para o menu do Linux
+│   │   │   ├── aprendiz-128.png         # Ícone 128×128
+│   │   │   ├── aprendiz-16.png          # Ícone 16×16
+│   │   │   ├── aprendiz-24.png          # Ícone 24×24
+│   │   │   ├── aprendiz-256.png         # Ícone 256×256
+│   │   │   ├── aprendiz-32.png          # Ícone 32×32
+│   │   │   ├── aprendiz-48.png          # Ícone 48×48
+│   │   │   ├── aprendiz-512.png         # Ícone 512×512
+│   │   │   └── aprendiz-64.png          # Ícone 64×64
+│   │   ├── aprendiz.ico                 # Ícone do Windows: executável, instalador e atalhos
+│   │   ├── aprendiz.svg                 # O desenho do ícone (o mesmo de aprendiz/web/icone.svg)
+│   │   └── gerar_icones.py              # Gera os ícones dos instaladores a partir de aprendiz.svg (o mesmo desenho da interface).
+│   ├── linux/                           # Pacotes Linux (.deb e .rpm) a partir do executável
+│   │   ├── aprendiz                     # Lançador instalado em /usr/bin/aprendiz
+│   │   ├── aprendiz.desktop             # Atalho do menu de aplicativos
+│   │   ├── montar-deb.sh                # Gera o .deb (Debian, Ubuntu, Mint)
+│   │   ├── montar-rpm.sh                # Gera o .rpm (Fedora, openSUSE) com a receita aprendiz.spec
+│   │   ├── preparar-arvore.sh           # Monta a árvore de arquivos comum aos dois pacotes
+│   │   └── versao.sh                    # Lê a versão de aprendiz/__init__.py para os pacotes
+│   ├── windows/                         # Instalador do Windows
+│   │   └── aprendiz.iss                 # Receita do instalador .exe (Inno Setup): atalhos e desinstalador
 │   ├── empacotar.bat                    # Gera o executável Windows com o PyInstaller
 │   ├── empacotar.sh                     # Gera o executável Linux com o PyInstaller
 │   ├── iniciar.py                       # Ponto de entrada usado pelo PyInstaller para gerar o executável. (Para rodar pelo…

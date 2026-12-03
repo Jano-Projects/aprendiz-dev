@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Aprendiz
+GenericName=Assistente pessoal
+Comment=Assistente pessoal local e offline, que aprende com o que você ensina
+Exec=aprendiz
+Icon=aprendiz
+Terminal=false
+Categories=Utility;Education;
+Keywords=assistente;ia;chat;offline;aprender;jano;
+StartupNotify=false

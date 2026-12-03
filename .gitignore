@@ -8,3 +8,8 @@ dist/
 *.db-wal
 *.db-shm
 .pytest_cache/
+
+# A receita do pacote .rpm é nossa (o *.spec acima é o que o PyInstaller gera)
+!distribuicao/linux/aprendiz.spec
+# Pacotes gerados por distribuicao/linux/montar-*.sh
+saida/

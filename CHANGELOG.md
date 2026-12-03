@@ -6,6 +6,21 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Instaladores com ícone** na página de versões: `.exe` (Windows), `.deb` (Debian, Ubuntu, Mint) e
+  `.rpm` (Fedora, openSUSE), além das versões portáteis `.zip` e `.tar.gz`. Levam o executável do
+  PyInstaller, com o próprio Python dentro: quem instala não precisa de nada à parte, e o Aprendiz
+  funciona sem internet. Atalho no menu (e na Área de Trabalho, se marcado), desinstalador, e a memória
+  continua intacta ao atualizar ou desinstalar.
+- **Workflow Lançamento** (`.github/workflows/lancamento.yml`): na tag `v*`, monta os instaladores,
+  homologa cada um num sistema limpo (Debian, Ubuntu LTS e mais recente, Fedora e Windows: instala,
+  abre como usuário comum, conversa, confere o manifesto da Ponte Jano e desinstala) e só então publica,
+  com as notas do CHANGELOG e o `SHA256SUMS.txt`. Substitui a etapa de executáveis do workflow Testes.
+
+### Corrigido
+- Com a variável `XDG_DATA_HOME` definida mas vazia, a memória ia para uma pasta relativa (dentro da
+  pasta de onde o Aprendiz era aberto) em vez de `~/.local/share/aprendiz`.
+
 ## [2.9.0] - 2026-12-03
 
 O Aprendiz entende o que você já disse no comando: em *qual a diferença de imposto do chocolate entre

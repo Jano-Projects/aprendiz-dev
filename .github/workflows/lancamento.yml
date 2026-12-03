@@ -1,0 +1,201 @@
+name: Lançamento
+
+# Ao criar uma tag de versão (git tag v2.9.0 && git push origin v2.9.0):
+#   1. confere se a tag bate com __version__ (aprendiz/__init__.py) e se o CHANGELOG.md tem a seção;
+#   2. gera o executável (PyInstaller, com o próprio Python dentro) e monta os instaladores:
+#      .deb, .rpm e .tar.gz no Linux; instalador .exe e .zip no Windows;
+#   3. homologa cada um num sistema limpo, como uma pessoa faria: instala, confere arquivos, ícone e
+#      atalho, abre o Aprendiz como usuário comum, conversa, confere o manifesto da Ponte Jano e desinstala;
+#   4. só se tudo passar, publica na página de Releases, com as notas do CHANGELOG.md e o SHA256SUMS.txt
+#      (se a release já existir, só anexa os arquivos).
+# À mão (Actions > Lançamento > Run workflow): gera e homologa os arquivos (ficam em "Artifacts"), sem publicar.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Montar · Linux (.deb, .rpm, .tar.gz)
+    # 22.04: o executável roda também em distribuições com glibc mais antiga
+    runs-on: ubuntu-22.04
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Versão
+        id: versao
+        run: |
+          v=$(sh distribuicao/linux/versao.sh)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$v" ]; then
+            echo "::error::A tag $GITHUB_REF_NAME não bate com __version__ ($v) em aprendiz/__init__.py."; exit 1
+          fi
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+      - name: Notas da versão (a seção do CHANGELOG.md precisa existir)
+        run: |
+          python3 - "${{ steps.versao.outputs.versao }}" > notas.md <<'PY'
+          import re, sys
+          texto = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## \[" + re.escape(sys.argv[1]) + r"\][^\n]*\n(.*?)(?=^## \[|^\[)", texto, re.M | re.S)
+          if not m or not m.group(1).strip():
+              sys.exit(f"CHANGELOG.md sem a seção [{sys.argv[1]}]")
+          print(m.group(1).strip())
+          PY
+      - name: Executável (PyInstaller)
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt --quiet
+          bash distribuicao/empacotar.sh
+          python ferramentas/verificar.py --executavel dist/Aprendiz/Aprendiz
+      - name: Pacotes .deb, .rpm e .tar.gz
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q rpm
+          sh distribuicao/linux/montar-deb.sh
+          sh distribuicao/linux/montar-rpm.sh
+          tar -C dist -czf "saida/Aprendiz-${{ steps.versao.outputs.versao }}-linux-x86_64.tar.gz" Aprendiz
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-linux, path: 'saida/*' }
+      - uses: actions/upload-artifact@v4
+        with: { name: notas, path: notas.md }
+
+  windows:
+    name: Montar · Windows (instalador .exe e .zip)
+    needs: linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Executável (PyInstaller)
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements.txt --quiet
+          cmd /c distribuicao\empacotar.bat
+          if ($LASTEXITCODE -ne 0) { throw "o executável não foi gerado" }
+          python ferramentas/verificar.py --executavel dist/Aprendiz/Aprendiz.exe
+      - name: Instalador (Inno Setup) e versão portátil
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc /Q "/DVersao=${{ needs.linux.outputs.versao }}" distribuicao\windows\aprendiz.iss
+          if ($LASTEXITCODE -ne 0) { throw "o instalador não foi gerado" }
+          Compress-Archive -Path dist\Aprendiz -DestinationPath "saida\Aprendiz-${{ needs.linux.outputs.versao }}-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-windows, path: 'saida/*' }
+
+  homologar-linux:
+    name: Homologação · ${{ matrix.nome }}
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: ${{ matrix.imagem }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: 'Debian (estável)', imagem: 'debian:stable', pacote: deb }
+          - { nome: 'Ubuntu (LTS)', imagem: 'ubuntu:latest', pacote: deb }
+          - { nome: 'Ubuntu (mais recente)', imagem: 'ubuntu:rolling', pacote: deb }
+          - { nome: 'Fedora (mais recente)', imagem: 'fedora:latest', pacote: rpm }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-linux, path: pacotes }
+      - name: Instalar o pacote
+        run: |
+          if [ "${{ matrix.pacote }}" = deb ]; then
+            apt-get update -q && apt-get install -y -q --no-install-recommends curl ./pacotes/aprendiz_*_amd64.deb
+          else
+            dnf install -y -q --setopt=install_weak_deps=False curl shadow-utils util-linux ./pacotes/aprendiz-*.x86_64.rpm
+          fi
+      - name: Conferir arquivos, ícone e atalho do menu
+        run: |
+          for f in /usr/bin/aprendiz /usr/lib/aprendiz/Aprendiz /usr/share/applications/aprendiz.desktop \
+                   /usr/share/icons/hicolor/256x256/apps/aprendiz.png /usr/share/icons/hicolor/scalable/apps/aprendiz.svg; do
+            [ -s "$f" ] || { echo "::error::faltou $f"; exit 1; }
+          done
+          grep -q '^Exec=aprendiz$' /usr/share/applications/aprendiz.desktop
+          grep -q '^Terminal=false' /usr/share/applications/aprendiz.desktop
+      - name: Abrir como usuário comum, conversar e conferir a Ponte Jano
+        run: |
+          useradd -m usuario
+          su usuario -c 'cd /tmp && aprendiz --modo servidor --porta 8777 </dev/null >/tmp/aprendiz.txt 2>&1 &'
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8777/api/status >/tmp/status.json && break; sleep 1; done
+          cat /tmp/aprendiz.txt
+          grep -q '"versao":"${{ needs.linux.outputs.versao }}"' /tmp/status.json || { cat /tmp/status.json; exit 1; }
+          curl -sf -X POST http://127.0.0.1:8777/api/chat -H 'Content-Type: application/json' -d '{"mensagem":"oi"}' | grep -q conversa_id
+          M=/home/usuario/.local/share/jano/ferramentas/aprendiz.json
+          cat "$M"
+          grep -q '"executavel": "/usr/lib/aprendiz/Aprendiz"' "$M"
+          grep -q '"--ferramenta"' "$M"
+          pkill -u usuario -f /usr/lib/aprendiz/Aprendiz || true
+      - name: Desinstalar
+        run: |
+          if [ "${{ matrix.pacote }}" = deb ]; then apt-get remove -y -q aprendiz; else dnf remove -y -q aprendiz; fi
+          [ ! -e /usr/lib/aprendiz ] && [ ! -e /usr/bin/aprendiz ] || { echo "::error::sobrou arquivo do pacote"; exit 1; }
+          [ -s /home/usuario/.local/share/aprendiz/aprendiz.db ] || { echo "::error::a memória do usuário não pode sumir"; exit 1; }
+
+  homologar-windows:
+    name: Homologação · Windows
+    needs: [linux, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-windows, path: pacotes }
+      - name: Instalar, abrir, conversar, conferir a Ponte Jano e desinstalar
+        shell: pwsh
+        run: |
+          $instalador = Get-ChildItem pacotes\Aprendiz-*-instalador-windows.exe | Select-Object -First 1
+          Start-Process $instalador.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/NORESTART' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Aprendiz\Aprendiz.exe"
+          if (-not (Test-Path $app)) { throw "não instalou em $app" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aprendiz\Aprendiz.lnk")) { throw "faltou o atalho do Menu Iniciar" }
+          $p = Start-Process $app -ArgumentList '--modo','servidor','--porta','8777' -PassThru
+          $ok = $false
+          foreach ($i in 1..60) {
+            try { $s = Invoke-RestMethod http://127.0.0.1:8777/api/status; $ok = $true; break } catch { Start-Sleep 1 }
+          }
+          if (-not $ok) { throw "o Aprendiz não respondeu" }
+          if ($s.versao -ne "${{ needs.linux.outputs.versao }}") { throw "versão errada: $($s.versao)" }
+          $r = Invoke-RestMethod http://127.0.0.1:8777/api/chat -Method Post -ContentType 'application/json' -Body '{"mensagem":"oi"}'
+          if (-not $r.conversa_id) { throw "o chat não respondeu" }
+          $m = Get-Content "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json" -Raw | ConvertFrom-Json
+          if ($m.executavel -ne $app -or $m.abrir_em_ferramenta[0] -ne '--ferramenta') { throw "manifesto errado: $($m | ConvertTo-Json)" }
+          Stop-Process -Id $p.Id -Force
+          Start-Process "$env:LOCALAPPDATA\Programs\Aprendiz\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep 3
+          if (Test-Path $app) { throw "a desinstalação deixou o programa" }
+          if (Test-Path "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json") { throw "a desinstalação deixou o manifesto" }
+
+  publicar:
+    name: Publicar na página de Releases
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, homologar-linux, homologar-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: baixados }
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir arquivos && find baixados -type f ! -name notas.md -exec cp {} arquivos/ \;
+          (cd arquivos && sha256sum * > SHA256SUMS.txt)
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" arquivos/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" arquivos/* -R "$GITHUB_REPOSITORY" \
+              --title "Aprendiz ${TAG#v}" --notes-file baixados/notas/notas.md
+          fi

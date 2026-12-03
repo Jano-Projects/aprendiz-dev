@@ -1,0 +1,5 @@
+#!/bin/sh
+# Abre o Aprendiz instalado pelo pacote (.deb ou .rpm). O programa fica em /usr/lib/aprendiz:
+# o executável gerado pelo PyInstaller, com o próprio Python dentro (nada para instalar à parte).
+# Aceita as opções de "aprendiz --help", ex.: aprendiz --modo navegador
+exec /usr/lib/aprendiz/Aprendiz "$@"
