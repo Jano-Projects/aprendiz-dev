@@ -98,7 +98,7 @@ class PedidoChat(BaseModel):
     conversa_id: str | None = None
     busca: str | None = None     # sem valor → o padrão das Configurações
     resposta: str | None = None
-    # Modo ferramenta: id da ferramenta de onde o chat foi aberto (docs/PONTE.md).
+    # Modo ferramenta: id da ferramenta de onde o chat foi aberto (docs/referencia/ponte.md).
     ferramenta: str | None = Field(None, max_length=64, pattern=r"^[a-z0-9-]+$")
 
 

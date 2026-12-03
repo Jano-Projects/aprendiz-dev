@@ -245,7 +245,7 @@ class Assistente:
         self.compreensao = Compreensao(banco, self.linguagem)
         self.dialogo = Dialogo(banco, self.linguagem)
         self.revisor = revisao.Revisor(banco, self.linguagem.lexico)
-        self.ponte = Ponte()   # ferramentas do Projeto Jano (docs/PONTE.md)
+        self.ponte = Ponte()   # ferramentas do Projeto Jano (docs/referencia/ponte.md)
         self.classificador = ClassificadorIntencoes()
         self._versao_classificador = -1
         self._frases_exatas: dict[str, str] = {}  # frase normalizada → intenção

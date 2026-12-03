@@ -69,6 +69,14 @@
   };
 
   // =========================================================== 2. ESTADO E TEMA
+  // Modo ferramenta (Ponte Jano): o Aprendiz foi aberto de dentro de uma
+  // ferramenta (ex.: ?ferramenta=calculadora-rtc). Cada pergunta leva esse id,
+  // e o Aprendiz pode executar as ações da ferramenta.
+  const FERRAMENTA = (() => {
+    const id = new URLSearchParams(location.search).get("ferramenta") || "";
+    return /^[a-z0-9-]{1,64}$/.test(id) ? id : null;
+  })();
+
   const estado = {
     conversaId: null,
     conversas: [],
@@ -416,6 +424,7 @@
       busca: $("#sel-busca").value,
       resposta: $("#sel-resposta").value,
     };
+    if (FERRAMENTA) pedido.ferramenta = FERRAMENTA;
     window.Monitor.comecar(texto);
 
     try {
@@ -1620,6 +1629,24 @@
     });
   }
 
+  /** Selo no topo mostrando a ferramenta conectada (só no modo ferramenta). */
+  async function mostrarFerramenta() {
+    if (!FERRAMENTA) return;
+    document.body.classList.add("modo-ferramenta");
+    const selo = document.createElement("span");
+    selo.className = "selo-ferramenta";
+    selo.textContent = FERRAMENTA;
+    $("#titulo-conversa").after(selo);
+    try {
+      const instalada = (await api("/api/ferramentas")).find((f) => f.id === FERRAMENTA);
+      selo.textContent = instalada ? instalada.nome : FERRAMENTA + " (não instalada)";
+      selo.title = instalada
+        ? "Conectado. Peça e o Aprendiz executa na ferramenta."
+        : "Nenhum manifesto desta ferramenta foi encontrado.";
+      if (!instalada) selo.classList.add("ausente");
+    } catch (erro) { /* sem servidor: o aviso geral já aparece */ }
+  }
+
   async function iniciar() {
     enviarSinal();
     setInterval(enviarSinal, 10000);
@@ -1628,6 +1655,7 @@
     window.Monitor.iniciar({ $, $$, esc, icone, api, criar, preferencias, nomeAlgoritmo });
     ligarEventos();
     atualizarBotaoEnviar();
+    mostrarFerramenta();
     try {
       await carregarConfiguracoes();
       await carregarAlgoritmos();

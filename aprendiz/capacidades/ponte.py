@@ -1,7 +1,7 @@
 """
 Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
 
-O contrato completo está em docs/PONTE.md. Resumo do caminho de um pedido:
+O contrato completo está em docs/referencia/ponte.md. Resumo do caminho de um pedido:
 
 1. Descoberta: lê os manifestos `<id>.json` da pasta compartilhada (nível do
    sistema e do usuário; o do usuário prevalece).
@@ -22,6 +22,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass, field
@@ -70,6 +71,47 @@ def pasta_execucao() -> Path:
         return Path(local) / "Jano" / "ponte"
     estado = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
     return Path(estado) / "jano" / "ponte"
+
+
+def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None) -> Path | None:
+    """
+    Grava (ou atualiza) o manifesto `aprendiz.json` no nível do usuário.
+
+    O Aprendiz faz isso a cada abertura: assim o caminho do executável fica
+    sempre certo, mesmo se a pasta do programa mudar. As ferramentas só
+    mostram o botão "Perguntar ao Aprendiz" se este arquivo existir.
+    Nunca impede o Aprendiz de abrir: em caso de erro, devolve None.
+    """
+    pasta = pasta if pasta is not None else pastas_ferramentas()[-1]
+    manifesto = {
+        "ponte": VERSAO_PONTE, "papel": "assistente", "id": "aprendiz",
+        "nome": "Aprendiz", "versao": versao, "executavel": executavel,
+        "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"],
+    }
+    destino = pasta / "aprendiz.json"
+    try:
+        pasta.mkdir(parents=True, exist_ok=True)
+        try:
+            if json.loads(destino.read_text(encoding="utf-8")) == manifesto:
+                return destino          # já está certo: não reescreve
+        except (OSError, ValueError):
+            pass
+        temporario = destino.with_suffix(".tmp")
+        temporario.write_text(json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporario.replace(destino)     # troca atômica: ninguém lê um arquivo pela metade
+        return destino
+    except OSError:
+        return None
+
+
+def executavel_python() -> str:
+    """O Python que está rodando o Aprendiz (no Windows, a versão sem console)."""
+    atual = Path(sys.executable)
+    if os.name == "nt":
+        sem_console = atual.with_name("pythonw.exe")
+        if sem_console.exists():
+            return str(sem_console)
+    return str(atual)
 
 
 # --------------------------------------------------------------- extração

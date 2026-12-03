@@ -1,4 +1,4 @@
-"""Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada (docs/PONTE.md)."""
+"""Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada (docs/referencia/ponte.md)."""
 
 import json
 import threading
@@ -192,3 +192,41 @@ def test_cancela(no_modo_ferramenta, aberta):
 def test_ferramenta_fechada(no_modo_ferramenta):
     texto, tipo = no_modo_ferramenta("quanto é 7 mais 8")
     assert tipo == "ferramenta" and "não está aberta" in texto
+
+
+# ------------------------------------------------------------- registro e modo ferramenta
+def test_aprendiz_se_registra_e_nao_aparece_como_ferramenta(pastas, ponte):
+    from aprendiz.capacidades.ponte import registrar_assistente
+    usuario = pastas[1]
+    destino = registrar_assistente("9.0.0", "/caminho/python", usuario)
+    dados = json.loads(destino.read_text(encoding="utf-8"))
+    assert dados["papel"] == "assistente" and dados["executavel"] == "/caminho/python"
+    assert "{id}" in dados["abrir_em_ferramenta"]
+    assert list(ponte.ferramentas()) == ["teste"]
+    assert registrar_assistente("9.0.0", "/caminho/python", usuario) == destino  # idempotente
+
+
+def test_registro_sem_permissao_nao_impede_abrir(tmp_path):
+    from aprendiz.capacidades.ponte import registrar_assistente
+    bloqueio = tmp_path / "arquivo"
+    bloqueio.write_text("x")
+    assert registrar_assistente("9.0.0", "py", bloqueio / "sub") is None
+
+
+def test_opcao_ferramenta_valida_o_id():
+    import argparse
+    from aprendiz.aplicativo.desktop import id_de_ferramenta
+    assert id_de_ferramenta("calculadora-rtc") == "calculadora-rtc"
+    for ruim in ("Calc", "../x", "a b", ""):
+        with pytest.raises(argparse.ArgumentTypeError):
+            id_de_ferramenta(ruim)
+
+
+def test_api_lista_ferramentas(tmp_path, ponte):
+    from fastapi.testclient import TestClient
+    from aprendiz.api import criar_app
+    app = criar_app(tmp_path / "api.db")
+    app.state.assistente.ponte = ponte
+    lista = TestClient(app).get("/api/ferramentas").json()
+    assert lista == [{"id": "teste", "nome": "Ferramenta de teste", "versao": "0.1.0",
+                      "acoes": ["somar", "comparar", "salvar"]}]

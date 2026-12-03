@@ -74,14 +74,28 @@ Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM
   "papel": "assistente",
   "id": "aprendiz",
   "nome": "Aprendiz",
-  "versao": "3.0.0",
-  "executavel": "/opt/jano/aprendiz/executar",
-  "abrir_em_ferramenta": ["--ferramenta", "{id}"]
+  "versao": "2.7.0",
+  "executavel": "/home/usuario/aprendiz/.venv/bin/python",
+  "abrir_em_ferramenta": ["-m", "aprendiz", "--ferramenta", "{id}"]
 }
 ```
 
-A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
-`executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id.
+- O Aprendiz grava este arquivo no nível do usuário **a cada abertura** (só reescreve se algo mudou),
+  então o caminho do executável fica sempre certo. O instalador pode gravá-lo também.
+- No Windows, `executavel` aponta para o `pythonw.exe` (sem janela de console).
+- A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
+  `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id.
+
+### Modo ferramenta
+
+Aberto com `--ferramenta <id>`, o Aprendiz:
+
+- abre numa janela estreita (painel ao lado da ferramenta) com um selo do nome da ferramenta no topo;
+- envia o id em cada pergunta (`"ferramenta"` em `POST /api/chat`);
+- só nesse modo reconhece comandos da ferramenta: pergunta o que faltar, pede confirmação nas ações com
+  `confirmar: true` e repassa as `opcoes` de um erro `ambiguo`.
+
+`GET /api/ferramentas` (API do Aprendiz) lista as ferramentas instaladas.
 
 ## 4. Arquivo de execução (privado)
 

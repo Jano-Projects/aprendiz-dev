@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -42,6 +43,7 @@ import uvicorn
 
 from aprendiz.aplicativo import config
 from aprendiz.api import criar_app
+from aprendiz.capacidades.ponte import executavel_python, registrar_assistente
 
 NAVEGADORES_CHROMIUM = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
@@ -119,7 +121,7 @@ def iniciar_servidor(porta: int):
 
 
 # ------------------------------------------------------------------ modos de janela
-def abrir_janela_nativa(url: str) -> bool:
+def abrir_janela_nativa(url: str, tamanho: tuple[int, int] = (1120, 780)) -> bool:
     """pywebview: bloqueia até a janela ser fechada. False se não estiver disponível."""
     try:
         import webview  # type: ignore
@@ -131,7 +133,8 @@ def abrir_janela_nativa(url: str) -> bool:
     if isinstance(configuracoes, dict):
         configuracoes["ALLOW_DOWNLOADS"] = True
     try:
-        webview.create_window(config.NOME_APP, url, width=1120, height=780, min_size=(380, 500))
+        webview.create_window(config.NOME_APP, url, width=tamanho[0], height=tamanho[1],
+                              min_size=(380, 500))
         webview.start()
         return True
     except Exception as erro:  # sem backend gráfico, por exemplo
@@ -153,7 +156,7 @@ def encontrar_chromium() -> str | None:
     return None
 
 
-def abrir_modo_app(url: str) -> bool | None:
+def abrir_modo_app(url: str, tamanho: tuple[int, int] = (1120, 780)) -> bool | None:
     """
     Janela de navegador Chromium sem barras. Bloqueia até ser fechada.
     Retorna False (nenhum Chromium), True (janela fechada pelo usuário) ou
@@ -166,7 +169,8 @@ def abrir_modo_app(url: str) -> bool | None:
     try:
         processo = subprocess.Popen(
             [exe, f"--app={url}", f"--user-data-dir={perfil}",
-             "--window-size=1120,780", "--no-first-run", "--no-default-browser-check"],
+             f"--window-size={tamanho[0]},{tamanho[1]}", "--no-first-run",
+             "--no-default-browser-check"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
     except OSError:
@@ -212,11 +216,20 @@ def esperar_interface(app) -> None:
         pass
 
 
+def id_de_ferramenta(valor: str) -> str:
+    """Valida o --ferramenta: o mesmo formato de id dos manifestos (docs/referencia/ponte.md)."""
+    if not re.fullmatch(r"[a-z0-9-]{1,64}", valor):
+        raise argparse.ArgumentTypeError("use só minúsculas, números e hífen (ex.: calculadora-rtc)")
+    return valor
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="aprendiz", description="Assistente pessoal local.")
     parser.add_argument("--porta", type=int, default=config.PORTA_PADRAO)
     parser.add_argument("--modo", choices=["auto", "janela", "app", "navegador", "servidor"],
                         default="auto", help="como abrir a interface (padrão: auto)")
+    parser.add_argument("--ferramenta", type=id_de_ferramenta, metavar="ID",
+                        help="abre em modo ferramenta, como painel de ajuda da ferramenta ID")
     args = parser.parse_args(argv)
 
     preparar_saidas()
@@ -224,6 +237,14 @@ def main(argv: list[str] | None = None) -> None:
     servidor, app = iniciar_servidor(porta)
     url = f"http://127.0.0.1:{porta}/"
     log(f"Servidor em {url}  ·  dados em {config.pasta_dados()}")
+    # Ponte Jano: avisa às ferramentas que o Aprendiz está instalado (docs/referencia/ponte.md).
+    registrar_assistente(config.VERSAO, executavel_python())
+    # Modo ferramenta: janela estreita (a interface entra no layout compacto)
+    # e o chat manda o id da ferramenta em cada pergunta.
+    tamanho = (1120, 780)
+    if args.ferramenta:
+        url += f"?ferramenta={args.ferramenta}"
+        tamanho = (460, 760)
 
     try:
         if args.modo == "servidor":
@@ -232,19 +253,19 @@ def main(argv: list[str] | None = None) -> None:
             webbrowser.open(url)
             esperar_interface(app)
         elif args.modo == "janela":
-            if not abrir_janela_nativa(url):
+            if not abrir_janela_nativa(url, tamanho):
                 log("pywebview não instalado. Rode o instalador com --janela-nativa.")
         elif args.modo == "app":
-            resultado = abrir_modo_app(url)
+            resultado = abrir_modo_app(url, tamanho)
             if resultado is False:
                 log("Nenhum navegador Chromium encontrado.")
             elif resultado is None:
                 esperar_interface(app)
         else:  # auto
-            if abrir_janela_nativa(url):
+            if abrir_janela_nativa(url, tamanho):
                 pass
             else:
-                resultado = abrir_modo_app(url)
+                resultado = abrir_modo_app(url, tamanho)
                 if resultado is None:
                     esperar_interface(app)
                 elif resultado is False:
