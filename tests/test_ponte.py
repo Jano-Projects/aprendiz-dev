@@ -201,6 +201,13 @@ def test_cancela(no_modo_ferramenta, aberta):
     assert texto == "Tudo bem, não fiz nada." and aberta == []
 
 
+@pytest.mark.parametrize("pergunta", ["o que posso pedir aqui?", "quais comandos?", "o q vc faz aqui"])
+def test_o_que_posso_pedir_lista_as_acoes(no_modo_ferramenta, aberta, pergunta):
+    texto, tipo = no_modo_ferramenta(pergunta)
+    assert tipo == "ferramenta" and "Soma dois números." in texto and "*quanto é 2 mais 3*" in texto
+    assert aberta == []                                  # só lista: não executa nada
+
+
 def test_ferramenta_fechada(no_modo_ferramenta):
     texto, tipo = no_modo_ferramenta("quanto é 7 mais 8")
     assert tipo == "ferramenta" and "não está aberta" in texto
@@ -253,8 +260,9 @@ def test_api_lista_ferramentas(tmp_path, ponte):
     app = criar_app(tmp_path / "api.db")
     app.state.assistente.ponte = ponte
     lista = TestClient(app).get("/api/ferramentas").json()
-    assert lista == [{"id": "teste", "nome": "Ferramenta de teste", "versao": "0.1.0",
-                      "acoes": ["somar", "comparar", "salvar"]}]
+    assert lista[0]["acoes"] == ["somar", "comparar", "salvar"]
+    assert lista[0]["sugestoes"][0] == {"acao": "somar", "frase": "quanto é 2 mais 3",
+                                        "descricao": "Soma dois números."}
 
 
 def test_comando_de_abertura_roda_da_pasta_do_projeto(tmp_path):

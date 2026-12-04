@@ -42,6 +42,13 @@ _SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "manda", "faz"
 _NAO = {"nao", "n", "cancela", "cancelar", "deixa", "esquece", "para", "pare"}
 _NUMERICOS = {"inteiro", "decimal"}
 
+# Jeitos de perguntar o que dá para pedir à ferramenta (comparados com folga: "o q vc faz aqui?" vale)
+_O_QUE_POSSO = (
+    "o que posso pedir aqui", "o que voce faz aqui", "o que voce sabe fazer aqui", "o que voce consegue fazer",
+    "quais comandos", "quais sao os comandos", "o que da para pedir", "o que da pra fazer aqui",
+    "ajuda", "comandos", "me ajuda", "como te uso aqui",
+)
+
 # Palavras que sobram de um comando sem serem o valor de um parâmetro de texto:
 # "qual a diferença de imposto *sobre o item* chocolate *de hoje*" → "chocolate".
 _VAZIAS = {
@@ -409,6 +416,26 @@ class Ponte:
             pendente.parametros[nome] = valor
             pendente.falta = pendente.falta[1:]
         return pendente
+
+    def o_que_posso_pedir(self, mensagem: str, ferramenta: str) -> str | None:
+        """
+        "O que posso pedir aqui?", "quais comandos", "ajuda": a lista das ações da ferramenta,
+        com a descrição e um exemplo de cada. None se a mensagem não for essa pergunta.
+        """
+        manifesto = self.manifesto(ferramenta)
+        texto = normalizar(mensagem)
+        if not manifesto or not texto:
+            return None
+        if max(fuzz.ratio(texto, normalizar(p)) for p in _O_QUE_POSSO) < 85:
+            return None
+        linhas = [f"Aqui na **{manifesto.get('nome', ferramenta)}** eu posso:"]
+        for acao in manifesto.get("acoes", []):
+            exemplo = (acao.get("exemplos") or [""])[0]
+            linhas.append(f"- **{acao.get('descricao') or acao.get('nome')}**"
+                          + (f" Por exemplo: *{exemplo}*" if exemplo else ""))
+        linhas.append("Também respondo dúvidas sobre a ferramenta com o que me foi ensinado. "
+                      "As sugestões acima da caixa de mensagem preenchem um exemplo para você ajustar.")
+        return "\n".join(linhas)
 
     def pergunta_falta(self, pedido: Pedido) -> str:
         acao = self.acao(pedido.ferramenta, pedido.acao) or {}

@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.11.0] - 2026-12-04
+
+No modo ferramenta, o Aprendiz mostra o que dá para pedir e passa a responder sobre o que está na tela.
+
+### Adicionado
+- **Sugestões clicáveis** acima da caixa de mensagem: uma frase de exemplo por ação da ferramenta. O clique
+  preenche a caixa, sem enviar, para ajustar a data ou o produto antes.
+- **"O que posso pedir aqui?"** (também *quais comandos*, *ajuda*): a lista das ações da ferramenta, com a
+  descrição e um exemplo de cada.
+- **Ações de consulta** na Ponte Jano: ações que só leem a tela, para responder sobre o caso do usuário. As
+  ferramentas trazem as primeiras: *quais campos tem esse relatório?* e *por que a compilação falhou?* no
+  JasperLivre 0.12, *resume a nota* na Calculadora RTC Fácil 1.10.
+- `GET /api/ferramentas` traz `sugestoes` (acao, frase, descricao).
+
 ## [2.10.4] - 2026-12-04 · LTS
 
 ### Corrigido
@@ -796,7 +810,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...HEAD
+[2.11.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...v2.11.0
 [2.10.4]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...v2.10.4
 [2.10.3]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...v2.10.3
 [2.10.2]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...v2.10.2

@@ -710,3 +710,15 @@ body.com-monitor .seletor select { min-width: 0; max-width: 200px; text-overflow
   background: var(--primaria-suave); color: var(--primaria); border: 1px solid var(--primaria);
 }
 .selo-ferramenta.ausente { background: var(--fundo-suave); color: var(--texto-suave); border-color: var(--borda); }
+
+/* Modo ferramenta: sugestões clicáveis acima da caixa de mensagem */
+.sugestoes-ferramenta {
+  display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px 2px; scrollbar-width: thin;
+}
+.sugestoes-ferramenta .sugestao {
+  flex: none; padding: 4px 10px; border-radius: 999px; font: inherit; font-size: 12.5px; cursor: pointer;
+  background: var(--fundo-suave); color: var(--texto); border: 1px solid var(--borda); white-space: nowrap;
+}
+.sugestoes-ferramenta .sugestao:hover, .sugestoes-ferramenta .sugestao:focus-visible {
+  border-color: var(--primaria); color: var(--primaria);
+}

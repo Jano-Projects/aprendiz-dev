@@ -97,12 +97,21 @@ Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM
   `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id, dentro de `pasta_trabalho`
 (se houver). Se o processo terminar logo com erro, a ferramenta mostra o motivo em vez de ficar calada.
 
+### Ações de consulta
+
+Uma ação sem parâmetros e com `confirmar: false` que só **lê** o que está na tela é uma ação de consulta:
+*descreve o relatório aberto*, *resume a nota*. É o jeito de o Aprendiz responder sobre o caso do usuário (os
+campos deste relatório, os itens desta nota), e não sobre um caso genérico. Não muda nada no protocolo.
+
 ### Modo ferramenta
 
 Aberto com `--ferramenta <id>`, o Aprendiz:
 
 - abre numa janela estreita (painel ao lado da ferramenta) com um selo do nome da ferramenta no topo;
 - envia o id em cada pergunta (`"ferramenta"` em `POST /api/chat`);
+- mostra acima da caixa de mensagem uma sugestão clicável por ação (a primeira frase de `exemplos`), que
+  preenche a caixa sem enviar;
+- responde *o que posso pedir aqui?* (ou *quais comandos*, *ajuda*) com a lista das ações, a descrição e um exemplo;
 - só nesse modo reconhece comandos da ferramenta: pergunta o que faltar, pede confirmação nas ações com
   `confirmar: true` e repassa as `opcoes` de um erro `ambiguo`.
 

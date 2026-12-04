@@ -1644,7 +1644,31 @@
         ? "Conectado. Peça e o Aprendiz executa na ferramenta."
         : "Nenhum manifesto desta ferramenta foi encontrado.";
       if (!instalada) selo.classList.add("ausente");
+      if (instalada && instalada.sugestoes && instalada.sugestoes.length) mostrarSugestoes(instalada.sugestoes);
     } catch (erro) { /* sem servidor: o aviso geral já aparece */ }
+  }
+
+  /** Sugestões clicáveis (uma frase de exemplo por ação): preenchem a caixa, sem enviar, para ajustar. */
+  function mostrarSugestoes(sugestoes) {
+    const barra = document.createElement("div");
+    barra.className = "sugestoes-ferramenta";
+    barra.setAttribute("aria-label", "Sugestões de pedidos para a ferramenta");
+    for (const s of [...sugestoes, { frase: "o que posso pedir aqui?", descricao: "Lista tudo o que dá para pedir" }]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sugestao";
+      b.textContent = s.frase;
+      b.title = s.descricao || "";
+      b.addEventListener("click", () => {
+        const campo = $("#campo-mensagem");
+        campo.value = s.frase;
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+        campo.focus();
+        campo.setSelectionRange(campo.value.length, campo.value.length);
+      });
+      barra.append(b);
+    }
+    $("#form-mensagem").before(barra);
   }
 
   async function iniciar() {

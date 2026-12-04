@@ -264,7 +264,11 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
     def ferramentas():
         """Ferramentas do Projeto Jano instaladas (manifestos da Ponte Jano)."""
         return [{"id": m["id"], "nome": m.get("nome", m["id"]), "versao": m.get("versao"),
-                 "acoes": [a.get("nome") for a in m.get("acoes", [])]}
+                 "acoes": [a.get("nome") for a in m.get("acoes", [])],
+                 # uma frase de exemplo por ação: viram sugestões clicáveis no modo ferramenta
+                 "sugestoes": [{"acao": a.get("nome"), "frase": a["exemplos"][0],
+                                "descricao": a.get("descricao", "")}
+                               for a in m.get("acoes", []) if a.get("exemplos")]}
                 for m in assistente.ponte.ferramentas().values()]
 
     @app.get("/api/algoritmos")

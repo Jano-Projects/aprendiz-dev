@@ -1455,6 +1455,10 @@ class Assistente:
         quando a ação grava algo e, por fim, chama a ferramenta.
         """
         ferramenta = contexto["ferramenta"]
+        lista = self.ponte.o_que_posso_pedir(mensagem, ferramenta)
+        if lista:
+            etapas.marcar("Ponte", {"ferramenta": ferramenta, "situacao": "o que posso pedir"})
+            return lista, "ferramenta", []
         anterior = (((contexto.get("resposta") or {}).get("meta") or {}).get("ponte") or {})
         pedido: PedidoPonte | str | None = None
         if (anterior.get("pendente") or {}).get("ferramenta") == ferramenta:
