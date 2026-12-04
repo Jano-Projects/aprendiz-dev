@@ -44,7 +44,7 @@ manifesto da Ponte Jano e desinstala) e só então publica na página de versõe
 |---|---|---|
 | `.deb` | `distribuicao/linux/montar-deb.sh` | `/usr/lib/aprendiz`, lançador `/usr/bin/aprendiz` |
 | `.rpm` | `distribuicao/linux/montar-rpm.sh` (receita `aprendiz.spec`) | igual ao `.deb` |
-| `.exe` | Inno Setup com `distribuicao/windows/aprendiz.iss` | `%LOCALAPPDATA%\Programs\Aprendiz` (ou *Arquivos de Programas*, se escolher "para todos") |
+| `.msi` | WiX: `distribuicao/windows/gerar_msi.py` monta a receita a partir de `instalador.json` | `C:\Program Files\Aprendiz` (*Arquivos de Programas*, para todos os usuários) |
 | `.tar.gz` / `.zip` | a pasta `dist/Aprendiz` compactada | onde você descompactar |
 
 Os dois pacotes Linux usam a mesma árvore (`distribuicao/linux/preparar-arvore.sh`): o programa,

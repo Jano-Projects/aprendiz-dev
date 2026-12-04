@@ -79,7 +79,7 @@ e não precisa de internet para funcionar:
 
 | Sistema | Arquivo |
 |---|---|
-| **Windows** | `Aprendiz-<versão>-instalador-windows.exe` |
+| **Windows** | `Aprendiz-<versão>-instalador-windows.msi` (instala em *Arquivos de Programas*; pede administrador) |
 | **Debian, Ubuntu, Mint** | `aprendiz_<versão>_amd64.deb` (ou `sudo apt install ./aprendiz_<versão>_amd64.deb`) |
 | **Fedora, openSUSE** | `aprendiz-<versão>-1.x86_64.rpm` (ou `sudo dnf install ./aprendiz-<versão>-1.x86_64.rpm`) |
 
