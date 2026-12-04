@@ -42,6 +42,7 @@ TEMPO_LIMITE = 45       # segundos esperando a ferramenta executar (compilar um 
 _SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "manda", "faz", "faca"}
 _NAO = {"nao", "n", "cancela", "cancelar", "deixa", "esquece", "para", "pare"}
 _NUMERICOS = {"inteiro", "decimal"}
+LIMIAR_FRASE_DO_DONO = 85   # semelhança com uma frase ensinada para dispensar as `palavras` da ação
 
 # Repetir ou corrigir o último pedido (2.14): "de novo", "agora para 01/01/2028", "e com o chocolate?".
 # Só o começo da frase conta; o resto são os valores novos.
@@ -281,6 +282,9 @@ class Ponte:
         self._pastas = pastas
         self._execucao = execucao
         self._hoje = hoje
+        # Frases que o dono ensinou para cada ação ({ferramenta: {ação: [frases]}}), guardadas pelo
+        # assistente no banco e postas aqui antes de cada interpretação (2.16).
+        self.frases_do_dono: dict[str, dict[str, list[str]]] = {}
         # Conexões só em 127.0.0.1: nunca passam por proxy configurado no sistema.
         self._abrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
@@ -326,9 +330,11 @@ class Ponte:
         if not alvo:
             return None
         curta = len(alvo.split()) < 3   # "soma" casaria com tudo no token_set
-        melhor, nota = None, 0
+        melhor, nota, do_dono = None, 0, False
+        ensinadas = self.frases_do_dono.get(ferramenta, {})
         for acao in manifesto.get("acoes", []):
-            for exemplo in acao.get("exemplos", []):
+            proprias = ensinadas.get(acao.get("nome"), [])
+            for exemplo in [*acao.get("exemplos", []), *proprias]:
                 base = _sem_valores(exemplo)
                 n = fuzz.token_sort_ratio(alvo, base) if curta else max(
                     fuzz.token_set_ratio(alvo, base), fuzz.token_sort_ratio(alvo, base))
@@ -342,13 +348,15 @@ class Ponte:
                       and alvo.split()[0] in {normalizar(str(w)) for w in acao.get("palavras", [])}):
                     n = max(n, LIMIAR_ACAO)
                 if n > nota:
-                    melhor, nota = acao, int(n)
+                    melhor, nota, do_dono = acao, int(n), exemplo in proprias
         if melhor is None or nota < LIMIAR_ACAO:
             return None
-        if not self._tem_palavra_da_acao(mensagem, melhor):
+        # Uma frase que o próprio dono ensinou dispensa as `palavras` da ação ("fecha a conta" → calcular_nota).
+        if not (do_dono and nota >= LIMIAR_FRASE_DO_DONO) and not self._tem_palavra_da_acao(mensagem, melhor):
             return None   # parecia o comando, mas é uma dúvida: segue para a base de conhecimento
         pedido = Pedido(ferramenta, melhor["nome"], nota=nota)
-        self._preencher(pedido, melhor, mensagem)
+        proprias = ensinadas.get(melhor.get("nome"), [])
+        self._preencher(pedido, {**melhor, "exemplos": [*melhor.get("exemplos", []), *proprias]}, mensagem)
         return pedido
 
     def _tem_palavra_da_acao(self, mensagem: str, acao: dict[str, Any]) -> bool:

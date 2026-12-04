@@ -1490,11 +1490,15 @@ class Assistente:
         depois do outro (2.15).
         """
         ferramenta = contexto["ferramenta"]
+        self.ponte.frases_do_dono = self._frases_da_ponte()
         lista = self.ponte.o_que_posso_pedir(mensagem, ferramenta)
         if lista:
             etapas.marcar("Ponte", {"ferramenta": ferramenta, "situacao": "o que posso pedir"})
             return lista, "ferramenta", []
         anterior = (((contexto.get("resposta") or {}).get("meta") or {}).get("ponte") or {})
+        frases = self._ponte_frases(mensagem, ferramenta, anterior, etapas)
+        if frases:
+            return frases, "ferramenta", []
         fila: list[PedidoPonte] = []
         pedido: PedidoPonte | str | None = None
         if (anterior.get("pendente") or {}).get("ferramenta") == ferramenta:
@@ -1528,6 +1532,7 @@ class Assistente:
 
         textos: list[str] = []
         tipo = "ferramenta"
+        sozinho = not fila
         while True:
             texto, tipo, situacao = self._executar_pedido(pedido, ferramenta, etapas, repeticao,
                                                           numero=len(textos) + 1 if (fila or textos) else 0)
@@ -1541,9 +1546,100 @@ class Assistente:
                 textos.append(f"Como este passo não deu certo, não segui com: {nomes}.")
                 break
             if not fila:
+                # Pedido reconhecido logo depois de uma frase que o Aprendiz não entendeu: talvez fosse o
+                # mesmo pedido, dito do jeito da pessoa. Oferece aprender (2.16).
+                oferta = self._oferecer_frase(contexto, pedido, situacao, sozinho, repeticao)
+                if oferta:
+                    textos.append(oferta[0])
+                    etapas.meta["ponte"]["aprender"] = oferta[1]
                 break
             pedido, fila, repeticao = fila[0], fila[1:], False
         return "\n\n".join(textos), tipo, []
+
+    # ------------------------------------------------------------ frases do dono (2.16)
+    _ENSINAR_FRASE = re.compile(
+        r"^\s*(?:quando|se)\s+eu\s+(?:disser|falar|pedir|escrever)\s+[\"“']?(?P<frase>.+?)[\"”']?\s*,\s*"
+        r"(?:é|e|quer dizer|quero dizer|significa|faça|faca|faz|entenda)\s+[\"“']?(?P<comando>.+?)[\"”']?\s*[.!]?$",
+        re.IGNORECASE)
+    _ESQUECER_FRASE = re.compile(r"^\s*(?:esquece|esqueça|esqueca)\s+a\s+frase\s+[\"“']?(?P<frase>.+?)[\"”']?\s*[.!]?$",
+                                 re.IGNORECASE)
+    _ACEITAR = {"aprenda", "aprende", "sim aprenda", "sim aprende", "pode aprender", "sim pode aprender", "aprenda sim"}
+    _LISTAR = {"quais frases voce aprendeu", "quais frases voce aprendeu aqui", "frases aprendidas",
+               "que frases voce aprendeu", "o que voce aprendeu aqui"}
+
+    def _frases_da_ponte(self) -> dict[str, dict[str, list[str]]]:
+        try:
+            dados = json.loads(self.banco.obter_meta("ponte.frases") or "{}")
+        except ValueError:
+            return {}
+        return dados if isinstance(dados, dict) else {}
+
+    def _guardar_frases_da_ponte(self, dados: dict[str, dict[str, list[str]]]) -> None:
+        self.banco.definir_meta("ponte.frases", json.dumps(dados, ensure_ascii=False))
+
+    def _aprender_frase(self, ferramenta: str, acao: str, frase: str) -> None:
+        frase = frase.strip(" ?!.")
+        dados = self._frases_da_ponte()
+        # A frase passa a ser só desta ação (se antes era de outra, sai de lá).
+        for lista in dados.get(ferramenta, {}).values():
+            if frase in lista:
+                lista.remove(frase)
+        dados.setdefault(ferramenta, {}).setdefault(acao, []).append(frase)
+        self._guardar_frases_da_ponte(dados)
+
+    def _ponte_frases(self, mensagem: str, ferramenta: str, anterior: dict[str, Any],
+                      etapas: Etapas) -> str | None:
+        """Ensinar, aceitar, listar e esquecer frases do dono para os comandos da ferramenta."""
+        chave = normalizar(mensagem).strip(" ?!.,")
+        oferta = anterior.get("aprender") or {}
+        if oferta.get("ferramenta") == ferramenta and chave in self._ACEITAR:
+            self._aprender_frase(ferramenta, oferta["acao"], oferta["frase"])
+            etapas.marcar("Ponte", {"ferramenta": ferramenta, "aprendeu": oferta})
+            return f"Combinado: daqui em diante, *{oferta['frase']}* é **{oferta['acao']}**."
+        m = self._ENSINAR_FRASE.match(mensagem)
+        if m:
+            comando = self.ponte.interpretar(m["comando"], ferramenta)
+            if comando is None:
+                return (f"Não reconheci *{m['comando']}* como um comando desta ferramenta. Use uma das frases de "
+                        "*o que posso pedir aqui?* depois da vírgula.")
+            self._aprender_frase(ferramenta, comando.acao, m["frase"])
+            etapas.marcar("Ponte", {"ferramenta": ferramenta, "aprendeu": {"frase": m["frase"], "acao": comando.acao}})
+            return (f"Combinado: quando você disser *{m['frase'].strip(' ?!.')}*, eu faço **{comando.acao}**. "
+                    "Para desfazer: *esquece a frase …*.")
+        m = self._ESQUECER_FRASE.match(mensagem)
+        if m:
+            alvo = normalizar(m["frase"]).strip(" ?!.")
+            dados = self._frases_da_ponte()
+            for lista in dados.get(ferramenta, {}).values():
+                for f in list(lista):
+                    if normalizar(f) == alvo:
+                        lista.remove(f)
+                        self._guardar_frases_da_ponte(dados)
+                        return f"Esqueci a frase *{f}*."
+            return f"Não aprendi nenhuma frase *{m['frase']}* aqui."
+        if chave in self._LISTAR:
+            aprendidas = {a: l for a, l in self._frases_da_ponte().get(ferramenta, {}).items() if l}
+            if not aprendidas:
+                return ("Ainda não aprendi frases suas aqui. Ensine assim: *quando eu disser fecha a conta, é "
+                        "calcula a nota*.")
+            linhas = [f"- **{a}**: " + ", ".join(f"*{f}*" for f in l) for a, l in aprendidas.items()]
+            return "Frases que aprendi com você nesta ferramenta:\n" + "\n".join(linhas)
+        return None
+
+    def _oferecer_frase(self, contexto: dict[str, Any], pedido: PedidoPonte, situacao: str,
+                        sozinho: bool, repeticao: bool) -> tuple[str, dict[str, str]] | None:
+        resposta = contexto.get("resposta") or {}
+        frase = (contexto.get("pergunta") or "").strip()
+        if (situacao != "feito" or not sozinho or repeticao or not frase
+                or (resposta.get("meta") or {}).get("tipo") != "desconhecido"):
+            return None
+        chave = normalizar(frase)
+        if "?" in frase or len(chave.split()) > 8 or re.match(
+                r"(?:o que|como|por que|porque|qual|quais|quando|onde|quanto|quem)\b", chave):
+            return None
+        return (f"*Antes você escreveu “{frase}”. Se era este mesmo pedido, diga **aprenda** e da próxima vez "
+                "eu entendo assim.*",
+                {"ferramenta": pedido.ferramenta, "acao": pedido.acao, "frase": frase})
 
     def _executar_pedido(self, pedido: PedidoPonte, ferramenta: str, etapas: Etapas,
                          repeticao: bool, numero: int = 0) -> tuple[str, str, str]:

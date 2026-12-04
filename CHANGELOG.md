@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.16.0] - 2026-12-04
+
+No modo ferramenta, o Aprendiz aprende o jeito de cada pessoa pedir.
+
+### Adicionado
+- **Ensinar uma frase**: *quando eu disser fecha a conta, é calcula a nota*. Daí em diante, *fecha a conta*
+  executa **calcular_nota** naquela ferramenta. Datas e números ditos junto continuam valendo.
+- **Aprender com a reformulação**: se o Aprendiz não entendeu uma frase curta e, logo depois, você pede de
+  outro jeito e o comando dá certo, ele pergunta se era o mesmo pedido; *aprenda* guarda a primeira frase.
+  Perguntas (*qual…?*, *como…*) nunca viram comando assim.
+- *quais frases você aprendeu aqui?* lista as frases de cada ação, e *esquece a frase …* tira uma.
+- As frases ficam no banco do Aprendiz, separadas por ferramenta, e valem mesmo sem as palavras de gatilho
+  do manifesto (`palavras`).
+
 ## [2.15.0] - 2026-12-04
 
 No modo ferramenta, uma frase pode trazer dois ou três comandos.
@@ -881,7 +895,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...HEAD
+[2.16.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...v2.13.0

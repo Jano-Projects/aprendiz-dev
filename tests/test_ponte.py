@@ -432,3 +432,38 @@ def test_frase_com_e_que_nao_sao_dois_comandos(ponte):
 
 def test_nao_divide_o_texto_depois_dos_dois_pontos(ponte):
     assert ponte.dividir("soma: 1, soma 2 com 3", "teste") is None
+
+
+# ------------------------------------------------------------ frases do dono (2.16)
+def test_ensinar_uma_frase_para_um_comando(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("quando eu disser grava tudo, é salva o arquivo agora")
+    assert "**salvar**" in texto
+    texto, _ = no_modo_ferramenta("grava tudo")
+    assert "Confirma?" in texto
+    texto, _ = no_modo_ferramenta("quais frases você aprendeu aqui?")
+    assert "grava tudo" in texto
+    no_modo_ferramenta("esquece a frase grava tudo")
+    _, tipo = no_modo_ferramenta("grava tudo")
+    assert tipo != "ferramenta"
+
+
+def test_oferece_aprender_a_frase_que_nao_entendeu(no_modo_ferramenta, aberta):
+    _, tipo = no_modo_ferramenta("junta sete com oito")
+    assert tipo == "desconhecido"
+    texto, _ = no_modo_ferramenta("quanto é 7 mais 8")
+    assert "Deu 15." in texto and "junta sete com oito" in texto and "aprenda" in texto
+    texto, _ = no_modo_ferramenta("aprenda")
+    assert "**somar**" in texto
+    texto, tipo = no_modo_ferramenta("junta 2 com 3")
+    assert tipo == "ferramenta" and texto == "Deu 5."
+
+
+def test_nao_oferece_aprender_uma_pergunta(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("qual a cor do cavalo branco?")
+    texto, _ = no_modo_ferramenta("quanto é 7 mais 8")
+    assert texto == "Deu 15."
+
+
+def test_ensinar_com_um_comando_que_nao_existe(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("quando eu disser bora, é dança a valsa")
+    assert "Não reconheci" in texto

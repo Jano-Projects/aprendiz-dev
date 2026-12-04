@@ -120,6 +120,12 @@ nada a implementar do lado dela. Ações com `confirmar: true` pedem confirmaç�
 *adiciona o café com valor 25,90 e calcula a nota* vira dois pedidos comuns, enviados um depois do outro
 (cada um com a resposta da ferramenta antes do próximo). A ferramenta não precisa fazer nada de diferente.
 
+### Frases do dono
+
+O assistente pode aprender frases de cada pessoa para uma ação (*quando eu disser fecha a conta, é calcula a
+nota*). Elas ficam no banco do assistente, junto dos `exemplos` do manifesto na hora de reconhecer o pedido,
+e não mudam o manifesto nem a ferramenta.
+
 ### Ações de consulta
 
 Uma ação sem parâmetros e com `confirmar: false` que só **lê** o que está na tela é uma ação de consulta:
