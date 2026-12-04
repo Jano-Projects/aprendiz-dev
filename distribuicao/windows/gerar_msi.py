@@ -74,6 +74,7 @@ def gerar(cfg: dict, versao: str, pasta: Path, saida: Path) -> None:
             filhos.setdefault(pai, []).append(rel)
 
     id_exe = ident("f", exe)
+    acoes, sequencia = [], []
     componentes: list[str] = []
     linhas: list[str] = []
 
@@ -101,9 +102,20 @@ def gerar(cfg: dict, versao: str, pasta: Path, saida: Path) -> None:
 
     escrever_pasta(".", "          ")
 
+    # comandos do próprio programa rodados COM administrador (Impersonate="no"), por exemplo para avisar a
+    # máquina inteira que ele está instalado: "ao_instalar" depois de copiar os arquivos, "antes_de_remover"
+    # antes de apagá-los (também numa atualização: a versão nova roda "ao_instalar" em seguida)
+    for chave, momento, condicao in (("ao_instalar", 'After="InstallFiles"', 'NOT REMOVE~="ALL"'),
+                                     ("antes_de_remover", 'Before="RemoveFiles"', 'REMOVE~="ALL"')):
+        if cfg.get(chave):
+            nome_acao = "AoInstalar" if chave == "ao_instalar" else "AntesDeRemover"
+            cmd = cfg[chave].replace("{exe}", f"[#{id_exe}]")
+            acoes.append(f'<SetProperty Id="{nome_acao}" Value={quoteattr(cmd)} Before="{nome_acao}" Sequence="execute" />')
+            acoes.append(f'<CustomAction Id="{nome_acao}" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Return="ignore" Impersonate="no" />')
+            sequencia.append(f'<Custom Action="{nome_acao}" {momento}>{condicao}</Custom>')
+
     encerrar = cfg.get("encerrar")            # comando que fecha o programa aberto (com {exe})
     apagar = cfg.get("apagar_ao_desinstalar", [])   # caminhos dentro de %LOCALAPPDATA%
-    acoes, sequencia = [], []
     if encerrar:
         cmd = encerrar.replace("{exe}", f"[#{id_exe}]")
         acoes.append(f'<SetProperty Id="Encerrar" Value={quoteattr(cmd)} Before="Encerrar" Sequence="execute" />')

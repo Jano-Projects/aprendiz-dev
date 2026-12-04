@@ -11,9 +11,20 @@
   "suporte": "https://github.com/Jano-Projects/aprendiz-dev/issues",
   "abrir_agora": "Abrir o Aprendiz agora",
   "atalhos": [
-    {"nome": "Aprendiz", "descricao": "Assistente pessoal local e offline"},
-    {"nome": "Aprendiz", "descricao": "Assistente pessoal local e offline", "area_de_trabalho": true}
+    {
+      "nome": "Aprendiz",
+      "descricao": "Assistente pessoal local e offline"
+    },
+    {
+      "nome": "Aprendiz",
+      "descricao": "Assistente pessoal local e offline",
+      "area_de_trabalho": true
+    }
   ],
   "encerrar": "\"[System64Folder]taskkill.exe\" /F /IM Aprendiz.exe",
-  "apagar_ao_desinstalar": ["Jano/ferramentas/aprendiz.json"]
+  "apagar_ao_desinstalar": [
+    "Jano/ferramentas/aprendiz.json"
+  ],
+  "ao_instalar": "\"{exe}\" --registrar-ponte",
+  "antes_de_remover": "\"{exe}\" --remover-ponte"
 }

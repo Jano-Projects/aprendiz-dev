@@ -27,6 +27,12 @@ sh %{raiz}/distribuicao/linux/preparar-arvore.sh %{buildroot}
 %post
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :
 gtk-update-icon-cache -q -t /usr/share/icons/hicolor >/dev/null 2>&1 || :
+# Ponte Jano: avisa a máquina inteira que o Aprendiz está instalado (todos os usuários)
+/usr/lib/aprendiz/Aprendiz --registrar-ponte >/dev/null 2>&1 || :
+
+%preun
+# só na desinstalação ($1 = 0): numa atualização o %%preun da versão antiga roda DEPOIS do %%post da nova
+if [ "$1" -eq 0 ]; then /usr/lib/aprendiz/Aprendiz --remover-ponte >/dev/null 2>&1 || :; fi
 
 %postun
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :

@@ -84,8 +84,11 @@ Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM
 }
 ```
 
-- O Aprendiz grava este arquivo no nível do usuário **a cada abertura** (só reescreve se algo mudou),
-  então o caminho do executável fica sempre certo. O instalador pode gravá-lo também.
+- O **instalador** (`.msi`, `.deb`, `.rpm`) grava este arquivo no **nível da máquina**, com administrador
+  (`aprendiz --registrar-ponte`), e o tira ao desinstalar (`--remover-ponte`). Assim ele vale para todos os
+  usuários desde a instalação: numa empresa, quem instala (a conta da TI) não é quem usa.
+- O Aprendiz também o grava no nível do usuário **a cada abertura** (só reescreve se algo mudou), então o
+  caminho do executável fica certo mesmo numa instalação pelo código-fonte.
 - No Windows, `executavel` aponta para o `pythonw.exe` (sem janela de console).
 - `pasta_trabalho` (opcional): a pasta de onde o comando deve rodar. O Aprendiz precisa dela porque
   `python -m aprendiz` só acha o pacote de dentro da pasta do projeto. No executável empacotado,

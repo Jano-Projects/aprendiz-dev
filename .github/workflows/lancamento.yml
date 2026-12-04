@@ -149,11 +149,14 @@ jobs:
           cat "$M"
           grep -q '"executavel": "/usr/lib/aprendiz/Aprendiz"' "$M"
           grep -q '"--ferramenta"' "$M"
+          # o pacote avisa a máquina inteira, sem ninguém abrir o Aprendiz antes
+          grep -q '"executavel": "/usr/lib/aprendiz/Aprendiz"' /usr/share/jano/ferramentas/aprendiz.json
           pkill -u usuario -f /usr/lib/aprendiz/Aprendiz || true
       - name: Desinstalar
         run: |
           if [ "${{ matrix.pacote }}" = deb ]; then apt-get remove -y -q aprendiz; else dnf remove -y -q aprendiz; fi
           [ ! -e /usr/lib/aprendiz ] && [ ! -e /usr/bin/aprendiz ] || { echo "::error::sobrou arquivo do pacote"; exit 1; }
+          [ ! -e /usr/share/jano/ferramentas/aprendiz.json ] || { echo "::error::sobrou o manifesto da máquina"; exit 1; }
           [ -s /home/usuario/.local/share/aprendiz/aprendiz.db ] || { echo "::error::a memória do usuário não pode sumir"; exit 1; }
 
   homologar-windows:
@@ -174,6 +177,10 @@ jobs:
           if (-not (Test-Path $app)) { throw "não instalou em $app" }
           if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Aprendiz.lnk'))) { throw "faltou o atalho do Menu Iniciar" }
           if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Aprendiz.lnk'))) { throw "faltou o atalho da Área de Trabalho" }
+          # o instalador avisa a máquina inteira, sem ninguém abrir o Aprendiz antes
+          $sistema = Join-Path $env:ProgramData 'Jano\ferramentas\aprendiz.json'
+          if (-not (Test-Path $sistema)) { throw "o instalador não gravou $sistema" }
+          if ((Get-Content $sistema -Raw | ConvertFrom-Json).executavel -ne $app) { throw "manifesto da máquina errado: $(Get-Content $sistema -Raw)" }
           $p = Start-Process $app -ArgumentList '--modo','servidor','--porta','8777' -PassThru
           $ok = $false
           foreach ($i in 1..60) {
@@ -191,6 +198,7 @@ jobs:
           Start-Sleep 3
           if (Test-Path $app) { throw "a desinstalação deixou o programa" }
           if (Test-Path "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json") { throw "a desinstalação deixou o manifesto" }
+          if (Test-Path (Join-Path $env:ProgramData 'Jano\ferramentas\aprendiz.json')) { throw "a desinstalação deixou o manifesto da máquina" }
 
   publicar:
     name: Publicar na página de Releases

@@ -117,6 +117,27 @@ def registrar_assistente(versao: str, executavel: str, pasta: Path | None = None
         return None
 
 
+def registrar_no_sistema(versao: str) -> Path | None:
+    """
+    Manifesto no nível da MÁQUINA (C:\\ProgramData\\Jano\\ferramentas ou /usr/share/jano/ferramentas),
+    gravado pelo instalador (.msi, .deb, .rpm) com permissão de administrador. Vale para todos os
+    usuários desde a instalação, sem precisar abrir o Aprendiz antes: numa empresa, quem instala
+    (a conta da TI) não é quem usa.
+    """
+    executavel, argumentos, pasta_trabalho = comando_de_abertura()
+    return registrar_assistente(versao, executavel, pastas_ferramentas()[0], argumentos, pasta_trabalho)
+
+
+def remover_do_sistema() -> None:
+    """Tira o manifesto da máquina (desinstalação). A pasta só sai se ficar vazia."""
+    pasta = pastas_ferramentas()[0]
+    try:
+        (pasta / "aprendiz.json").unlink(missing_ok=True)
+        pasta.rmdir()
+    except OSError:
+        pass
+
+
 def comando_de_abertura() -> tuple[str, list[str], str]:
     """
     Como uma ferramenta abre o Aprendiz: (executável, argumentos, pasta de trabalho).
