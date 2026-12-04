@@ -51,6 +51,9 @@ _REPETIR = re.compile(
     r"|^e (?:com|para|pra|em|no|na|o|a|os|as|se|agora|de)\b")
 _PURO_REPETIR = {"de novo", "denovo", "outra vez", "mais uma vez", "repete", "repita", "refaz", "refaca",
                  "faz de novo", "faca de novo", "repete o ultimo", "repete o ultimo pedido", "de novo por favor"}
+# Onde uma frase com dois comandos se divide: "… e calcula a nota", "…, depois compila", "… e em seguida …".
+_SEPARADOR = re.compile(r"\s*(?:,\s*|;\s*)?\b(?:e depois|e em seguida|e entao|e então|depois|em seguida|e)\b\s+"
+                        r"|\s*[,;]\s+", re.IGNORECASE)
 # "e se fosse...": hipótese, não pedido (o valor não está claro).
 _HIPOTESE = re.compile(r"\b(?:fosse|fossem|seria|seriam|for)\b")
 # Palavras de pergunta: "e o que é cst?" depois de um cálculo é dúvida, não repetição.
@@ -66,6 +69,7 @@ _O_QUE_POSSO = (
 # Palavras que sobram de um comando sem serem o valor de um parâmetro de texto:
 # "qual a diferença de imposto *sobre o item* chocolate *de hoje*" → "chocolate".
 _VAZIAS = {
+    "tambem", "agora", "depois",
     "a", "o", "as", "os", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
     "e", "entre", "para", "pra", "por", "pelo", "pela", "com", "sobre", "que", "qual", "quais", "se",
     "item", "produto", "mercadoria", "dia", "data", "favor", "aprendiz", "me", "mim", "eu", "voce",
@@ -328,6 +332,15 @@ class Ponte:
                 base = _sem_valores(exemplo)
                 n = fuzz.token_sort_ratio(alvo, base) if curta else max(
                     fuzz.token_set_ratio(alvo, base), fuzz.token_sort_ratio(alvo, base))
+                # Comando curto que é o começo do exemplo ("compila" → "compila o relatório"): vale (2.15),
+                # para "põe em paisagem e compila". Só o verbo do começo conta: "nota" não é "calcula a nota".
+                if curta and base.split()[:1] == alvo.split()[:1] and set(alvo.split()) <= set(base.split()):
+                    n = max(n, LIMIAR_ACAO + 10)
+                # Frase que começa com o mesmo verbo do exemplo, e o verbo é uma das `palavras` da ação
+                # ("adiciona o café com valor 25,90" ~ "adiciona o produto na nota"): chega ao limiar.
+                elif (base.split()[:1] == alvo.split()[:1]
+                      and alvo.split()[0] in {normalizar(str(w)) for w in acao.get("palavras", [])}):
+                    n = max(n, LIMIAR_ACAO)
                 if n > nota:
                     melhor, nota = acao, int(n)
         if melhor is None or nota < LIMIAR_ACAO:
@@ -412,11 +425,57 @@ class Ponte:
         # Texto: só quando a ação tem UM parâmetro de texto (senão não dá para saber qual é qual).
         textos = [n for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "texto"]
         if len(textos) == 1 and textos[0] not in pedido.parametros:
+            # A opção escolhida não faz parte do texto: "adiciona o campo total decimal" → nome "total".
+            usadas = {t for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "escolha"
+                      and n in pedido.parametros for t in normalizar(str(pedido.parametros[n])).split()}
+            if usadas:
+                mensagem = " ".join(w for w in mensagem.split() if normalizar(w).strip(" ?!.,") not in usadas)
             valor = self.texto_que_sobra(mensagem, acao)
             if valor:
                 pedido.parametros[textos[0]] = valor
         pedido.falta = [nome for nome, espec in acao.get("parametros", {}).items()
                         if espec.get("obrigatorio") and nome not in pedido.parametros]
+
+    def dividir(self, mensagem: str, ferramenta: str) -> list[Pedido] | None:
+        """
+        Dois ou três comandos numa frase (2.15): "adiciona o café com valor 25,90 e calcula a nota",
+        "põe em paisagem e compila", "calcula o café em 01/07/2027 e depois em 01/01/2028" (a segunda
+        parte repete a primeira com a data nova). Só divide quando TODAS as partes são comandos; senão
+        devolve None e a frase é tratada inteira ("entre hoje e 01/03/2027" não é dois pedidos).
+        """
+        # Depois de dois-pontos vem um texto literal (uma consulta SQL tem vírgulas): ali não se divide.
+        limite = mensagem.find(":") if ":" in mensagem else len(mensagem)
+        posicoes = [m for m in _SEPARADOR.finditer(mensagem) if m.start() < limite]
+        if not posicoes:
+            return None
+        melhores: list[Pedido] | None = None
+        melhor_chave: tuple[int, int] = (0, 0)
+        # Tenta cada combinação de até dois cortes, da esquerda para a direita.
+        cortes = [[a] for a in posicoes] + [[a, b] for i, a in enumerate(posicoes) for b in posicoes[i + 1:]]
+        for corte in cortes:
+            partes, inicio = [], 0
+            for m in corte:
+                partes.append(mensagem[inicio:m.start()])
+                inicio = m.end()
+            partes.append(mensagem[inicio:])
+            partes = [p.strip(" ,;.") for p in partes]
+            if any(not p for p in partes):
+                continue
+            pedidos: list[Pedido] = []
+            for i, parte in enumerate(partes):
+                pedido = self.interpretar(parte, ferramenta)
+                if pedido is None and pedidos:
+                    pedido = self.repetir(pedidos[-1], "e " + parte if not parte.lower().startswith("e ") else parte)
+                if pedido is None:
+                    break
+                pedidos.append(pedido)
+            else:
+                # Entre as divisões possíveis, a que deixa menos coisa faltando ("entre hoje e 01/03/2027"
+                # não se parte no "e"); empatando, a com mais comandos.
+                chave = (sum(len(p.falta) for p in pedidos), -len(pedidos))
+                if melhores is None or chave < melhor_chave:
+                    melhores, melhor_chave = pedidos, chave
+        return melhores
 
     def repetir(self, ultimo: Pedido, mensagem: str) -> Pedido | None:
         """

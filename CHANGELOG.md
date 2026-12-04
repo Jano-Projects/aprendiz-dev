@@ -6,6 +6,25 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.15.0] - 2026-12-04
+
+No modo ferramenta, uma frase pode trazer dois ou três comandos.
+
+### Adicionado
+- **Vários comandos numa frase**, executados em ordem e numerados na resposta: *adiciona o café com valor
+  25,90 e calcula a nota*, *põe o relatório em paisagem e compila*, *adiciona o 09012100 com valor 10,
+  adiciona o 18063110 com valor 20 e calcula a nota*. A segunda parte pode só trocar um valor da primeira:
+  *calcula o café em 01/07/2027 e depois em 01/01/2028*. Se um passo pergunta algo (o que falta, a
+  confirmação, qual dos NCMs), o resto da frase espera a resposta; se um passo falha, os seguintes não são
+  executados, e a resposta diz quais ficaram de fora. A frase só é dividida quando todas as partes são
+  comandos: *entre hoje e 01/03/2027* continua sendo um pedido só, e o texto depois de dois-pontos nunca é
+  dividido.
+- Comando curto que é o começo de um exemplo (*compila*, *calcula a nota*) e frase que começa com o verbo de
+  uma ação (*adiciona o café com valor 25,90*) passam a ser reconhecidos.
+
+### Corrigido
+- *adiciona o campo total decimal*: o tipo escolhido (decimal) não vai mais junto no nome do campo.
+
 ## [2.14.0] - 2026-12-04
 
 No modo ferramenta, o último pedido pode ser repetido ou corrigido sem dizer tudo de novo.
@@ -862,7 +881,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...HEAD
+[2.15.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...v2.12.0

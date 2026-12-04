@@ -395,3 +395,40 @@ def test_repetir_uma_acao_que_grava_pede_confirmacao_de_novo(no_modo_ferramenta,
 def test_datas_com_o_nome_do_mes():
     datas, _ = extrair_datas("entre hoje e 1º de março de 2027, ou 2 de janeiro", HOJE)
     assert datas == ["2026-12-03", "2027-03-01", "2026-01-02"]
+
+
+# ------------------------------------------------------------ vários comandos numa frase (2.15)
+def test_dois_comandos_numa_frase(no_modo_ferramenta, aberta):
+    texto, tipo = no_modo_ferramenta("quanto é 2 mais 3 e depois soma 10 com 4")
+    assert tipo == "ferramenta" and "**1.** Deu 5." in texto and "**2.** Deu 14." in texto
+    assert [p["parametros"] for p in aberta] == [{"a": 2, "b": 3}, {"a": 10, "b": 4}]
+
+
+def test_o_segundo_comando_espera_a_confirmacao(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("quanto é 2 mais 3 e salva o arquivo agora")
+    assert "Deu 5." in texto and "Confirma?" in texto and len(aberta) == 1
+    texto, _ = no_modo_ferramenta("sim")
+    assert texto.endswith("salvar feito.") and aberta[-1]["acao"] == "salvar"
+
+
+def test_a_escolha_no_meio_segura_o_resto_da_frase(no_modo_ferramenta, aberta):
+    texto, _ = no_modo_ferramenta("qual a diferença de imposto do chocolate entre hoje e 01/03/2027 e depois soma 1 com 1")
+    assert "Qual chocolate?" in texto and len(aberta) == 1
+    texto, _ = no_modo_ferramenta("bombom")
+    assert "comparar feito." in texto and "Deu 2." in texto
+    assert [p["acao"] for p in aberta] == ["comparar", "comparar", "somar"]
+
+
+def test_cancelar_no_meio_avisa_o_que_ficou_de_fora(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("salva o arquivo agora e depois soma 1 com 1")
+    texto, _ = no_modo_ferramenta("não")
+    assert "não fiz nada" in texto and "outro pedido" in texto and aberta == []
+
+
+def test_frase_com_e_que_nao_sao_dois_comandos(ponte):
+    assert ponte.dividir("qual a diferença de imposto do café entre hoje e 01/03/2027", "teste") is None
+    assert ponte.dividir("quanto é 2 mais 3", "teste") is None
+
+
+def test_nao_divide_o_texto_depois_dos_dois_pontos(ponte):
+    assert ponte.dividir("soma: 1, soma 2 com 3", "teste") is None

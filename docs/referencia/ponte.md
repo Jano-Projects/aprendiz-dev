@@ -115,6 +115,11 @@ ou uma frase que começa com *agora*, *e com*, *e o*, *na verdade*, *não, era*�
 data, um número, uma opção ou o texto). A ferramenta recebe um pedido comum, com todos os parâmetros: não há
 nada a implementar do lado dela. Ações com `confirmar: true` pedem confirmação de novo.
 
+### Vários comandos numa frase
+
+*adiciona o café com valor 25,90 e calcula a nota* vira dois pedidos comuns, enviados um depois do outro
+(cada um com a resposta da ferramenta antes do próximo). A ferramenta não precisa fazer nada de diferente.
+
 ### Ações de consulta
 
 Uma ação sem parâmetros e com `confirmar: false` que só **lê** o que está na tela é uma ação de consulta:

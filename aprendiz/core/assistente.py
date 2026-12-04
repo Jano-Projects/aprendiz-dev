@@ -1485,7 +1485,9 @@ class Assistente:
         """
         Uma volta da Ponte Jano: reconhece o comando (ou a resposta a uma
         pergunta anterior da ponte), pergunta o que falta, pede confirmação
-        quando a ação grava algo e, por fim, chama a ferramenta.
+        quando a ação grava algo e, por fim, chama a ferramenta. Uma frase com
+        dois ou três comandos ("adiciona o café e calcula a nota") executa um
+        depois do outro (2.15).
         """
         ferramenta = contexto["ferramenta"]
         lista = self.ponte.o_que_posso_pedir(mensagem, ferramenta)
@@ -1493,16 +1495,30 @@ class Assistente:
             etapas.marcar("Ponte", {"ferramenta": ferramenta, "situacao": "o que posso pedir"})
             return lista, "ferramenta", []
         anterior = (((contexto.get("resposta") or {}).get("meta") or {}).get("ponte") or {})
+        fila: list[PedidoPonte] = []
         pedido: PedidoPonte | str | None = None
         if (anterior.get("pendente") or {}).get("ferramenta") == ferramenta:
             pedido = self.ponte.continuar(PedidoPonte.de_dict(anterior["pendente"]), mensagem,
                                           bool(anterior.get("confirmar")))
             if pedido == "cancelado":
                 etapas.marcar("Ponte", {"ferramenta": ferramenta, "cancelado": True})
-                return "Tudo bem, não fiz nada.", "ferramenta", []
-        if pedido is None:
-            pedido = self.ponte.interpretar(mensagem, ferramenta)
+                resto = len(anterior.get("fila") or [])
+                return "Tudo bem, não fiz nada." + (
+                    f" Também deixei de lado {'o outro pedido' if resto == 1 else f'os outros {resto} pedidos'} da frase."
+                    if resto else ""), "ferramenta", []
+            if pedido is not None:
+                fila = [PedidoPonte.de_dict(d) for d in anterior.get("fila") or []]
         repeticao = False
+        if pedido is None:
+            # Vários comandos na frase vêm antes da frase inteira: lida inteira, "adiciona o café e
+            # calcula a nota" viraria só "calcula a nota".
+            varios = self.ponte.dividir(mensagem, ferramenta)
+            inteira = self.ponte.interpretar(mensagem, ferramenta)
+            # A divisão só vale se não deixar mais coisa faltando do que a frase lida inteira.
+            if varios and (inteira is None or sum(len(p.falta) for p in varios) <= len(inteira.falta)):
+                pedido, fila = varios[0], varios[1:]
+            else:
+                pedido = inteira
         if pedido is None and (anterior.get("ultimo") or {}).get("ferramenta") == ferramenta:
             # "de novo", "agora para 01/01/2028", "e com o chocolate?" (2.14)
             pedido = self.ponte.repetir(PedidoPonte.de_dict(anterior["ultimo"]), mensagem)
@@ -1510,11 +1526,39 @@ class Assistente:
         if pedido is None:
             return None
 
+        textos: list[str] = []
+        tipo = "ferramenta"
+        while True:
+            texto, tipo, situacao = self._executar_pedido(pedido, ferramenta, etapas, repeticao,
+                                                          numero=len(textos) + 1 if (fila or textos) else 0)
+            textos.append(texto)
+            if situacao == "pendente":
+                if fila:     # a pergunta (o que falta, confirmação, opções) segura o resto da frase
+                    etapas.meta["ponte"]["fila"] = [p.como_dict() for p in fila]
+                break
+            if situacao == "falhou" and fila:
+                nomes = ", ".join(f"**{p.acao}**" for p in fila)
+                textos.append(f"Como este passo não deu certo, não segui com: {nomes}.")
+                break
+            if not fila:
+                break
+            pedido, fila, repeticao = fila[0], fila[1:], False
+        return "\n\n".join(textos), tipo, []
+
+    def _executar_pedido(self, pedido: PedidoPonte, ferramenta: str, etapas: Etapas,
+                         repeticao: bool, numero: int = 0) -> tuple[str, str, str]:
+        """
+        Um pedido da ponte: pergunta o que falta, pede confirmação ou chama a
+        ferramenta. Devolve (texto, tipo, situação), com situação "feito",
+        "pendente" (esperando a pessoa) ou "falhou". `numero` > 0 numera os
+        passos de uma frase com vários comandos.
+        """
+        passo = f"**{numero}.** " if numero else ""
         info = {"ferramenta": ferramenta, **pedido.como_dict()}
         if pedido.falta:
             etapas.marcar("Ponte", {**info, "situacao": "falta informação"})
             etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
-            return self.ponte.pergunta_falta(pedido), "ferramenta", []
+            return passo + self.ponte.pergunta_falta(pedido), "ferramenta", "pendente"
         if self.ponte.precisa_confirmar(pedido) and not pedido.confirmado:
             etapas.marcar("Ponte", {**info, "situacao": "aguardando confirmação"})
             etapas.meta["ponte"] = {"pendente": pedido.como_dict(), "confirmar": True}
@@ -1525,7 +1569,7 @@ class Assistente:
             valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
             if valores:
                 texto += f"\nCom {valores}."
-            return texto + "\nConfirma? (sim/não)", "ferramenta", []
+            return passo + texto + "\nConfirma? (sim/não)", "ferramenta", "pendente"
         # O pedido executado fica guardado para "de novo" e "agora para 2028" (2.14),
         # mesmo quando falha: "não, era 01/03/2027" corrige o que deu errado.
         ultimo = {**pedido.como_dict(), "confirmado": False, "falta": []}
@@ -1538,12 +1582,12 @@ class Assistente:
         except ErroPonte as erro:
             etapas.marcar("Ponte", {**info, "erro": erro.codigo})
             etapas.meta["ponte"] = {"ultimo": ultimo}
-            return erro.mensagem, "ferramenta", []
+            return passo + erro.mensagem, "ferramenta", "falhou"
 
         etapas.marcar("Ponte", {**info, "ok": bool(retorno.get("ok")), "repeticao": repeticao})
         if retorno.get("ok"):
             etapas.meta["ponte"] = {"resultado": retorno.get("resultado"), "ultimo": ultimo}
-            return aviso + (retorno.get("mensagem") or "Feito."), "ferramenta", []
+            return passo + aviso + (retorno.get("mensagem") or "Feito."), "ferramenta", "feito"
         erro = retorno.get("erro") or {}
         # A ferramenta pede para escolher ("chocolate em barra ou bombom?").
         if erro.get("opcoes") and erro.get("campo"):
@@ -1551,9 +1595,9 @@ class Assistente:
             pedido.falta = [erro["campo"]]
             etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
             opcoes = "\n".join(f"- {o}" for o in erro["opcoes"])
-            return f"{erro.get('mensagem') or 'Qual delas?'}\n\n{opcoes}", "ferramenta", []
+            return passo + f"{erro.get('mensagem') or 'Qual delas?'}\n\n{opcoes}", "ferramenta", "pendente"
         etapas.meta["ponte"] = {"ultimo": ultimo}
-        return erro.get("mensagem") or "A ferramenta não conseguiu executar.", "erro", []
+        return passo + (erro.get("mensagem") or "A ferramenta não conseguiu executar."), "erro", "falhou"
 
     def _revisao(self, pedido, consulta, etapas: Etapas) -> tuple[str, str, list] | None:
         """Atende um pedido de revisão; None = deixa o pipeline seguir."""
