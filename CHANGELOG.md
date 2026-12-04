@@ -6,6 +6,15 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.10.4] - 2026-12-04 · LTS
+
+### Corrigido
+- **Ponte Jano em computadores de empresa:** as ferramentas só achavam o Aprendiz no perfil de quem o tinha
+  aberto. Quando a instalação era feita por outra conta (a da TI, ao pedir administrador), o botão
+  *Perguntar ao Aprendiz* não aparecia para quem usa o computador. Agora o instalador (`.msi`, `.deb` e
+  `.rpm`) registra o Aprendiz para a máquina inteira, sem precisar abri-lo antes, e tira o registro ao
+  desinstalar. Opções novas, usadas pelos instaladores: `--registrar-ponte` e `--remover-ponte`.
+
 ## [2.10.3] - 2026-12-04 · LTS
 
 ### Corrigido
@@ -787,7 +796,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...HEAD
+[2.10.4]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...v2.10.4
 [2.10.3]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...v2.10.3
 [2.10.2]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...v2.10.2
 [2.10.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...v2.10.1

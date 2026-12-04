@@ -43,7 +43,8 @@ import uvicorn
 
 from aprendiz.aplicativo import config
 from aprendiz.api import criar_app
-from aprendiz.capacidades.ponte import comando_de_abertura, registrar_assistente
+from aprendiz.capacidades.ponte import (comando_de_abertura, registrar_assistente, registrar_no_sistema,
+                                       remover_do_sistema)
 
 NAVEGADORES_CHROMIUM = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
@@ -230,7 +231,18 @@ def main(argv: list[str] | None = None) -> None:
                         default="auto", help="como abrir a interface (padrão: auto)")
     parser.add_argument("--ferramenta", type=id_de_ferramenta, metavar="ID",
                         help="abre em modo ferramenta, como painel de ajuda da ferramenta ID")
+    # Usadas pelos instaladores (com administrador): avisam a máquina inteira que o Aprendiz existe.
+    parser.add_argument("--registrar-ponte", action="store_true",
+                        help="grava o manifesto da Ponte Jano no nível da máquina e sai")
+    parser.add_argument("--remover-ponte", action="store_true",
+                        help="tira o manifesto da Ponte Jano do nível da máquina e sai")
     args = parser.parse_args(argv)
+    if args.registrar_ponte or args.remover_ponte:
+        if args.registrar_ponte:
+            registrar_no_sistema(config.VERSAO)
+        else:
+            remover_do_sistema()
+        return
 
     preparar_saidas()
     porta = escolher_porta(args.porta)

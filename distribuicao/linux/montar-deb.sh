@@ -35,5 +35,10 @@ for s in postinst postrm; do
   printf '#!/bin/sh\nset -e\ncommand -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true\n' > "$TMP/DEBIAN/$s"
   chmod 755 "$TMP/DEBIAN/$s"
 done
+# Ponte Jano: avisa a máquina inteira (/usr/share/jano/ferramentas) que o Aprendiz está instalado,
+# para as ferramentas de qualquer usuário mostrarem o botão "Perguntar ao Aprendiz"
+echo '/usr/lib/aprendiz/Aprendiz --registrar-ponte >/dev/null 2>&1 || true' >> "$TMP/DEBIAN/postinst"
+printf '#!/bin/sh\nset -e\nif [ "$1" = remove ]; then /usr/lib/aprendiz/Aprendiz --remover-ponte >/dev/null 2>&1 || true; fi\n' > "$TMP/DEBIAN/prerm"
+chmod 755 "$TMP/DEBIAN/prerm"
 dpkg-deb --root-owner-group -Zxz --build "$TMP" "$RAIZ/saida/aprendiz_${VERSAO}_amd64.deb"
 echo "pronto: saida/aprendiz_${VERSAO}_amd64.deb"

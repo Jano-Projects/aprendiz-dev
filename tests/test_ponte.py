@@ -218,6 +218,19 @@ def test_aprendiz_se_registra_e_nao_aparece_como_ferramenta(pastas, ponte):
     assert registrar_assistente("9.0.0", "/caminho/python", usuario) == destino  # idempotente
 
 
+def test_instalador_registra_e_remove_no_nivel_da_maquina(tmp_path, monkeypatch):
+    from aprendiz.capacidades import ponte as modulo
+    maquina, usuario = tmp_path / "maquina", tmp_path / "usuario"
+    monkeypatch.setattr(modulo, "pastas_ferramentas", lambda: [maquina, usuario])
+    from aprendiz.aplicativo.desktop import main
+    main(["--registrar-ponte"])
+    dados = json.loads((maquina / "aprendiz.json").read_text(encoding="utf-8"))
+    assert dados["papel"] == "assistente" and Path(dados["executavel"]).name.startswith("python")
+    assert not usuario.exists()                      # o instalador não mexe no perfil de ninguém
+    main(["--remover-ponte"])
+    assert not maquina.exists()                      # pasta vazia sai junto
+
+
 def test_registro_sem_permissao_nao_impede_abrir(tmp_path):
     from aprendiz.capacidades.ponte import registrar_assistente
     bloqueio = tmp_path / "arquivo"
