@@ -495,6 +495,21 @@ dialog::backdrop { background: rgba(10, 10, 25, .5); backdrop-filter: blur(2px);
   box-shadow: var(--sombra); z-index: 20; font-size: 14px; animation: surgir .2s ease-out; max-width: 90vw;
 }
 
+/* Barra de trabalho (2.19): tarefa demorada em andamento. Fica acima dos diálogos abertos. */
+.barra-ocupado {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  display: flex; align-items: center; gap: 10px; max-width: 92vw;
+  background: var(--texto); color: var(--fundo); padding: 9px 16px; border-radius: 12px;
+  box-shadow: var(--sombra); font-size: 14px; animation: surgir .2s ease-out;
+}
+.barra-ocupado small { opacity: .7; font-variant-numeric: tabular-nums; }
+.girando {
+  width: 15px; height: 15px; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }
+
 /* ============================== 8. RESPONSIVO ============================== */
 .cortina { display: none; }
 @media (max-width: 760px) {

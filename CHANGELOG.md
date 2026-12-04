@@ -6,6 +6,16 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.19.0] - 2026-12-04
+
+### Adicionado
+- **Barra de trabalho**: tarefas demoradas mostram, no alto da tela, um círculo girando com o que está sendo
+  feito e o tempo passando, até terminar. Vale para ler, conferir e instalar um addon (os grandes levam alguns
+  minutos), instalar um pacote, instalar o addon de uma ferramenta pela loja, aprender com um arquivo, treinar
+  o ajuste pessoal e preparar a exportação. Antes, o aviso "Instalando…" sumia em 3 segundos e a tela parecia
+  parada até o fim.
+- Qualquer outra ação que altere algo e passe de 0,7 s mostra "Processando…" na mesma barra.
+
 ## [2.18.0] - 2026-12-04
 
 O Aprendiz passa a abrir uma vez só: com ele já aberto, o botão de uma ferramenta abre a janela nele.
@@ -932,7 +942,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...HEAD
+[2.19.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...v2.19.0
 [2.18.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...v2.18.0
 [2.17.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...v2.17.1
 [2.17.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...v2.17.0

@@ -27,19 +27,72 @@
   const icone = (nome, classe) => `<svg class="ic ${classe || ""}" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 
   /** Chama a API local e devolve o JSON (lança erro com a mensagem do servidor). */
+  /**
+   * Chamada à API. Feedback de espera (2.19): com `aguarde: "Instalando…"`, a barra de trabalho aparece na
+   * hora; sem ele, um pedido que altera algo (POST, PATCH, DELETE) e demora mais de 0,7 s mostra
+   * "Processando…". `silencioso: true` dispensa a barra (o chat tem o próprio "pensando").
+   */
   async function api(caminho, opcoes) {
     opcoes = opcoes || {};
-    const resposta = await fetch(caminho, {
-      method: opcoes.metodo || "GET",
-      headers: opcoes.corpo ? { "Content-Type": "application/json" } : {},
-      body: opcoes.corpo ? JSON.stringify(opcoes.corpo) : undefined,
-    });
-    const dados = await resposta.json().catch(() => ({}));
-    if (!resposta.ok) {
-      const detalhe = typeof dados.detail === "string" ? dados.detail : "Erro " + resposta.status;
-      throw new Error(detalhe);
+    const metodo = opcoes.metodo || "GET";
+    let fim = opcoes.aguarde ? ocupado(opcoes.aguarde) : null;
+    const tardio = !fim && metodo !== "GET" && !opcoes.silencioso
+      ? setTimeout(() => { fim = ocupado("Processando…"); }, 700) : null;
+    try {
+      const resposta = await fetch(caminho, {
+        method: metodo,
+        headers: opcoes.corpo ? { "Content-Type": "application/json" } : {},
+        body: opcoes.corpo ? JSON.stringify(opcoes.corpo) : undefined,
+      });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        const detalhe = typeof dados.detail === "string" ? dados.detail : "Erro " + resposta.status;
+        throw new Error(detalhe);
+      }
+      return dados;
+    } finally {
+      clearTimeout(tardio);
+      if (fim) fim();
     }
-    return dados;
+  }
+
+  /**
+   * Barra de trabalho (2.19): fica na tela enquanto uma tarefa demorada roda (instalar um addon grande, treinar,
+   * exportar), com o tempo passando, para ninguém achar que travou. Devolve a função que a tira.
+   */
+  const ocupacoes = [];
+  let relogioOcupado = null;
+  function ocupado(texto) {
+    const item = { texto };
+    ocupacoes.push(item);
+    desenharOcupado();
+    let terminou = false;
+    return () => {
+      if (terminou) return;
+      terminou = true;
+      ocupacoes.splice(ocupacoes.indexOf(item), 1);
+      desenharOcupado();
+    };
+  }
+  function desenharOcupado() {
+    let barra = document.getElementById("barra-ocupado");
+    if (!ocupacoes.length) {
+      if (barra) barra.remove();
+      clearInterval(relogioOcupado);
+      relogioOcupado = null;
+      return;
+    }
+    if (!barra) {
+      barra = criar(`<div id="barra-ocupado" class="barra-ocupado" role="status" aria-live="polite">
+        <span class="girando" aria-hidden="true"></span><span class="texto"></span><small></small></div>`);
+      document.body.appendChild(barra);
+      const inicio = Date.now();
+      relogioOcupado = setInterval(() => {
+        const s = Math.round((Date.now() - inicio) / 1000);
+        $("small", barra).textContent = s >= 3 ? `${s} s` : "";
+      }, 1000);
+    }
+    $(".texto", barra).textContent = ocupacoes[ocupacoes.length - 1].texto;
   }
 
   /** Aviso rápido no rodapé da tela. */
@@ -462,7 +515,7 @@
       body: JSON.stringify(pedido),
     });
     if (!resposta.ok || !resposta.body || !resposta.body.getReader) {
-      return api("/api/chat", { metodo: "POST", corpo: pedido });
+      return api("/api/chat", { metodo: "POST", corpo: pedido, silencioso: true });
     }
     const leitor = resposta.body.getReader();
     const decodificador = new TextDecoder();
@@ -588,7 +641,8 @@
     for (const arquivo of ev.target.files) {
       try {
         const texto = await arquivo.text();
-        const r = await api("/api/importar", { metodo: "POST", corpo: { nome: arquivo.name, texto } });
+        const r = await api("/api/importar", { metodo: "POST", corpo: { nome: arquivo.name, texto },
+          aguarde: `Aprendendo com ${arquivo.name}…` });
         avisar(`${arquivo.name}: ${r.trechos} trechos aprendidos.`, "importar");
       } catch (erro) { avisar(`${arquivo.name}: ${erro.message}`, "alerta"); }
     }
@@ -837,7 +891,7 @@
    */
   /** Pacote da loja (2.2): uma confirmação só, com a lista; depois instala todos, na ordem. */
   async function instalarPacote(corpo) {
-    const info = await api("/api/addons/pacote/inspecionar", { metodo: "POST", corpo });
+    const info = await api("/api/addons/pacote/inspecionar", { metodo: "POST", corpo, aguarde: "Conferindo o pacote…" });
     $("#instalar-titulo").textContent = `Instalar pacote com ${plural(info.addons.length, "addon", "addons")}`;
     const resumo = $("#instalar-resumo");
     resumo.innerHTML = "";
@@ -862,8 +916,8 @@
       dlg.showModal();
     });
     if (!ok) return;
-    avisar(`Instalando ${plural(info.addons.length, "addon", "addons")}…`, "importar");
-    const r = await api("/api/addons/pacote", { metodo: "POST", corpo });
+    const r = await api("/api/addons/pacote", { metodo: "POST", corpo,
+      aguarde: `Instalando ${plural(info.addons.length, "addon", "addons")}… (pode levar alguns minutos)` });
     const falhas = r.resultado.filter((x) => !x.ok);
     avisar(`${plural(r.resultado.length - falhas.length, "addon instalado", "addons instalados")}`
       + (falhas.length ? `; ${falhas.length} com problema: ${falhas.map((x) => `${x.arquivo} (${x.erro})`).join("; ")}` : "."),
@@ -981,17 +1035,20 @@
   $("#addon-arquivo").addEventListener("change", async (ev) => {
     for (const arquivo of ev.target.files) {
       try {
-        const corpo = { nome_arquivo: arquivo.name, conteudo_base64: await lerComoBase64(arquivo) };
+        const lendo = ocupado(`Lendo ${arquivo.name}…`);
+        let corpo;
+        try { corpo = { nome_arquivo: arquivo.name, conteudo_base64: await lerComoBase64(arquivo) }; }
+        finally { lendo(); }
         if (arquivo.name.toLowerCase().endsWith(".aprendiz-pacote")) {
           await instalarPacote(corpo);
           continue;
         }
-        const info = await api("/api/addons/inspecionar", { metodo: "POST", corpo });
+        const info = await api("/api/addons/inspecionar", { metodo: "POST", corpo, aguarde: `Conferindo ${arquivo.name}…` });
         if (!(await confirmarInstalacao(info))) continue;
-        avisar(`Instalando ${arquivo.name}…`, "importar");
         corpo.usar_recomendacao = !!($("#opt-recomendacao") && $("#opt-recomendacao").checked);
         corpo.ativar_grupo = !!($("#opt-grupo") && $("#opt-grupo").checked);
-        const r = await api("/api/addons", { metodo: "POST", corpo });
+        const r = await api("/api/addons", { metodo: "POST", corpo,
+          aguarde: `Instalando ${(info.manifesto && info.manifesto.nome) || arquivo.name}… (addons grandes levam alguns minutos)` });
         const a = r.addon;
         let mensagem = a.total_conhecimentos || !a.total_recursos
           ? `${a.nome} instalado com ${plural(a.total_conhecimentos, "conhecimento", "conhecimentos")}.`
@@ -1011,7 +1068,7 @@
   // ---- Exportar o conhecimento do dono como addon
   async function abrirExportar() {
     let dados;
-    try { dados = await api("/api/exportar"); }
+    try { dados = await api("/api/exportar", { aguarde: "Preparando a exportação…" }); }
     catch (erro) { avisar(erro.message, "alerta"); return; }
     estado.exportacao = dados;
     const lista = $("#exp-itens");
@@ -1417,7 +1474,7 @@
   }
   $("#btn-ajuste-treinar").addEventListener("click", async () => {
     try {
-      const a = await api("/api/ajuste/treinar", { metodo: "POST" });
+      const a = await api("/api/ajuste/treinar", { metodo: "POST", aguarde: "Treinando o ajuste pessoal…" });
       mostrarAjuste(a);
       avisar(a.ativo ? "Ajuste pessoal treinado." : "Ainda não há avaliações suficientes.", a.ativo ? "check" : "info");
     } catch (e) { avisar(e.message, "alerta"); }
@@ -1668,7 +1725,8 @@
       botao.disabled = true;
       try {
         if (addon.instalado) await api("/api/addons/" + encodeURIComponent(addon.id), { metodo: "PATCH", corpo: { ativo: true } });
-        else await api("/api/addons/loja/" + encodeURIComponent(addon.id), { metodo: "POST" });
+        else await api("/api/addons/loja/" + encodeURIComponent(addon.id), { metodo: "POST",
+          aguarde: `Baixando e instalando o addon ${addon.id}…` });
         aviso.remove();
         avisar(`Addon ${addon.instalado ? "ativado" : "instalado"}: pergunte sobre ${ferramenta.nome}.`, "check");
       } catch (erro) {
