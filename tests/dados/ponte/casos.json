@@ -1,0 +1,113 @@
+{
+  "_sobre": "Homologação das conversas no modo ferramenta (tests/test_ponte_homologacao.py). comandos: a frase tem de virar a ação; duvidas: a frase NÃO pode virar comando e a resposta tem de conter o trecho (com o addon da ferramenta, da loja); varios: a frase tem de virar estas ações, nesta ordem; sequencias: conversas em que a segunda frase repete ou corrige a primeira.",
+  "calculadora-rtc": {
+    "piso_duvidas": 29,
+    "comandos": [
+      ["qual a diferença de imposto do chocolate entre hoje e 01/03/2027", "comparar_tributacao"],
+      ["compara o imposto do café de hoje com o de 1º de março de 2027", "comparar_tributacao"],
+      ["resume a nota", "resumir_nota"],
+      ["quais itens estão na nota?", "resumir_nota"],
+      ["calcula o café em 01/07/2027", "calcular_item"],
+      ["calcula o 09012100 em 2 de janeiro de 2028", "calcular_item"],
+      ["adiciona o chocolate na nota com valor 12,50", "adicionar_item"],
+      ["adiciona o café com valor 25,90", "adicionar_item"],
+      ["inclui o 0901.21.00 na nota", "adicionar_item"],
+      ["calcula a nota", "calcular_nota"],
+      ["qual o ncm do café", "consultar_ncm"]
+    ],
+    "duvidas": [
+      ["a partir de quando o pis e a cofins deixam de existir?", "PIS e Cofins acabam"],
+      ["o tcu já definiu a alíquota da cbs?", "28/10/2026"],
+      ["por que aparece simulado nos resultados de 2027?", "Simulado"],
+      ["em 2026 a empresa tem que recolher o ibs?", "dispensado de recolher"],
+      ["qual a diferença entre cst e cclasstrib?", "Código de Situação Tributária"],
+      ["isenção e imunidade são a mesma coisa?", "Imunidade / não incidência"],
+      ["sou optante do simples, devo sair do das?", "por semestre"],
+      ["quanto de imposto seletivo paga a cerveja?", "4,2%"],
+      ["o frete entra na base da cbs?", "frete"],
+      ["o icms é calculado por dentro?", "Por dentro"],
+      ["meu erp deu um centavo diferente da calculadora, por quê?", "1.7.2"],
+      ["apareceu REG-011 no item, o que fazer?", "lista própria de NCMs"],
+      ["como faço a homologação do emissor de notas?", "Conferir NF-e"],
+      ["o que quer dizer o status diverge?", "sinal para investigar"],
+      ["a calculadora tem api?", "Swagger"],
+      ["qual endpoint devolve erro 422?", "422"],
+      ["como ela funciona por dentro?", "motor oficial"],
+      ["como desinstalo a calculadora?", "apt remove"],
+      ["dá pra usar sem internet?", "no seu computador"],
+      ["os preços vão aumentar depois da reforma?", "redistribui"],
+      ["o ipi acaba quando?", "IPI é zerado"],
+      ["qual o is da cachaça?", "20%"],
+      ["o desconto sai da base de cálculo?", "desconto"],
+      ["o cliente que compra de mim, que sou do simples, pega crédito cheio?", "por semestre"],
+      ["o total da nota não fecha com os itens", "item com erro"],
+      ["a calculadora roda de outro computador?", "--rede"],
+      ["o que é a nbs?", "serviços"],
+      ["produto sem benefício usa qual classificação?", "000001"],
+      ["como se calcula o ibs de um item?", ""],
+      ["o que acontece se eu adicionar um item sem valor?", ""]
+    ],
+    "varios": [
+      ["adiciona o café com valor 25,90 e calcula a nota", ["adicionar_item", "calcular_nota"]],
+      ["adiciona o 09012100 com valor 10, adiciona o 18063110 com valor 20 e calcula a nota", ["adicionar_item", "adicionar_item", "calcular_nota"]],
+      ["calcula o café em 01/07/2027 e depois em 01/01/2028", ["calcular_item", "calcular_item"]],
+      ["qual a diferença de imposto do chocolate entre hoje e 01/03/2027", null]
+    ],
+    "sequencias": [
+      ["calcula o café em 01/07/2027", "agora para 01/01/2028", "calcular_item", {"item": "café", "data": "2028-01-01"}],
+      ["qual a diferença de imposto do chocolate entre hoje e 01/03/2027", "e com o café?", "comparar_tributacao", {"item": "café", "data_2": "2027-03-01"}],
+      ["adiciona o café com valor 25,90", "e o chocolate com valor 12,50", "adicionar_item", {"item": "chocolate", "valor": 12.5}],
+      ["calcula o café em 01/07/2027", "e o que é cst?", null, null]
+    ]
+  },
+  "jasperlivre": {
+    "piso_duvidas": 25,
+    "comandos": [
+      ["cria um relatório novo com grupos em paisagem", "criar_relatorio"],
+      ["põe o relatório em paisagem", "mudar_orientacao"],
+      ["adiciona o campo total decimal", "adicionar_campo"],
+      ["remove o campo cidade", "remover_campo"],
+      ["usa esta consulta: select nome, total from vendas", "definir_consulta"],
+      ["quais campos tem esse relatório?", "descrever_relatorio"],
+      ["por que a compilação falhou?", "explicar_compilacao"],
+      ["compila o relatório", "compilar"],
+      ["compila", "compilar"]
+    ],
+    "duvidas": [
+      ["o erp diz que não consegue carregar o jasper que eu gerei", "jasperreports-X.Y.Z.jar"],
+      ["como faço pra multiplicar quantidade por preço se o preço é bigdecimal?", "multiply"],
+      ["tá saindo a palavra null no meio do endereço", "null"],
+      ["quero quebrar o relatório por vendedor com subtotal", "ORDER BY"],
+      ["os clientes estão repetindo em grupos diferentes", "ORDER BY"],
+      ["como coloco página 2 de 10 no rodapé?", "no fim do relatório"],
+      ["a fonte arial vira outra coisa quando exporto pdf", "extensão de fonte"],
+      ["meu relatório só tem o .jasper, o fonte sumiu", "Recuperar"],
+      ["como mostro o valor com separador de milhar?", "#,##0.00"],
+      ["o gráfico no cabeçalho fica em branco", "no fim do relatório"],
+      ["dentro do crosstab o $F não funciona", "variáveis da tabela cruzada"],
+      ["como testo o layout sem conectar no oracle?", "CSV"],
+      ["onde fica a senha do banco no relatório?", "conexão"],
+      ["qual atalho confere as expressões?", "F8"],
+      ["deu field not found ao compilar", "maiúsculas"],
+      ["a descrição comprida está cortando", "esticar"],
+      ["como saber o que o colega alterou no jrxml?", "Comparar com"],
+      ["dá pra fazer etiqueta de endereço?", "Etiquetas"],
+      ["o qr code não aceita o número da nota", "String.valueOf"],
+      ["como passo o código do pedido pro subreport?", "parâmetros passados"],
+      ["listar as parcelas da nota sem criar subreport", "Lista"],
+      ["$P!{} e $P{} são a mesma coisa?", "bind"],
+      ["o que é o arquivo jrxml?", "fonte"],
+      ["comparar texto com == funciona?", "equals"],
+      ["como adiciono um campo no relatório?", ""],
+      ["qual a diferença entre campo e parâmetro?", ""]
+    ],
+    "varios": [
+      ["põe o relatório em paisagem e compila", ["mudar_orientacao", "compilar"]],
+      ["adiciona o campo total decimal e depois compila", ["adicionar_campo", "compilar"]],
+      ["qual a diferença entre campo e parâmetro", null]
+    ],
+    "sequencias": [
+      ["adiciona o campo total decimal", "e o campo cidade texto", "adicionar_campo", {"nome": "cidade", "tipo": "texto"}]
+    ]
+  }
+}

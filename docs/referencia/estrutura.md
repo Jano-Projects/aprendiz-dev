@@ -187,6 +187,11 @@ aprendiz/
 │   ├── janela.txt                       # Dependência opcional da janela nativa (pywebview)
 │   └── treino.txt                       # Dependência só para treinar a busca Calibrada (scikit-learn)
 ├── tests/                               # Testes automatizados (pytest)
+│   ├── dados/                           # Dados dos testes
+│   │   └── ponte/                       # Homologação das conversas no modo ferramenta (Ponte Jano)
+│   │       ├── calculadora-rtc.json     # Cópia do manifesto da Calculadora RTC Fácil usada na homologação
+│   │       ├── casos.json               # Frases de teste: comandos, dúvidas, vários comandos e repetições, por ferramenta
+│   │       └── jasperlivre.json         # Cópia do manifesto do JasperLivre usada na homologação
 │   ├── conftest.py                      # Fixtures compartilhadas: cada teste ganha um banco novo, num arquivo temporário.
 │   ├── test_addons.py                   # Testes dos addons: formato, segurança, instalação, ativação e migração.
 │   ├── test_ajuste_pessoal.py           # Ajuste pessoal da busca Calibrada (2.6): avaliações do dono viram exemplos e um treino…
@@ -217,6 +222,7 @@ aprendiz/
 │   ├── test_numeros.py                  # Números e contas escritos de jeitos diferentes viram uma forma só (fase 1 da 2.0).
 │   ├── test_padroes.py                  # Padrões de frase (2.0): a estrutura da frase diz o conceito; as lacunas são exemplos.
 │   ├── test_ponte.py                    # Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada…
+│   ├── test_ponte_homologacao.py        # Homologação das conversas no modo ferramenta (2.17), contra os addons REAIS da loja.
 │   ├── test_recomendacao.py             # Testes da 0.5: recomendação de algoritmos, grupos de addons e as opções ao instalar.
 │   ├── test_resolucao.py                # Testes da junção de abreviações e sinônimos de vários addons (1.0).
 │   ├── test_revisao.py                  # Testes das normas da língua e da revisão de texto (0.8).

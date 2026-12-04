@@ -1,0 +1,240 @@
+{
+  "ponte": 1,
+  "papel": "ferramenta",
+  "id": "jasperlivre",
+  "nome": "JasperLivre",
+  "versao": "0.13.1",
+  "descricao": "Editor livre de relatórios JasperReports: cria, ajusta e compila .jrxml.",
+  "addon_recomendado": "aplicacao-jasperlivre",
+  "acoes": [
+    {
+      "nome": "criar_relatorio",
+      "descricao": "Cria um relatório novo pelo assistente, numa aba nova.",
+      "parametros": {
+        "titulo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Título do relatório"
+        },
+        "campos": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Campos, separados por vírgula (ex.: cliente, data_emissao, valor_total)"
+        },
+        "modelo": {
+          "tipo": "escolha",
+          "obrigatorio": false,
+          "opcoes": [
+            "grupos",
+            "lista",
+            "etiquetas",
+            "ficha",
+            "branco"
+          ],
+          "descricao": "Modelo"
+        },
+        "orientacao": {
+          "tipo": "escolha",
+          "obrigatorio": false,
+          "opcoes": [
+            "retrato",
+            "paisagem"
+          ],
+          "descricao": "Orientação da página"
+        },
+        "agrupar": {
+          "tipo": "texto",
+          "obrigatorio": false,
+          "descricao": "Campo que separa os grupos (modelo com grupos)"
+        }
+      },
+      "exemplos": [
+        "cria um relatório novo",
+        "monta um relatório de lista",
+        "quero um relatório com grupos em paisagem",
+        "faz um relatório novo de etiquetas",
+        "novo relatório em ficha"
+      ],
+      "palavras": [
+        "relatório",
+        "relatórios"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "mudar_orientacao",
+      "descricao": "Troca a página do relatório aberto entre retrato e paisagem.",
+      "parametros": {
+        "orientacao": {
+          "tipo": "escolha",
+          "obrigatorio": true,
+          "opcoes": [
+            "retrato",
+            "paisagem"
+          ],
+          "descricao": "Orientação da página"
+        }
+      },
+      "exemplos": [
+        "põe o relatório em paisagem",
+        "muda a página para retrato",
+        "deixa a folha deitada em paisagem",
+        "troca a orientação da página"
+      ],
+      "palavras": [
+        "paisagem",
+        "retrato",
+        "orientação",
+        "deitada",
+        "em pé"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "adicionar_campo",
+      "descricao": "Adiciona um campo ao relatório aberto, com uma coluna (título no cabeçalho, valor no detalhe).",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do campo"
+        },
+        "tipo": {
+          "tipo": "escolha",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "inteiro",
+            "decimal",
+            "data"
+          ],
+          "descricao": "Tipo do campo"
+        }
+      },
+      "exemplos": [
+        "adiciona o campo",
+        "inclui um campo no relatório",
+        "põe uma coluna nova com o campo",
+        "acrescenta o campo do tipo"
+      ],
+      "palavras": [
+        "adiciona",
+        "adicionar",
+        "inclui",
+        "incluir",
+        "acrescenta",
+        "coluna nova"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "remover_campo",
+      "descricao": "Remove um campo do relatório aberto e a coluna dele.",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do campo"
+        }
+      },
+      "exemplos": [
+        "remove o campo",
+        "tira o campo do relatório",
+        "apaga a coluna do campo",
+        "exclui o campo"
+      ],
+      "palavras": [
+        "remove",
+        "remover",
+        "tira",
+        "tirar",
+        "apaga",
+        "apagar",
+        "exclui",
+        "excluir"
+      ],
+      "confirmar": true
+    },
+    {
+      "nome": "definir_consulta",
+      "descricao": "Troca a consulta SQL do relatório aberto (escreva a consulta depois de dois-pontos).",
+      "parametros": {
+        "sql": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Consulta SQL, começando com SELECT"
+        }
+      },
+      "exemplos": [
+        "usa esta consulta sql",
+        "troca a consulta do relatório",
+        "define a sql do relatório",
+        "muda o select do relatório"
+      ],
+      "palavras": [
+        "consulta",
+        "sql",
+        "select"
+      ],
+      "confirmar": true
+    },
+    {
+      "nome": "descrever_relatorio",
+      "descricao": "Mostra o que tem no relatório aberto: página, consulta SQL, campos, parâmetros, grupos e a última compilação.",
+      "parametros": {},
+      "exemplos": [
+        "quais campos tem esse relatório",
+        "descreve o relatório aberto",
+        "o que tem nesse relatório",
+        "qual a consulta sql do relatório"
+      ],
+      "palavras": [
+        "relatório",
+        "campos",
+        "consulta",
+        "sql",
+        "parâmetros",
+        "grupos"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "explicar_compilacao",
+      "descricao": "Explica o resultado da última compilação e a causa mais provável de um erro.",
+      "parametros": {},
+      "exemplos": [
+        "por que a compilação falhou",
+        "qual foi o erro da compilação",
+        "deu erro ao compilar o que fazer",
+        "explica o erro do compilador"
+      ],
+      "palavras": [
+        "erro",
+        "falhou",
+        "falha",
+        "problema",
+        "deu errado"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "compilar",
+      "descricao": "Salva e compila o relatório aberto (.jasper) com a versão do JasperReports escolhida.",
+      "parametros": {},
+      "exemplos": [
+        "compila o relatório",
+        "gera o jasper",
+        "salva e compila",
+        "compile agora"
+      ],
+      "palavras": [
+        "compila",
+        "compile",
+        "gera o jasper",
+        "gere o jasper",
+        "salva e compila"
+      ],
+      "confirmar": true
+    }
+  ]
+}

@@ -126,6 +126,12 @@ O assistente pode aprender frases de cada pessoa para uma ação (*quando eu dis
 nota*). Elas ficam no banco do assistente, junto dos `exemplos` do manifesto na hora de reconhecer o pedido,
 e não mudam o manifesto nem a ferramenta.
 
+### Homologação
+
+Cada versão do assistente é homologada com as frases de `tests/dados/ponte/casos.json` e uma cópia do
+manifesto de cada ferramenta (`tests/dados/ponte/<id>.json`). Ao mudar as ações, os exemplos ou as `palavras`
+de uma ferramenta, atualize essa cópia e acrescente as frases novas ao arquivo de casos.
+
 ### Ações de consulta
 
 Uma ação sem parâmetros e com `confirmar: false` que só **lê** o que está na tela é uma ação de consulta:

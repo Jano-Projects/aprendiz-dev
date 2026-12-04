@@ -1,0 +1,165 @@
+{
+  "ponte": 1,
+  "papel": "ferramenta",
+  "id": "calculadora-rtc",
+  "nome": "Calculadora RTC Fácil",
+  "versao": "1.11.2",
+  "descricao": "Calcula CBS, IBS e Imposto Seletivo da Reforma Tributária com o motor oficial da Receita.",
+  "addon_recomendado": "aplicacao-calculadora-rtc",
+  "acoes": [
+    {
+      "nome": "comparar_tributacao",
+      "descricao": "Compara os tributos de um produto em duas datas (aba Comparar datas).",
+      "parametros": {
+        "item": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Produto (nome ou NCM)"
+        },
+        "data_1": {
+          "tipo": "data",
+          "obrigatorio": true,
+          "descricao": "Primeira data"
+        },
+        "data_2": {
+          "tipo": "data",
+          "obrigatorio": true,
+          "descricao": "Segunda data"
+        }
+      },
+      "exemplos": [
+        "qual a diferença de imposto entre hoje e 01/03/2027",
+        "compara o imposto do produto de hoje com o de 01/01/2027",
+        "quanto muda o tributo entre 01/01/2026 e 01/01/2027",
+        "diferença de imposto do item hoje e em 01/07/2027"
+      ],
+      "palavras": [
+        "imposto",
+        "impostos",
+        "tributo",
+        "tributos",
+        "tributação",
+        "cbs",
+        "ibs",
+        "compara",
+        "comparar",
+        "carga"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "calcular_item",
+      "descricao": "Calcula os tributos de um produto numa data (troca a nota pelo produto, guardando a anterior).",
+      "parametros": {
+        "item": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Produto (nome ou NCM)"
+        },
+        "data": {
+          "tipo": "data",
+          "obrigatorio": true,
+          "descricao": "Data da operação"
+        }
+      },
+      "exemplos": [
+        "calcula o produto em 01/07/2027",
+        "faz o cálculo do item na data 01/01/2027",
+        "calcula os tributos do item em 01/03/2027"
+      ],
+      "palavras": [
+        "calcula",
+        "calcular",
+        "calcule"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "adicionar_item",
+      "descricao": "Acrescenta um produto à nota da tela, sem apagar os outros itens.",
+      "parametros": {
+        "item": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Produto (nome ou NCM)"
+        },
+        "valor": {
+          "tipo": "decimal",
+          "obrigatorio": false,
+          "descricao": "Valor do item em reais"
+        }
+      },
+      "exemplos": [
+        "adiciona o produto na nota",
+        "inclui o item na nota com valor 50",
+        "coloca o produto na nota"
+      ],
+      "palavras": [
+        "adiciona",
+        "adicionar",
+        "inclui",
+        "incluir",
+        "acrescenta",
+        "coloca"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "calcular_nota",
+      "descricao": "Calcula a nota como está na tela e mostra o resumo.",
+      "parametros": {},
+      "exemplos": [
+        "calcula a nota",
+        "calcular a nota agora",
+        "faz o cálculo da nota"
+      ],
+      "palavras": [
+        "calcula",
+        "calcular",
+        "calcule"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "resumir_nota",
+      "descricao": "Mostra o que está na nota da tela (itens, local, data) e o resultado do último cálculo.",
+      "parametros": {},
+      "exemplos": [
+        "resume a nota",
+        "o que tem na nota",
+        "quais itens estão na nota",
+        "mostra o resumo da nota"
+      ],
+      "palavras": [
+        "nota",
+        "resumo",
+        "resume",
+        "itens"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "consultar_ncm",
+      "descricao": "Procura o NCM de um produto pelo nome (aba Consultar códigos).",
+      "parametros": {
+        "termo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do produto"
+        }
+      },
+      "exemplos": [
+        "qual o ncm do produto",
+        "procura o código ncm",
+        "consulta o ncm",
+        "qual é o ncm"
+      ],
+      "palavras": [
+        "ncm",
+        "código",
+        "codigo"
+      ],
+      "confirmar": false
+    }
+  ]
+}

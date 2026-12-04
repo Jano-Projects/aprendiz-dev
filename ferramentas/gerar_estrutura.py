@@ -75,6 +75,11 @@ DESCRICOES: dict[str, str] = {
     "ferramentas": "Ferramentas de desenvolvimento: verificar, criar e conferir addons, homologar, treinar, comparar",
     "ferramentas/dados": "Dados das ferramentas: base do benchmark e perguntas rotuladas da Calibrada",
     "tests": "Testes automatizados (pytest)",
+    "tests/dados": "Dados dos testes",
+    "tests/dados/ponte": "Homologação das conversas no modo ferramenta (Ponte Jano)",
+    "tests/dados/ponte/casos.json": "Frases de teste: comandos, dúvidas, vários comandos e repetições, por ferramenta",
+    "tests/dados/ponte/calculadora-rtc.json": "Cópia do manifesto da Calculadora RTC Fácil usada na homologação",
+    "tests/dados/ponte/jasperlivre.json": "Cópia do manifesto do JasperLivre usada na homologação",
     # ---- raiz
     ".editorconfig": "Padrão de indentação e fim de linha para qualquer editor",
     ".gitattributes": "Fins de linha corretos por tipo de arquivo (LF/CRLF)",

@@ -6,7 +6,8 @@ name: Lançamento
 #      .deb, .rpm e .tar.gz no Linux; instalador .exe e .zip no Windows;
 #   3. homologa cada um num sistema limpo, como uma pessoa faria: instala, confere arquivos, ícone e
 #      atalho, abre o Aprendiz como usuário comum, conversa, confere o manifesto da Ponte Jano e desinstala;
-#   4. só se tudo passar, publica na página de Releases, com as notas do CHANGELOG.md e o SHA256SUMS.txt
+#   4. roda a homologação das conversas no modo ferramenta (tests/test_ponte_homologacao.py);
+#   5. só se tudo passar, publica na página de Releases, com as notas do CHANGELOG.md e o SHA256SUMS.txt
 #      (se a release já existir, só anexa os arquivos).
 # À mão (Actions > Lançamento > Run workflow): gera e homologa os arquivos (ficam em "Artifacts"), sem publicar.
 
@@ -200,10 +201,28 @@ jobs:
           if (Test-Path "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json") { throw "a desinstalação deixou o manifesto" }
           if (Test-Path (Join-Path $env:ProgramData 'Jano\ferramentas\aprendiz.json')) { throw "a desinstalação deixou o manifesto da máquina" }
 
+  conversas:
+    # As frases de teste do modo ferramenta (tests/dados/ponte/casos.json) com os addons reais da loja:
+    # comando que deixa de ser reconhecido, ou dúvida que vira comando, segura a publicação.
+    name: Homologar conversas nas ferramentas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Jano-Projects/aprendiz-addons
+          path: loja
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Instalar
+        run: bash instalar.sh --dev
+      - name: Conversas no modo ferramenta (Calculadora RTC Fácil e JasperLivre)
+        run: .venv/bin/python -m pytest -q tests/test_ponte_homologacao.py --loja loja
+
   publicar:
     name: Publicar na página de Releases
     if: github.ref_type == 'tag'
-    needs: [linux, windows, homologar-linux, homologar-windows]
+    needs: [linux, windows, homologar-linux, homologar-windows, conversas]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.17.0] - 2026-12-04
+
+As conversas no modo ferramenta passam a ser homologadas automaticamente.
+
+### Adicionado
+- **Homologação das conversas nas ferramentas** (`tests/test_ponte_homologacao.py`), com os addons reais da
+  loja e uma cópia do manifesto de cada ferramenta (`tests/dados/ponte/`). Para a Calculadora RTC Fácil e o
+  JasperLivre, confere que cada comando vira a ação certa, que nenhuma dúvida vira comando, que as respostas
+  das dúvidas não caem abaixo do piso, que a frase com vários comandos se divide do jeito certo e que *agora
+  para…* e *e com o…* repetem o pedido com o valor novo. As frases ficam em `tests/dados/ponte/casos.json`.
+- O **Lançamento** só publica uma versão se essa homologação passar, e a **Homologação** (a cada envio à
+  `main`) também a roda, no Linux e no Windows. A Homologação da loja de addons passa a rodá-la também: um
+  addon de ferramenta que piore as respostas reprova lá.
+
 ## [2.16.0] - 2026-12-04
 
 No modo ferramenta, o Aprendiz aprende o jeito de cada pessoa pedir.
@@ -895,7 +909,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...HEAD
+[2.17.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...v2.14.0
