@@ -358,3 +358,40 @@ def test_no_modo_ferramenta_o_addon_dela_tem_prioridade(assistente, pastas):
     assert "addon da ferramenta" in dentro
     assistente.banco.definir_addon_ativo("ajuda-teste", False)
     assert "outro addon" in assistente.responder("o que é o cst?", ferramenta="teste")["mensagem"]["texto"]
+
+
+# ------------------------------------------------------------ repetir e corrigir (2.14)
+def test_de_novo_e_trocar_a_data(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
+    texto, tipo = no_modo_ferramenta("agora para 01/01/2028")
+    assert tipo == "ferramenta" and "Refiz" in texto and texto.endswith("comparar feito.")
+    assert aberta[-1]["parametros"] == {"item": "café", "data_1": "2026-12-03", "data_2": "2028-01-01"}
+    no_modo_ferramenta("de novo")
+    assert aberta[-1]["parametros"] == aberta[-2]["parametros"] and len(aberta) == 3
+
+
+def test_trocar_o_produto_e_o_numero(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
+    no_modo_ferramenta("e com o arroz?")
+    assert aberta[-1]["parametros"]["item"] == "arroz"
+    no_modo_ferramenta("quanto é 7 mais 8")
+    texto, _ = no_modo_ferramenta("agora com 10 e 20")
+    assert texto.endswith("Deu 30.")
+
+
+def test_pergunta_depois_de_um_comando_nao_repete(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
+    _, tipo = no_modo_ferramenta("e o que é cst?")
+    assert tipo != "ferramenta" and len(aberta) == 1
+
+
+def test_repetir_uma_acao_que_grava_pede_confirmacao_de_novo(no_modo_ferramenta, aberta):
+    no_modo_ferramenta("salva o arquivo agora")
+    no_modo_ferramenta("sim")
+    texto, _ = no_modo_ferramenta("de novo")
+    assert "Confirma?" in texto and len(aberta) == 1
+
+
+def test_datas_com_o_nome_do_mes():
+    datas, _ = extrair_datas("entre hoje e 1º de março de 2027, ou 2 de janeiro", HOJE)
+    assert datas == ["2026-12-03", "2027-03-01", "2026-01-02"]

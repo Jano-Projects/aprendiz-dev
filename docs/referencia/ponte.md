@@ -75,7 +75,8 @@ Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um s�
 
 - o texto depois de **dois-pontos** vai exatamente como foi escrito: *usa esta consulta: select nome, valor
   from vendas* → `select nome, valor from vendas` (vírgulas, aspas e `*` preservados);
-- um **código com pontos** vai inteiro, e não vira número: *inclui o 0901.21.00 na nota* → `0901.21.00`;
+- um **código** com pontos ou com 8 dígitos ou mais vai inteiro, e não vira número: *inclui o 0901.21.00 na
+  nota* → `0901.21.00`;
 - fora isso, as palavras que **não** estão nos `exemplos` da ação. Por isso os exemplos devem ser genéricos
   (*adiciona o campo*, e não *adiciona o campo cidade*): uma palavra do exemplo some do valor extraído.
 
@@ -106,6 +107,13 @@ Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um s�
 - A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
   `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id, dentro de `pasta_trabalho`
 (se houver). Se o processo terminar logo com erro, a ferramenta mostra o motivo em vez de ficar calada.
+
+### Repetir e corrigir
+
+O assistente guarda o último pedido executado (mesmo o que falhou) e aceita, na mensagem seguinte, *de novo*
+ou uma frase que começa com *agora*, *e com*, *e o*, *na verdade*, *não, era*… trazendo só o que muda (uma
+data, um número, uma opção ou o texto). A ferramenta recebe um pedido comum, com todos os parâmetros: não há
+nada a implementar do lado dela. Ações com `confirmar: true` pedem confirmação de novo.
 
 ### Ações de consulta
 

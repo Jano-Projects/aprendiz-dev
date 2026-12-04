@@ -1502,6 +1502,11 @@ class Assistente:
                 return "Tudo bem, não fiz nada.", "ferramenta", []
         if pedido is None:
             pedido = self.ponte.interpretar(mensagem, ferramenta)
+        repeticao = False
+        if pedido is None and (anterior.get("ultimo") or {}).get("ferramenta") == ferramenta:
+            # "de novo", "agora para 01/01/2028", "e com o chocolate?" (2.14)
+            pedido = self.ponte.repetir(PedidoPonte.de_dict(anterior["ultimo"]), mensagem)
+            repeticao = pedido is not None
         if pedido is None:
             return None
 
@@ -1521,16 +1526,24 @@ class Assistente:
             if valores:
                 texto += f"\nCom {valores}."
             return texto + "\nConfirma? (sim/não)", "ferramenta", []
+        # O pedido executado fica guardado para "de novo" e "agora para 2028" (2.14),
+        # mesmo quando falha: "não, era 01/03/2027" corrige o que deu errado.
+        ultimo = {**pedido.como_dict(), "confirmado": False, "falta": []}
+        aviso = ""
+        if repeticao:
+            valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
+            aviso = f"*Refiz **{pedido.acao}**" + (f" com {valores}" if valores else "") + ".*\n\n"
         try:
             retorno = self.ponte.chamar(pedido)
         except ErroPonte as erro:
             etapas.marcar("Ponte", {**info, "erro": erro.codigo})
+            etapas.meta["ponte"] = {"ultimo": ultimo}
             return erro.mensagem, "ferramenta", []
 
-        etapas.marcar("Ponte", {**info, "ok": bool(retorno.get("ok"))})
+        etapas.marcar("Ponte", {**info, "ok": bool(retorno.get("ok")), "repeticao": repeticao})
         if retorno.get("ok"):
-            etapas.meta["ponte"] = {"resultado": retorno.get("resultado")}
-            return retorno.get("mensagem") or "Feito.", "ferramenta", []
+            etapas.meta["ponte"] = {"resultado": retorno.get("resultado"), "ultimo": ultimo}
+            return aviso + (retorno.get("mensagem") or "Feito."), "ferramenta", []
         erro = retorno.get("erro") or {}
         # A ferramenta pede para escolher ("chocolate em barra ou bombom?").
         if erro.get("opcoes") and erro.get("campo"):
@@ -1539,6 +1552,7 @@ class Assistente:
             etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
             opcoes = "\n".join(f"- {o}" for o in erro["opcoes"])
             return f"{erro.get('mensagem') or 'Qual delas?'}\n\n{opcoes}", "ferramenta", []
+        etapas.meta["ponte"] = {"ultimo": ultimo}
         return erro.get("mensagem") or "A ferramenta não conseguiu executar.", "erro", []
 
     def _revisao(self, pedido, consulta, etapas: Etapas) -> tuple[str, str, list] | None:

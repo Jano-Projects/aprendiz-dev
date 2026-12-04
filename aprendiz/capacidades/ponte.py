@@ -36,11 +36,25 @@ from aprendiz.linguagem.normalizador import normalizar
 
 VERSAO_PONTE = 1
 LIMIAR_ACAO = 70        # semelhança mínima (0–100) entre a mensagem e um exemplo
-TEMPO_LIMITE = 15       # segundos esperando a ferramenta executar
+TEMPO_LIMITE = 45       # segundos esperando a ferramenta executar (compilar um relatório grande ou
+                        # o primeiro cálculo logo ao abrir a calculadora passam de 15 s)
 
 _SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "manda", "faz", "faca"}
 _NAO = {"nao", "n", "cancela", "cancelar", "deixa", "esquece", "para", "pare"}
 _NUMERICOS = {"inteiro", "decimal"}
+
+# Repetir ou corrigir o último pedido (2.14): "de novo", "agora para 01/01/2028", "e com o chocolate?".
+# Só o começo da frase conta; o resto são os valores novos.
+_REPETIR = re.compile(
+    r"^(?:de novo|denovo|outra vez|mais uma vez|repete|repita|refaz|refaca|faz de novo|faca de novo)\b"
+    r"|^(?:agora|na verdade|corrigindo|melhor|troca|troque|muda|mude|nao era|era)\b"
+    r"|^e (?:com|para|pra|em|no|na|o|a|os|as|se|agora|de)\b")
+_PURO_REPETIR = {"de novo", "denovo", "outra vez", "mais uma vez", "repete", "repita", "refaz", "refaca",
+                 "faz de novo", "faca de novo", "repete o ultimo", "repete o ultimo pedido", "de novo por favor"}
+# "e se fosse...": hipótese, não pedido (o valor não está claro).
+_HIPOTESE = re.compile(r"\b(?:fosse|fossem|seria|seriam|for)\b")
+# Palavras de pergunta: "e o que é cst?" depois de um cálculo é dúvida, não repetição.
+_PERGUNTA = re.compile(r"\b(?:o que|como|por que|porque|pq|quando|onde|quanto|qual|quais|quem)\b")
 
 # Jeitos de perguntar o que dá para pedir à ferramenta (comparados com folga: "o q vc faz aqui?" vale)
 _O_QUE_POSSO = (
@@ -62,9 +76,13 @@ _VAZIAS = {
 _DATA = re.compile(
     r"\b(?:(\d{4})-(\d{1,2})-(\d{1,2})"
     r"|(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?"
-    r"|(hoje|amanh[ãa]|ontem))\b",
+    r"|(hoje|amanh[ãa]|ontem)"
+    r"|(\d{1,2})[ºo°]?\s+de\s+(janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro"
+    r"|novembro|dezembro)(?:\s+de\s+(\d{4}))?)\b",
     re.IGNORECASE,
 )
+_MESES = {m: i for i, m in enumerate(("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
+                                      "agosto", "setembro", "outubro", "novembro", "dezembro"), 1)}
 _RELATIVAS = {"hoje": 0, "amanha": 1, "amanhã": 1, "ontem": -1}
 _NUMERO = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?(?![\w])")
 
@@ -183,6 +201,9 @@ def extrair_datas(texto: str, hoje: date) -> tuple[list[str], str]:
                 ano = m.group(6)
                 ano = hoje.year if ano is None else int(ano) + (2000 if len(ano) == 2 else 0)
                 d = date(ano, int(m.group(5)), int(m.group(4)))
+            elif m.group(8):         # "2 de janeiro de 2028", "1º de março"
+                mes = _MESES[m.group(9).lower().replace("ç", "c")]
+                d = date(int(m.group(10)) if m.group(10) else hoje.year, mes, int(m.group(8)))
             else:
                 d = hoje + timedelta(days=_RELATIVAS[m.group(7).lower()])
         except ValueError:          # 31/02, por exemplo: não é data, fica no texto
@@ -193,7 +214,8 @@ def extrair_datas(texto: str, hoje: date) -> tuple[list[str], str]:
     return datas, _DATA.sub(trocar, texto)
 
 
-_CODIGO = re.compile(r"(?<![\d.,])\d+(?:\.\d+){2,}(?![\d.,])")
+# Código: com pontos (0901.21.00, 5.102.01) ou 8 dígitos ou mais seguidos (NCM 09012100, chave de acesso).
+_CODIGO = re.compile(r"(?<![\d.,])(?:\d+(?:\.\d+){2,}|\d{8,})(?![\d.,])")
 
 
 def extrair_numeros(texto: str) -> list[int | float]:
@@ -396,6 +418,68 @@ class Ponte:
         pedido.falta = [nome for nome, espec in acao.get("parametros", {}).items()
                         if espec.get("obrigatorio") and nome not in pedido.parametros]
 
+    def repetir(self, ultimo: Pedido, mensagem: str) -> Pedido | None:
+        """
+        O último pedido executado, de novo ou com valores trocados:
+
+            "de novo"                    → os mesmos parâmetros
+            "agora para 01/01/2028"      → troca a data (a última, se a ação tem duas)
+            "e com o chocolate?"         → troca o texto (o produto, o campo)
+            "agora com valor 30"         → troca o número
+
+        None se a frase não for repetição nem correção (segue o fluxo normal).
+        """
+        frase = normalizar(mensagem).strip(" ?!.")
+        if not frase or not _REPETIR.search(frase):
+            return None
+        acao = self.acao(ultimo.ferramenta, ultimo.acao)
+        if acao is None:
+            return None
+        novo = Pedido(ultimo.ferramenta, ultimo.acao, dict(ultimo.parametros), nota=ultimo.nota)
+        if frase in _PURO_REPETIR:
+            return novo
+        resto = _REPETIR.sub("", frase).strip()
+        if _PERGUNTA.search(frase) or _HIPOTESE.search(frase):
+            return None
+        parametros = acao.get("parametros", {})
+        mudou = False
+        datas, sem_datas = extrair_datas(mensagem, self._hoje())
+        nomes_data = [n for n, e in parametros.items() if e.get("tipo") == "data"]
+        if datas and nomes_data:
+            alvo = nomes_data if len(datas) >= len(nomes_data) else nomes_data[-len(datas):]
+            for nome, valor in zip(alvo, datas):
+                novo.parametros[nome] = valor
+            mudou = True
+        numeros = extrair_numeros(sem_datas)
+        for nome in [n for n, e in parametros.items() if e.get("tipo") in _NUMERICOS]:
+            if not numeros:
+                break
+            valor = numeros.pop(0)
+            novo.parametros[nome] = int(valor) if parametros[nome]["tipo"] == "inteiro" else valor
+            mudou = True
+        palavras = set(frase.split())
+        usadas: set[str] = set()          # palavras das opções escolhidas não entram no texto
+        for nome, espec in parametros.items():
+            if espec.get("tipo") == "escolha":
+                for opcao in espec.get("opcoes", []):
+                    termos = set(normalizar(str(opcao)).split())
+                    if termos <= palavras:
+                        novo.parametros[nome] = opcao
+                        usadas |= termos
+                        mudou = True
+                        break
+        textos = [n for n, e in parametros.items() if e.get("tipo") == "texto"]
+        if len(textos) == 1:
+            # Sem as palavras de repetição no começo ("agora com", "e o"), o que sobra é o valor novo.
+            prefixo = len(frase.split()) - len(resto.split())
+            original = " ".join(w for w in mensagem.split()[prefixo:]
+                                if normalizar(w).strip(" ?!.,") not in usadas) if resto else ""
+            valor = self.texto_que_sobra(original, acao) if original else None
+            if valor and len(valor.split()) <= 6:
+                novo.parametros[textos[0]] = valor
+                mudou = True
+        return novo if mudou else None
+
     def continuar(self, pendente: Pedido, mensagem: str,
                   aguardando_confirmacao: bool) -> Pedido | str | None:
         """
@@ -404,7 +488,8 @@ class Ponte:
         segue o fluxo normal, que pode reconhecer um comando novo).
         """
         curta = _resposta_curta(mensagem)
-        if curta & _NAO:
+        # "para" só cancela sozinho ("para", "pare"): em "agora para 01/01/2028" é preposição.
+        if curta & (_NAO - {"para"}) or normalizar(mensagem).strip(" .!") in {"para", "pare", "para ai", "para com isso"}:
             return "cancelado"
         if aguardando_confirmacao:
             if curta & _SIM:
@@ -498,4 +583,4 @@ class Ponte:
             except ValueError:
                 raise ErroPonte("falha_execucao", f"A {nome} devolveu um erro ({erro.code}).")
         except (OSError, ValueError):
-            raise ErroPonte("fechada", f"A {nome} não respondeu. Ela está aberta?")
+            raise ErroPonte("fechada", f"A ferramenta {nome} não respondeu. Ela está aberta?")

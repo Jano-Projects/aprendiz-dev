@@ -6,6 +6,25 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.14.0] - 2026-12-04
+
+No modo ferramenta, o último pedido pode ser repetido ou corrigido sem dizer tudo de novo.
+
+### Adicionado
+- **Repetir e corrigir o último pedido**: *de novo* repete; *agora para 01/01/2028* troca a data (a última,
+  quando a ação tem duas); *e com o chocolate?* troca o produto ou o campo; *agora com valor 30* troca o
+  número; *não, era 01/03/2027* corrige o pedido que acabou de falhar. A resposta começa dizendo o que foi
+  refeito, e o que grava ou apaga pede confirmação de novo. Perguntas (*e o que é cst?*) e hipóteses (*e se
+  fosse 2028?*) continuam indo para as respostas.
+- Datas com o nome do mês: *2 de janeiro de 2028*, *1º de março*.
+
+### Corrigido
+- *agora para 01/01/2028* em resposta a uma pergunta da ferramenta cancelava o pedido: o "para" era lido como
+  "pare". Agora só *para* ou *pare* sozinhos cancelam.
+- Um NCM sem pontos (*09012100*) vai inteiro como o produto, e não é mais lido como número.
+- O Aprendiz espera até 45 segundos pela ferramenta (eram 15): compilar um relatório grande ou o primeiro
+  cálculo logo ao abrir a calculadora passavam disso.
+
 ## [2.13.0] - 2026-12-04
 
 No modo ferramenta, o Aprendiz oferece o addon da ferramenta e dá preferência às respostas dele.
@@ -843,7 +862,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...HEAD
+[2.14.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...v2.11.0
