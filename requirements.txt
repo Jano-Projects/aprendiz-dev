@@ -1,4 +1,7 @@
 # Dependências essenciais — o núcleo inteiro roda só com isto.
 fastapi>=0.162.5
+# A opentelemetry-api 1.46 (dependência da FastAPI) mudou get_logger() e quebra a FastAPI 0.165: todas as
+# rotas da API respondiam erro. Sai daqui quando uma FastAPI nova funcionar com ela.
+opentelemetry-api<1.46
 uvicorn>=0.29
 rapidfuzz>=3.6

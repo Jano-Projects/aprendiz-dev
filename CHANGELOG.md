@@ -6,6 +6,14 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.17.1] - 2026-12-04
+
+### Corrigido
+- **A API parava com a opentelemetry-api 1.46**, publicada hoje: ela é instalada junto da FastAPI e mudou
+  uma função que a FastAPI 0.165 chama em cada pedido, então todas as rotas respondiam erro. A instalação
+  passa a usar a 1.45 ou anterior. Por isso a 2.17.0 não chegou a ser publicada: esta é a primeira versão
+  com a homologação das conversas.
+
 ## [2.17.0] - 2026-12-04
 
 As conversas no modo ferramenta passam a ser homologadas automaticamente.
@@ -909,7 +917,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...HEAD
+[2.17.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...v2.17.1
 [2.17.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.14.0...v2.15.0
