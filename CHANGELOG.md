@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.12.0] - 2026-12-04
+
+O Aprendiz passa a editar nas ferramentas, e não só consultar.
+
+### Adicionado
+- **Ações de edição** pela Ponte Jano, com as ferramentas que as trazem: *adiciona o campo valor decimal*,
+  *remove o campo cidade* e *usa esta consulta: select ...* no JasperLivre 0.13; *calcula o café em
+  01/07/2027*, *adiciona o chocolate na nota com valor 12,50* e *calcula a nota* na Calculadora RTC Fácil 1.11.
+- Texto depois de **dois-pontos** vai como foi escrito para o parâmetro de texto (uma consulta SQL mantém
+  vírgulas, aspas e `*`).
+
+### Corrigido
+- Um código com pontos (NCM *0901.21.00*) vai inteiro como texto e não é mais lido também como o número 901,21.
+
 ## [2.11.0] - 2026-12-04
 
 No modo ferramenta, o Aprendiz mostra o que dá para pedir e passa a responder sobre o que está na tela.
@@ -810,7 +824,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...v2.11.0
 [2.10.4]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...v2.10.4
 [2.10.3]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...v2.10.3

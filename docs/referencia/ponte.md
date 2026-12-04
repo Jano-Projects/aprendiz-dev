@@ -69,6 +69,14 @@ Campos:
 
 Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM-DD`), `lista` (com `"itens": {tipo}`), `escolha` (com `"opcoes": [...]`).
 
+Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um só):
+
+- o texto depois de **dois-pontos** vai exatamente como foi escrito: *usa esta consulta: select nome, valor
+  from vendas* → `select nome, valor from vendas` (vírgulas, aspas e `*` preservados);
+- um **código com pontos** vai inteiro, e não vira número: *inclui o 0901.21.00 na nota* → `0901.21.00`;
+- fora isso, as palavras que **não** estão nos `exemplos` da ação. Por isso os exemplos devem ser genéricos
+  (*adiciona o campo*, e não *adiciona o campo cidade*): uma palavra do exemplo some do valor extraído.
+
 ### Manifesto do assistente (`aprendiz.json`)
 
 ```json

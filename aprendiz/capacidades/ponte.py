@@ -193,11 +193,15 @@ def extrair_datas(texto: str, hoje: date) -> tuple[list[str], str]:
     return datas, _DATA.sub(trocar, texto)
 
 
+_CODIGO = re.compile(r"(?<![\d.,])\d+(?:\.\d+){2,}(?![\d.,])")
+
+
 def extrair_numeros(texto: str) -> list[int | float]:
     """
     Números na ordem em que aparecem. Com algarismos no texto, vale o que está
     escrito ("2,5" → 2.5); sem algarismos, os números por extenso ("dois" → 2).
     """
+    texto = _CODIGO.sub(" ", texto)       # 0901.21.00 é um código, não o número 901,21
     achados = _NUMERO.findall(texto)
     if not achados:
         achados = [t for t in normalizar(texto).split() if t.isdigit()]
@@ -330,7 +334,17 @@ class Ponte:
         palavras vazias nas pontas. "qual a diferença de imposto do chocolate
         entre hoje e 01/03/2027" → "chocolate". None se não sobrar nada.
         """
+        # Depois de dois-pontos, o texto vai exatamente como foi escrito: uma consulta SQL ou um nome
+        # com pontuação não pode perder vírgulas, aspas, * ou = ("usa esta consulta: select a, b from t").
+        if ":" in mensagem:
+            depois = mensagem.split(":", 1)[1].strip()
+            if depois and not re.fullmatch(r"\d{2}.*", depois):     # "10:30" é hora, não texto
+                return depois
         _, sem_datas = extrair_datas(mensagem, date(2000, 1, 1))
+        # Um código com pontos (NCM 0901.21.00, CFOP 5.102.01) é o valor, inteiro: não é número nem data.
+        codigo = _CODIGO.search(sem_datas)
+        if codigo:
+            return codigo.group()
         conhecidas = {t for ex in acao.get("exemplos", []) for t in normalizar(ex).split()}
         sobra: list[str] = []
         for original in re.findall(r"[\wÀ-ÿ'-]+", sem_datas):

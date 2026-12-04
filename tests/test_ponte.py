@@ -290,6 +290,13 @@ def test_texto_sai_da_frase(ponte, mensagem, esperado):
     assert pedido.acao == "comparar" and pedido.parametros.get("item") == esperado
 
 
+def test_depois_de_dois_pontos_o_texto_vai_como_foi_escrito():
+    acao = {"exemplos": ["usa esta consulta sql", "troca a consulta do relatório"]}
+    sql = "select nome, sum(valor) as total from vendas where uf = 'SP' and valor > 0 group by nome"
+    assert Ponte.texto_que_sobra(f"usa esta consulta SQL: {sql}", acao) == sql
+    assert Ponte.texto_que_sobra("troca a consulta do relatório para a de vendas", acao) == "vendas"
+
+
 def test_produto_na_frase_executa_sem_perguntar(no_modo_ferramenta, aberta):
     texto, _ = no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
     assert texto == "comparar feito."
@@ -311,3 +318,10 @@ def test_dois_parametros_de_texto_nao_adivinha(tmp_path):
     (tmp_path / "teste.json").write_text(json.dumps(manifesto))
     pedido = Ponte(pastas=[tmp_path], execucao=tmp_path).interpretar("copia o arquivo nota.txt para a pasta", "teste")
     assert pedido.parametros == {} and pedido.falta == ["origem", "destino"]
+
+
+def test_codigo_com_pontos_vai_inteiro_como_texto():
+    acao = {"exemplos": ["inclui o item na nota", "adiciona na nota"]}
+    assert Ponte.texto_que_sobra("inclui o 0901.21.00 na nota", acao) == "0901.21.00"
+    assert Ponte.texto_que_sobra("inclui o café torrado na nota", acao) == "café torrado"
+    assert extrair_numeros("inclui o 0901.21.00 com valor 12,50") == [12.5]
