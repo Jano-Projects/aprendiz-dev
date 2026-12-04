@@ -85,13 +85,6 @@ def gerar(cfg: dict, versao: str, pasta: Path, saida: Path) -> None:
             componentes.append(cid)
             linhas.append(f'{recuo}<Component Id="{cid}" Guid="*" Win64="yes">')
             linhas.append(f'{recuo}  <File Id="{fid}" Source={quoteattr(str(a.resolve()))} KeyPath="yes">')
-            if relativo == exe:
-                for at in cfg.get("atalhos", []):
-                    pasta_atalho = "DesktopFolder" if at.get("area_de_trabalho") else "ProgramMenuFolder"
-                    args = f' Arguments={quoteattr(at["argumentos"])}' if at.get("argumentos") else ""
-                    linhas.append(f'{recuo}    <Shortcut Id="{ident("s", at["nome"] + pasta_atalho)}" Directory="{pasta_atalho}" '
-                                  f'Name={quoteattr(at["nome"])} Description={quoteattr(at.get("descricao", ""))}{args} '
-                                  f'WorkingDirectory="INSTALLFOLDER" Icon="icone.ico" Advertise="no" />')
             linhas.append(f"{recuo}  </File>")
             linhas.append(f"{recuo}</Component>")
         for sub in filhos.get(rel, []):
@@ -101,6 +94,31 @@ def gerar(cfg: dict, versao: str, pasta: Path, saida: Path) -> None:
             linhas.append(f"{recuo}</Directory>")
 
     escrever_pasta(".", "          ")
+
+    # Atalhos: o Windows Installer exige um componente próprio para eles, marcado por uma chave de registro
+    # em HKCU (regras ICE43 e ICE57), e não preso ao arquivo do programa. Um componente por pasta.
+    atalhos_por_pasta: dict[str, list[str]] = {"ProgramMenuFolder": [], "DesktopFolder": []}
+    for at in cfg.get("atalhos", []):
+        pasta_atalho = "DesktopFolder" if at.get("area_de_trabalho") else "ProgramMenuFolder"
+        args = f' Arguments={quoteattr(at["argumentos"])}' if at.get("argumentos") else ""
+        atalhos_por_pasta[pasta_atalho].append(
+            f'<Shortcut Id="{ident("s", at["nome"] + pasta_atalho)}" Name={quoteattr(at["nome"])} '
+            f'Description={quoteattr(at.get("descricao", ""))} Target="[#{id_exe}]"{args} '
+            f'WorkingDirectory="INSTALLFOLDER" Icon="icone.ico" />')
+    chave = f'Software\\Projeto Jano\\{cfg["pasta"]}'
+    blocos_atalhos = []
+    for pasta_atalho, lista in atalhos_por_pasta.items():
+        if not lista:
+            continue
+        cid = ident("c", "atalhos-" + pasta_atalho)
+        componentes.append(cid)
+        blocos_atalhos.append(
+            f'    <DirectoryRef Id="{pasta_atalho}">\n'
+            f'      <Component Id="{cid}" Guid="*">\n'
+            + "".join(f"        {x}\n" for x in lista)
+            + f'        <RegistryValue Root="HKCU" Key={quoteattr(chave)} Name="atalhos-{pasta_atalho}" Type="integer" Value="1" KeyPath="yes" />\n'
+            f'      </Component>\n'
+            f'    </DirectoryRef>')
 
     # comandos do próprio programa rodados COM administrador (Impersonate="no"), por exemplo para avisar a
     # máquina inteira que ele está instalado: "ao_instalar" depois de copiar os arquivos, "antes_de_remover"
@@ -155,6 +173,8 @@ def gerar(cfg: dict, versao: str, pasta: Path, saida: Path) -> None:
       <Directory Id="ProgramMenuFolder" />
       <Directory Id="DesktopFolder" />
     </Directory>
+
+{chr(10).join(blocos_atalhos)}
 
     <Feature Id="Programa" Title={quoteattr(nome)} Level="1">
 {chr(10).join(f'      <ComponentRef Id="{c}" />' for c in componentes)}
