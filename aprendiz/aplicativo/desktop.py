@@ -28,14 +28,17 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from pathlib import Path
 
@@ -122,8 +125,46 @@ def iniciar_servidor(porta: int):
 
 
 # ------------------------------------------------------------------ modos de janela
-def abrir_janela_nativa(url: str, tamanho: tuple[int, int] = (1120, 780)) -> bool:
-    """pywebview: bloqueia até a janela ser fechada. False se não estiver disponível."""
+class JanelasNativas:
+    """
+    As janelas pywebview desta instância, por ferramenta (None = a janela principal). Uma ferramenta que pede o
+    Aprendiz de novo traz a janela dela à frente; uma ferramenta nova ganha uma janela própria (2.18). O processo
+    só termina quando a última janela fecha, então fechar a principal não derruba a da calculadora.
+    """
+
+    def __init__(self, webview) -> None:
+        self.webview = webview
+        self.janelas: dict[str | None, object] = {}
+        self.trava = threading.Lock()
+
+    def criar(self, ferramenta: str | None, url: str, tamanho: tuple[int, int]):
+        janela = self.webview.create_window(config.NOME_APP, url, width=tamanho[0], height=tamanho[1],
+                                            min_size=(380, 500))
+        with self.trava:
+            self.janelas[ferramenta] = janela
+        try:
+            janela.events.closed += lambda: self.janelas.pop(ferramenta, None)
+        except AttributeError:      # pywebview antigo, sem eventos: a janela fica no dicionário
+            pass
+        return janela
+
+    def abrir(self, ferramenta: str | None, url: str, tamanho: tuple[int, int]) -> None:
+        with self.trava:
+            existente = self.janelas.get(ferramenta)
+        if existente is not None:
+            try:
+                existente.restore()
+                existente.show()
+                return
+            except Exception:       # a janela já foi destruída: cria outra
+                pass
+        self.criar(ferramenta, url, tamanho)
+
+
+def abrir_janela_nativa(url: str, tamanho: tuple[int, int] = (1120, 780), ferramenta: str | None = None,
+                        ao_abrir=None) -> bool:
+    """pywebview: bloqueia até a última janela ser fechada. False se não estiver disponível.
+    `ao_abrir(janelas)` recebe o JanelasNativas, para a instância abrir mais janelas depois."""
     try:
         import webview  # type: ignore
     except ImportError:
@@ -134,13 +175,63 @@ def abrir_janela_nativa(url: str, tamanho: tuple[int, int] = (1120, 780)) -> boo
     if isinstance(configuracoes, dict):
         configuracoes["ALLOW_DOWNLOADS"] = True
     try:
-        webview.create_window(config.NOME_APP, url, width=tamanho[0], height=tamanho[1],
-                              min_size=(380, 500))
+        janelas = JanelasNativas(webview)
+        janelas.criar(ferramenta, url, tamanho)
+        if ao_abrir:
+            ao_abrir(janelas)
         webview.start()
         return True
     except Exception as erro:  # sem backend gráfico, por exemplo
         log(f"Janela nativa indisponível ({erro}).")
         return False
+
+
+# ------------------------------------------------------------------ uma só instância (2.18)
+def arquivo_instancia() -> Path:
+    return config.pasta_dados() / "instancia.json"
+
+
+def entregar_a_instancia_aberta(ferramenta: str | None) -> bool:
+    """
+    Já há um Aprendiz aberto (mesmo usuário, mesma pasta de dados)? Pede a ele a janela (a da ferramenta, se
+    houver) e devolve True: este processo não precisa subir um segundo servidor. False se não houver
+    instância respondendo (o arquivo pode ter ficado de uma que caiu).
+    """
+    try:
+        dados = json.loads(arquivo_instancia().read_text(encoding="utf-8"))
+        porta, token = int(dados["porta"]), str(dados["token"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    pedido = urllib.request.Request(
+        f"http://127.0.0.1:{porta}/api/instancia/abrir", method="POST",
+        data=json.dumps({"ferramenta": ferramenta}).encode(),
+        headers={"Content-Type": "application/json", "X-Aprendiz-Token": token})
+    abrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open   # 127.0.0.1: nunca por proxy
+    try:
+        with abrir(pedido, timeout=5) as resposta:
+            return resposta.status == 200
+    except OSError:
+        return False
+
+
+def gravar_instancia(porta: int, token: str) -> None:
+    """Porta e senha desta instância, num arquivo que só o dono lê (como o da Ponte Jano)."""
+    caminho = arquivo_instancia()
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    temporario = caminho.with_suffix(".tmp")
+    fd = os.open(temporario, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"porta": porta, "token": token, "pid": os.getpid()}, f)
+    os.replace(temporario, caminho)
+
+
+def apagar_instancia() -> None:
+    """Apaga o arquivo da instância, se ainda for o deste processo."""
+    try:
+        if json.loads(arquivo_instancia().read_text(encoding="utf-8")).get("pid") == os.getpid():
+            arquivo_instancia().unlink()
+    except (OSError, ValueError):
+        pass
 
 
 def encontrar_chromium() -> str | None:
@@ -245,9 +336,17 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     preparar_saidas()
+    # Uma só instância (2.18): com o Aprendiz já aberto, a janela pedida (o botão de uma ferramenta, o menu)
+    # abre nele, e este processo termina. Dois Aprendizes ao mesmo tempo dividiriam o mesmo banco.
+    if args.modo != "servidor" and entregar_a_instancia_aberta(args.ferramenta):
+        log("O Aprendiz já estava aberto: a janela abriu nele.")
+        return
     porta = escolher_porta(args.porta)
     servidor, app = iniciar_servidor(porta)
     url = f"http://127.0.0.1:{porta}/"
+    token = secrets.token_urlsafe(24)
+    app.state.token_instancia = token
+    gravar_instancia(porta, token)
     log(f"Servidor em {url}  ·  dados em {config.pasta_dados()}")
     # Ponte Jano: avisa às ferramentas que o Aprendiz está instalado (docs/referencia/ponte.md).
     executavel, argumentos, pasta_trabalho = comando_de_abertura()
@@ -259,6 +358,32 @@ def main(argv: list[str] | None = None) -> None:
         url += f"?ferramenta={args.ferramenta}"
         tamanho = (460, 760)
 
+    base = f"http://127.0.0.1:{porta}/"
+
+    def url_de(ferramenta: str | None) -> str:
+        return base + (f"?ferramenta={ferramenta}" if ferramenta else "")
+
+    def tamanho_de(ferramenta: str | None) -> tuple[int, int]:
+        return (460, 760) if ferramenta else (1120, 780)
+
+    # Como esta instância abre mais uma janela quando outro "aprendiz" é chamado: no navegador, por padrão;
+    # a janela nativa e a do Chromium trocam isto abaixo.
+    app.state.abrir_janela = lambda ferramenta: webbrowser.open(url_de(ferramenta))
+
+    def com_janelas_nativas(janelas: JanelasNativas) -> None:
+        app.state.abrir_janela = lambda ferramenta: janelas.abrir(ferramenta, url_de(ferramenta), tamanho_de(ferramenta))
+
+    def com_chromium(ferramenta: str | None) -> None:
+        # O Chromium já aberto com o mesmo perfil recebe a janela nova (o processo lançado só a repassa).
+        exe = encontrar_chromium()
+        if not exe:
+            webbrowser.open(url_de(ferramenta))
+            return
+        largura, altura = tamanho_de(ferramenta)
+        subprocess.Popen([exe, f"--app={url_de(ferramenta)}", f"--user-data-dir={config.pasta_dados() / 'perfil-janela'}",
+                          f"--window-size={largura},{altura}", "--no-first-run", "--no-default-browser-check"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
     try:
         if args.modo == "servidor":
             esperar_ctrl_c()
@@ -266,18 +391,20 @@ def main(argv: list[str] | None = None) -> None:
             webbrowser.open(url)
             esperar_interface(app)
         elif args.modo == "janela":
-            if not abrir_janela_nativa(url, tamanho):
+            if not abrir_janela_nativa(url, tamanho, args.ferramenta, com_janelas_nativas):
                 log("pywebview não instalado. Rode o instalador com --janela-nativa.")
         elif args.modo == "app":
+            app.state.abrir_janela = com_chromium
             resultado = abrir_modo_app(url, tamanho)
             if resultado is False:
                 log("Nenhum navegador Chromium encontrado.")
             elif resultado is None:
                 esperar_interface(app)
         else:  # auto
-            if abrir_janela_nativa(url, tamanho):
+            if abrir_janela_nativa(url, tamanho, args.ferramenta, com_janelas_nativas):
                 pass
             else:
+                app.state.abrir_janela = com_chromium
                 resultado = abrir_modo_app(url, tamanho)
                 if resultado is None:
                     esperar_interface(app)
@@ -287,6 +414,7 @@ def main(argv: list[str] | None = None) -> None:
     except KeyboardInterrupt:   # Ctrl+C no terminal com a janela aberta: encerra sem traceback
         pass
     finally:
+        apagar_instancia()
         servidor.should_exit = True
         log("Até logo!")
 

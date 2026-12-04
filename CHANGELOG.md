@@ -6,6 +6,21 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.18.0] - 2026-12-04
+
+O Aprendiz passa a abrir uma vez só: com ele já aberto, o botão de uma ferramenta abre a janela nele.
+
+### Adicionado
+- **Uma só instância**: abrir o Aprendiz de novo (pelo menu ou pelo botão *Perguntar ao Aprendiz* de uma
+  ferramenta) com ele já aberto não sobe um segundo Aprendiz. O pedido vai ao que está aberto, que abre uma
+  janela para aquela ferramenta, ou traz à frente a que já existe, e o segundo processo termina na hora. Antes,
+  cada clique subia outro servidor sobre o mesmo banco.
+- Fechar a janela principal não fecha mais a janela de uma ferramenta: o Aprendiz só termina quando a última
+  janela fecha.
+- A instância grava a porta e uma senha num arquivo que só o dono lê (`instancia.json`, na pasta de dados), e
+  só um pedido com essa senha abre janelas (`POST /api/instancia/abrir`). Se a instância anterior caiu sem
+  apagar o arquivo, a nova abre normalmente.
+
 ## [2.17.1] - 2026-12-04
 
 ### Corrigido
@@ -917,7 +932,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...HEAD
+[2.18.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...v2.18.0
 [2.17.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...v2.17.1
 [2.17.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.15.0...v2.16.0

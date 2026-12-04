@@ -21,6 +21,7 @@ A interface (pasta web/) conversa com estas rotas via fetch() em JSON:
     GET    /api/normas                    → normas da língua dos addons ativos (0.8+)
     POST   /api/revisar                   → revisa um texto pela norma escolhida (0.8+)
     POST   /api/sinal                     → "sinal de vida" da interface (ver aplicativo/desktop.py)
+    POST   /api/instancia/abrir           → abre mais uma janela nesta instância (o segundo "aprendiz" usa)
     POST   /api/resetar                   → volta ao estado inicial (com backup antes)
     POST   /api/addons/pacote/inspecionar → o que vem num .aprendiz-pacote (sem instalar)
     POST   /api/addons/pacote             → instala todos os addons do pacote, na ordem
@@ -79,7 +80,7 @@ from typing import Any
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -94,6 +95,10 @@ from aprendiz.memoria import Banco
 
 
 # ---------------------------------------------------------------- modelos (JSON)
+class PedidoInstancia(BaseModel):
+    ferramenta: str | None = None
+
+
 class PedidoChat(BaseModel):
     mensagem: str = Field(min_length=1, max_length=5000)
     conversa_id: str | None = None
@@ -211,6 +216,9 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
     app.state.banco = banco
     app.state.assistente = assistente
     app.state.ultimo_sinal = None  # atualizado pela interface a cada 10 s
+    # Uma só instância (2.18): o desktop guarda aqui a senha da instância e como abrir mais uma janela.
+    app.state.token_instancia = None
+    app.state.abrir_janela = None
 
     # ------------------------------------------------------------ interface
     app.mount("/static", StaticFiles(directory=config.PASTA_WEB), name="static")
@@ -255,6 +263,24 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
         except webbrowser.Error:
             aberto = False
         return {"aberto": bool(aberto), "url": url}
+
+    @app.post("/api/instancia/abrir", include_in_schema=False)
+    def instancia_abrir(pedido: PedidoInstancia, x_aprendiz_token: str | None = Header(default=None)):
+        """
+        Outro "aprendiz" foi aberto (pelo menu ou pelo botão de uma ferramenta) com este já aberto: em vez
+        de subir um segundo Aprendiz, ele pede aqui uma janela nova (ou traz à frente a da mesma ferramenta).
+        Só com a senha da instância, gravada num arquivo que só o dono lê.
+        """
+        token = app.state.token_instancia
+        if not token or x_aprendiz_token != token:
+            raise HTTPException(403, "Senha da instância inválida.")
+        if pedido.ferramenta is not None and not re.fullmatch(r"[a-z0-9-]{1,64}", pedido.ferramenta):
+            raise HTTPException(400, "Id de ferramenta inválido.")
+        abrir = app.state.abrir_janela
+        if abrir is None:
+            raise HTTPException(409, "Esta instância não abre janelas.")
+        threading.Thread(target=abrir, args=(pedido.ferramenta,), daemon=True).start()
+        return {"ok": True}
 
     @app.post("/api/sinal", include_in_schema=False)
     def sinal():

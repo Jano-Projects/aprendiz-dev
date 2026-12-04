@@ -107,6 +107,8 @@ Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um s�
 - A ferramenta só mostra o botão **Perguntar ao Aprendiz** se este arquivo existir. Ao clicar, executa
   `executavel` com `abrir_em_ferramenta`, trocando `{id}` pelo próprio id, dentro de `pasta_trabalho`
 (se houver). Se o processo terminar logo com erro, a ferramenta mostra o motivo em vez de ficar calada.
+  Com o Aprendiz já aberto, o processo lançado entrega o pedido a ele e termina logo, **com código 0**:
+  a ferramenta deve tratar só a saída com erro como falha.
 
 ### Repetir e corrigir
 
