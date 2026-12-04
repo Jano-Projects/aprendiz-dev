@@ -128,7 +128,8 @@ aprendiz/
 │   │   ├── preparar-arvore.sh           # Monta a árvore de arquivos comum aos dois pacotes
 │   │   └── versao.sh                    # Lê a versão de aprendiz/__init__.py para os pacotes
 │   ├── windows/                         # Instalador do Windows
-│   │   └── aprendiz.iss                 # Receita do instalador .exe (Inno Setup): atalhos e desinstalador
+│   │   ├── gerar_msi.py                 # Gera a receita (.wxs) do instalador .msi do Windows a partir da pasta do programa, para o…
+│   │   └── instalador.json              # Dados do instalador .msi: nome, UpgradeCode, atalhos e o que limpar ao desinstalar
 │   ├── empacotar.bat                    # Gera o executável Windows com o PyInstaller
 │   ├── empacotar.sh                     # Gera o executável Linux com o PyInstaller
 │   ├── iniciar.py                       # Ponto de entrada usado pelo PyInstaller para gerar o executável. (Para rodar pelo…

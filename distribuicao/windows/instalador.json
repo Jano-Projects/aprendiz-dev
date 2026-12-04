@@ -1,0 +1,19 @@
+{
+  "nome": "Aprendiz",
+  "fabricante": "Projeto Jano",
+  "descricao": "Assistente pessoal local e offline, que aprende com o que você ensina",
+  "upgrade_code": "4CEEC07C-EDF4-4F25-8FF9-8AEFDFD9652B",
+  "pasta": "Aprendiz",
+  "executavel": "Aprendiz.exe",
+  "icone": "distribuicao/icone/aprendiz.ico",
+  "licenca": "LICENSE",
+  "site": "https://github.com/Jano-Projects/aprendiz-dev",
+  "suporte": "https://github.com/Jano-Projects/aprendiz-dev/issues",
+  "abrir_agora": "Abrir o Aprendiz agora",
+  "atalhos": [
+    {"nome": "Aprendiz", "descricao": "Assistente pessoal local e offline"},
+    {"nome": "Aprendiz", "descricao": "Assistente pessoal local e offline", "area_de_trabalho": true}
+  ],
+  "encerrar": "\"[System64Folder]taskkill.exe\" /F /IM Aprendiz.exe",
+  "apagar_ao_desinstalar": ["Jano/ferramentas/aprendiz.json"]
+}

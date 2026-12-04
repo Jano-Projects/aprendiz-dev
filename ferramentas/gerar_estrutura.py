@@ -59,7 +59,7 @@ DESCRICOES: dict[str, str] = {
     "distribuicao/linux/montar-rpm.sh": "Gera o .rpm (Fedora, openSUSE) com a receita aprendiz.spec",
     "distribuicao/linux/versao.sh": "Lê a versão de aprendiz/__init__.py para os pacotes",
     "distribuicao/windows": "Instalador do Windows",
-    "distribuicao/windows/aprendiz.iss": "Receita do instalador .exe (Inno Setup): atalhos e desinstalador",
+    "distribuicao/windows/instalador.json": "Dados do instalador .msi: nome, UpgradeCode, atalhos e o que limpar ao desinstalar",
     "docs": "Documentação: estudo, guias e referência (índice em docs/README.md)",
     "docs/README.md": "Índice da documentação: por onde começar e o que tem em cada pasta",
     "docs/estudo": "Como a IA do Aprendiz funciona: algoritmos, linguagem, compreensão, revisão, Monitor",

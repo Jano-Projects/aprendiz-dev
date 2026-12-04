@@ -6,6 +6,16 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.10.3] - 2026-12-04 · LTS
+
+### Corrigido
+- **Instalador do Windows agora é `.msi`** (Windows Installer, montado com o WiX), o mesmo padrão do
+  JasperLivre e da Calculadora RTC Fácil. Em computadores de empresa, o antivírus barrava o instalador
+  anterior (Inno Setup) logo ao abrir; o Windows Installer é o formato que esses ambientes costumam
+  liberar. Instala em *Arquivos de Programas*, para todos os usuários (pede administrador), com atalhos no
+  Menu Iniciar e na Área de Trabalho. A memória (`%APPDATA%\Aprendiz`) não é apagada ao desinstalar.
+  Quem instalou a 2.10.0 a 2.10.2 no Windows: desinstale antes, porque o formato novo não a reconhece.
+
 ## [2.10.2] - 2026-12-03 · LTS
 
 ### Corrigido
@@ -777,7 +787,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...HEAD
+[2.10.3]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.2...v2.10.3
 [2.10.2]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.1...v2.10.2
 [2.10.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.0...v2.10.1
 [2.10.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.9.0...v2.10.0

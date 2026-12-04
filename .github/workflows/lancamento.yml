@@ -68,9 +68,10 @@ jobs:
         with: { name: notas, path: notas.md }
 
   windows:
-    name: Montar · Windows (instalador .exe e .zip)
+    name: Montar · Windows (instalador .msi e .zip)
     needs: linux
-    runs-on: windows-latest
+    # windows-2022 traz o WiX Toolset 3 (o mesmo do instalador do JasperLivre)
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -83,14 +84,23 @@ jobs:
           cmd /c distribuicao\empacotar.bat
           if ($LASTEXITCODE -ne 0) { throw "o executável não foi gerado" }
           python ferramentas/verificar.py --executavel dist/Aprendiz/Aprendiz.exe
-      - name: Instalador (Inno Setup) e versão portátil
+      - name: WiX Toolset no PATH
         shell: pwsh
         run: |
-          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
-          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          & $iscc /Q "/DVersao=${{ needs.linux.outputs.versao }}" distribuicao\windows\aprendiz.iss
-          if ($LASTEXITCODE -ne 0) { throw "o instalador não foi gerado" }
+          $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Directory -Filter "WiX Toolset*" | Select-Object -First 1
+          if (-not $wix) { choco install wixtoolset -y --no-progress; $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Directory -Filter "WiX Toolset*" | Select-Object -First 1 }
+          Add-Content $env:GITHUB_PATH (Join-Path $wix.FullName "bin")
+      - name: Instalador .msi (Windows Installer) e versão portátil
+        shell: pwsh
+        run: |
+          $v = "${{ needs.linux.outputs.versao }}"
+          python distribuicao\windows\gerar_msi.py --config distribuicao\windows\instalador.json --versao $v --pasta dist\Aprendiz --saida build\windows\produto.wxs
+          if ($LASTEXITCODE -ne 0) { throw "a receita do instalador não foi gerada" }
+          candle -nologo -arch x64 -ext WixUtilExtension -ext WixUIExtension -out build\windows\ build\windows\produto.wxs
+          if ($LASTEXITCODE -ne 0) { throw "candle falhou" }
+          New-Item -ItemType Directory -Force saida | Out-Null
+          light -nologo -ext WixUtilExtension -ext WixUIExtension -cultures:pt-BR -out "saida\Aprendiz-$v-instalador-windows.msi" build\windows\produto.wixobj
+          if ($LASTEXITCODE -ne 0) { throw "light falhou" }
           Compress-Archive -Path dist\Aprendiz -DestinationPath "saida\Aprendiz-${{ needs.linux.outputs.versao }}-windows.zip"
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-windows, path: 'saida/*' }
@@ -157,11 +167,13 @@ jobs:
       - name: Instalar, abrir, conversar, conferir a Ponte Jano e desinstalar
         shell: pwsh
         run: |
-          $instalador = Get-ChildItem pacotes\Aprendiz-*-instalador-windows.exe | Select-Object -First 1
-          Start-Process $instalador.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/NORESTART' -Wait
-          $app = "$env:LOCALAPPDATA\Programs\Aprendiz\Aprendiz.exe"
+          $msi = (Get-ChildItem pacotes\Aprendiz-*-instalador-windows.msi | Select-Object -First 1).FullName
+          $i = Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart', '/l*v', 'instalar.log' -Wait -PassThru
+          if ($i.ExitCode -ne 0) { Get-Content instalar.log -Tail 80; throw "msiexec /i saiu com $($i.ExitCode)" }
+          $app = Join-Path $env:ProgramFiles 'Aprendiz\Aprendiz.exe'
           if (-not (Test-Path $app)) { throw "não instalou em $app" }
-          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aprendiz\Aprendiz.lnk")) { throw "faltou o atalho do Menu Iniciar" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Aprendiz.lnk'))) { throw "faltou o atalho do Menu Iniciar" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Aprendiz.lnk'))) { throw "faltou o atalho da Área de Trabalho" }
           $p = Start-Process $app -ArgumentList '--modo','servidor','--porta','8777' -PassThru
           $ok = $false
           foreach ($i in 1..60) {
@@ -174,7 +186,8 @@ jobs:
           $m = Get-Content "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json" -Raw | ConvertFrom-Json
           if ($m.executavel -ne $app -or $m.abrir_em_ferramenta[0] -ne '--ferramenta') { throw "manifesto errado: $($m | ConvertTo-Json)" }
           Stop-Process -Id $p.Id -Force
-          Start-Process "$env:LOCALAPPDATA\Programs\Aprendiz\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $x = Start-Process msiexec.exe -ArgumentList '/x', "`"$msi`"", '/qn', '/norestart', '/l*v', 'desinstalar.log' -Wait -PassThru
+          if ($x.ExitCode -ne 0) { Get-Content desinstalar.log -Tail 80; throw "msiexec /x saiu com $($x.ExitCode)" }
           Start-Sleep 3
           if (Test-Path $app) { throw "a desinstalação deixou o programa" }
           if (Test-Path "$env:LOCALAPPDATA\Jano\ferramentas\aprendiz.json") { throw "a desinstalação deixou o manifesto" }
