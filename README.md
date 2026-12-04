@@ -40,6 +40,21 @@ tempo, dados, fórmulas e parâmetros.
 
 Tudo o que ele faz: [Recursos](docs/guias/recursos.md).
 
+### Dentro das ferramentas do Projeto Jano
+
+Pela **Ponte Jano**, o Aprendiz também trabalha dentro das outras ferramentas: o botão
+*Perguntar ao Aprendiz* de cada uma o abre ao lado, e ele executa na tela o que você pede em
+português, perguntando o que faltar e confirmando antes de gravar ou apagar.
+
+| Ferramenta | O que dá para pedir |
+|---|---|
+| [Calculadora RTC Fácil](https://github.com/Jano-Projects/calculadora-rtc-facil) | *qual a diferença de imposto do chocolate entre hoje e 01/03/2027*, *calcula o café em 01/07/2027*, *adiciona o chocolate na nota com valor 12,50*, *calcula a nota*, *resume a nota* |
+| [JasperLivre](https://github.com/Jano-Projects/jasperlivre) | *cria um relatório novo com grupos em paisagem*, *adiciona o campo valor decimal*, *usa esta consulta: select ...*, *por que a compilação falhou?*, *salva e compila* |
+
+Em qualquer uma, *o que posso pedir aqui?* lista as ações, e sugestões clicáveis aparecem acima
+da caixa de mensagem. Tudo fica no computador: a ponte só aceita conexões da própria máquina, com
+uma senha criada a cada abertura. Detalhes do protocolo: [Ponte Jano](docs/referencia/ponte.md).
+
 ## Para quem é
 
 | Você é… | Comece por | Depois |
