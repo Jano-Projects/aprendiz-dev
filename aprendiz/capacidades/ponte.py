@@ -279,6 +279,11 @@ class Ponte:
     def manifesto(self, ferramenta: str) -> dict[str, Any] | None:
         return self.ferramentas().get(ferramenta)
 
+    def addon_da_ferramenta(self, ferramenta: str | None) -> str | None:
+        """O addon que a ferramenta recomenda (campo `addon_recomendado` do manifesto), se houver."""
+        m = self.manifesto(ferramenta) if ferramenta else None
+        return (m or {}).get("addon_recomendado") or None
+
     def acao(self, ferramenta: str, nome: str) -> dict[str, Any] | None:
         for acao in (self.manifesto(ferramenta) or {}).get("acoes", []):
             if acao.get("nome") == nome:
@@ -475,7 +480,7 @@ class Ponte:
             porta = int(execucao["porta"])
             token = str(execucao["token"])
         except (OSError, ValueError, KeyError, TypeError):
-            raise ErroPonte("fechada", f"A {nome} não está aberta. Abra-a e peça de novo.")
+            raise ErroPonte("fechada", f"A ferramenta {nome} não está aberta. Abra-a e peça de novo.")
 
         corpo = json.dumps({"id_pedido": secrets.token_hex(4), "acao": pedido.acao,
                             "parametros": pedido.parametros,

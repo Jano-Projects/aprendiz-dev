@@ -325,3 +325,36 @@ def test_codigo_com_pontos_vai_inteiro_como_texto():
     assert Ponte.texto_que_sobra("inclui o 0901.21.00 na nota", acao) == "0901.21.00"
     assert Ponte.texto_que_sobra("inclui o café torrado na nota", acao) == "café torrado"
     assert extrair_numeros("inclui o 0901.21.00 com valor 12,50") == [12.5]
+
+
+# ------------------------------------------------------------ addon da ferramenta (2.13)
+def _com_addon_recomendado(pastas, addon_id="ajuda-teste"):
+    sistema, usuario, execucao = pastas
+    (usuario / "teste.json").write_text(json.dumps({**MANIFESTO, "addon_recomendado": addon_id}), encoding="utf-8")
+    return Ponte(pastas=[sistema, usuario], execucao=execucao, hoje=lambda: HOJE)
+
+
+def _addon(id_, conteudo):
+    from aprendiz.addons.pacote import criar_pacote
+    return criar_pacote({"id": id_, "nome": id_, "autor": "Teste", "versao": "1.0.0"},
+                        [{"pergunta": "o que é o cst", "conteudo": conteudo, "tipo": "pergunta"}], {})
+
+
+def test_sem_o_addon_da_ferramenta_o_nao_sei_diz_qual_instalar(assistente, pastas):
+    assistente.ponte = _com_addon_recomendado(pastas)
+    texto = assistente.responder("qual a cor do cavalo branco de napoleão", ferramenta="teste")["mensagem"]["texto"]
+    assert "ajuda-teste" in texto and "Instalar o addon" in texto
+    fora = assistente.responder("qual a cor do cavalo branco de napoleão")["mensagem"]["texto"]
+    assert "ajuda-teste" not in fora
+    assert assistente.addon_da_ferramenta("teste") == {"id": "ajuda-teste", "instalado": False, "ativo": False,
+                                                       "nome": "ajuda-teste"}
+
+
+def test_no_modo_ferramenta_o_addon_dela_tem_prioridade(assistente, pastas):
+    assistente.ponte = _com_addon_recomendado(pastas)
+    assistente.instalar_addon(_addon("outro-addon", "Resposta do outro addon."))
+    assistente.instalar_addon(_addon("ajuda-teste", "Resposta do addon da ferramenta."))
+    dentro = assistente.responder("o que é o cst?", ferramenta="teste")["mensagem"]["texto"]
+    assert "addon da ferramenta" in dentro
+    assistente.banco.definir_addon_ativo("ajuda-teste", False)
+    assert "outro addon" in assistente.responder("o que é o cst?", ferramenta="teste")["mensagem"]["texto"]

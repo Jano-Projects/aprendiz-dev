@@ -234,6 +234,7 @@ class Assistente:
         self.padroes = Padroes(banco)
         self._assunto_definicao: set[str] = set()
         self.atualizador = None   # aprendiz.aplicativo.atualizacao.Atualizador (os testes trocam a rede)
+        self._addon_prioritario: str | None = None   # addon da ferramenta aberta (modo ferramenta)
         self._raras: dict[str, float] = {}
         self._raras_versao = -1
         self._df, self._df_total, self._df_versao = {}, 0, -1   # palavras do assunto de um "o que é X?"
@@ -639,11 +640,17 @@ class Assistente:
         contexto = self._contexto(conversa_id)
         if ferramenta:
             contexto["ferramenta"] = ferramenta
+        # No modo ferramenta, as respostas do addon da ferramenta passam à frente
+        # das de outros addons (ver buscar()); fora dele, ninguém tem prioridade.
+        self._addon_prioritario = self.ponte.addon_da_ferramenta(ferramenta)
         msg_usuario = self.banco.adicionar_mensagem(conversa_id, "usuario", mensagem)
 
         etapas = Etapas(ouvinte)
         texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
                                                       contexto)
+        dica = self._dica_do_addon(ferramenta, tipo)
+        if dica:
+            texto_resposta += "\n\n" + dica
 
         meta = {
             "tipo": tipo,
@@ -666,6 +673,32 @@ class Assistente:
             "mensagem_usuario": msg_usuario,
             "mensagem": msg_assistente,
         }
+
+    def addon_da_ferramenta(self, ferramenta: str | None) -> dict[str, Any] | None:
+        """O addon recomendado pela ferramenta e se ele está instalado e ativo (para a tela do modo ferramenta)."""
+        addon_id = self.ponte.addon_da_ferramenta(ferramenta)
+        if not addon_id:
+            return None
+        instalado = self.banco.obter_addon(addon_id)
+        return {"id": addon_id, "instalado": bool(instalado),
+                "ativo": bool(instalado and instalado.get("ativo")),
+                "nome": (instalado or {}).get("nome") or addon_id}
+
+    def _dica_do_addon(self, ferramenta: str | None, tipo: str) -> str | None:
+        """
+        Sem resposta no modo ferramenta e sem o addon da ferramenta: diz qual
+        addon tira esse tipo de dúvida, em vez de deixar só o "não sei".
+        """
+        if not ferramenta or tipo != "desconhecido":
+            return None
+        addon = self.addon_da_ferramenta(ferramenta)
+        if not addon or addon["ativo"]:
+            return None
+        nome = (self.ponte.manifesto(ferramenta) or {}).get("nome", ferramenta)
+        if addon["instalado"]:
+            return f"O addon **{addon['nome']}**, que tira dúvidas sobre {nome}, está desativado: ative-o em *Addons*."
+        return (f"Dúvidas sobre {nome} ficam no addon **{addon['id']}** da loja oficial. Use o botão "
+                "**Instalar o addon** acima da caixa de mensagem (precisa de internet só para baixar).")
 
     def _contexto(self, conversa_id: str) -> dict[str, Any]:
         """
@@ -1634,6 +1667,23 @@ class Assistente:
         # seja exatamente aquela palavra; senão, "nha" (Cabo Verde) seria
         # trocado por "senha do wifi", que o Fuzzy acha parecido.
         topo_verbete = bool(aceitos) and aceitos[0].detalhes.get("verbete") == "palavra exata"
+        # Modo ferramenta (2.13): se o melhor veio de OUTRO addon, mas o addon da
+        # ferramenta tem uma resposta aceita que cobre o assunto da pergunta tão
+        # bem quanto ela (mesma pergunta exata, mesmas palavras do assunto), vale
+        # a do addon da ferramenta: dentro da calculadora, "o que é o cst?" é a
+        # pergunta de quem está na calculadora. Não se compara a confiança, que
+        # nas buscas por posição cai só por estar em segundo. O que o dono
+        # ensinou continua acima de tudo (logo abaixo).
+        prioritario = getattr(self, "_addon_prioritario", None)
+        if prioritario and aceitos and aceitos[0].conhecimento.get("addon_id") not in (None, "", prioritario) \
+                and not topo_verbete:
+            topo = aceitos[0]
+            exato_topo = self._mesmas_palavras(consulta, topo)
+            for i, c in enumerate(aceitos):
+                if c.conhecimento.get("addon_id") == prioritario and bate[c.id] >= bate[topo.id] \
+                        and (self._mesmas_palavras(consulta, c) or not exato_topo):
+                    aceitos.insert(0, aceitos.pop(i))
+                    break
         if aceitos and aceitos[0].conhecimento.get("addon_id"):
             for i, c in enumerate(aceitos):
                 if (not c.conhecimento.get("addon_id")

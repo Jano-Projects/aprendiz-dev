@@ -6,6 +6,25 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.13.0] - 2026-12-04
+
+No modo ferramenta, o Aprendiz oferece o addon da ferramenta e dá preferência às respostas dele.
+
+### Adicionado
+- **Addon da ferramenta com um clique**: quando a ferramenta recomenda um addon (`addon_recomendado` no
+  manifesto) e ele não está instalado, um aviso acima da caixa de mensagem oferece **Instalar o addon**. O
+  arquivo vem da loja oficial, com o SHA-256 conferido pelo catálogo; sem internet, o aviso explica como
+  importar o arquivo baixado em outro computador. Se o addon estiver desativado, o botão é **Ativar**.
+- Sem resposta no modo ferramenta e sem o addon dela, o "não sei" diz qual addon instalar.
+- **Prioridade do addon da ferramenta**: quando a resposta de outro addon e a do addon da ferramenta cobrem a
+  pergunta igualmente bem, vale a do addon da ferramenta. O que o dono ensinou continua acima de tudo.
+- Rota `POST /api/addons/loja/{id}`: baixa da loja oficial e instala um addon pelo id.
+- Os addons das ferramentas na loja: **Calculadora RTC Fácil · dúvidas e uso** e **JasperLivre · dúvidas e uso**.
+
+### Corrigido
+- "A JasperLivre não está aberta": o aviso de ferramenta fechada agora diz "A ferramenta JasperLivre não está
+  aberta", certo para qualquer nome.
+
 ## [2.12.0] - 2026-12-04
 
 O Aprendiz passa a editar nas ferramentas, e não só consultar.
@@ -824,7 +843,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.4...v2.11.0
 [2.10.4]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.10.3...v2.10.4

@@ -110,6 +110,27 @@ class Atualizador:
                 resultado.append({**item, "ok": False, "erro": str(erro)})
         return resultado
 
+    def instalar_da_loja(self, addon_id: str) -> dict[str, Any]:
+        """
+        Baixa um addon da loja oficial pelo id e o instala (o SHA-256 do arquivo
+        tem de bater com o do catálogo). É o que o modo ferramenta usa para
+        instalar o addon recomendado pela ferramenta com um clique.
+        """
+        try:
+            catalogo = json.loads(self._baixar(config.URL_LOJA_OFICIAL + "catalogo.json"))
+        except Exception as erro:  # rede, JSON
+            raise ErroAtualizacao(f"Não consegui ler o catálogo da loja oficial ({erro}).") from erro
+        item = next((a for a in catalogo.get("addons", []) if a.get("id") == addon_id), None)
+        if not item:
+            raise ErroAtualizacao(f"O addon {addon_id} não está na loja oficial.")
+        try:
+            dados = self._baixar(config.URL_LOJA_OFICIAL + item["arquivo"])
+        except Exception as erro:
+            raise ErroAtualizacao(f"Não consegui baixar o addon ({erro}).") from erro
+        if hashlib.sha256(dados).hexdigest() != item.get("sha256"):
+            raise ErroAtualizacao("o arquivo baixado não confere com o SHA-256 da loja")
+        return self.assistente.instalar_addon(dados)
+
     # ------------------------------------------------------------ app
     def atualizar_app(self) -> dict[str, Any]:
         if self.como_atualizar() != "codigo":

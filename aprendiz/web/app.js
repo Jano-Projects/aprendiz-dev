@@ -1645,7 +1645,39 @@
         : "Nenhum manifesto desta ferramenta foi encontrado.";
       if (!instalada) selo.classList.add("ausente");
       if (instalada && instalada.sugestoes && instalada.sugestoes.length) mostrarSugestoes(instalada.sugestoes);
+      if (instalada && instalada.addon && !instalada.addon.ativo) oferecerAddon(instalada);
     } catch (erro) { /* sem servidor: o aviso geral já aparece */ }
+  }
+
+  /** A ferramenta recomenda um addon (dúvidas sobre ela) que não está instalado ou ativo: oferece com um clique. */
+  function oferecerAddon(ferramenta) {
+    const addon = ferramenta.addon;
+    const aviso = document.createElement("div");
+    aviso.className = "oferta-addon";
+    const texto = document.createElement("span");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    if (addon.instalado) {
+      texto.textContent = `O addon ${addon.nome}, que tira dúvidas sobre ${ferramenta.nome}, está desativado.`;
+      botao.textContent = "Ativar";
+    } else {
+      texto.textContent = `Para tirar dúvidas sobre ${ferramenta.nome}, instale o addon da ferramenta da loja oficial (precisa de internet só para baixar).`;
+      botao.textContent = "Instalar o addon";
+    }
+    botao.addEventListener("click", async () => {
+      botao.disabled = true;
+      try {
+        if (addon.instalado) await api("/api/addons/" + encodeURIComponent(addon.id), { metodo: "PATCH", corpo: { ativo: true } });
+        else await api("/api/addons/loja/" + encodeURIComponent(addon.id), { metodo: "POST" });
+        aviso.remove();
+        avisar(`Addon ${addon.instalado ? "ativado" : "instalado"}: pergunte sobre ${ferramenta.nome}.`, "check");
+      } catch (erro) {
+        botao.disabled = false;
+        texto.textContent = `Não deu certo (${erro.message}). Sem internet, baixe o arquivo ${addon.id}.aprendiz na loja oficial em outro computador e importe em Addons.`;
+      }
+    });
+    aviso.append(texto, botao);
+    $("#form-mensagem").before(aviso);
   }
 
   /** Sugestões clicáveis (uma frase de exemplo por ação): preenchem a caixa, sem enviar, para ajustar. */

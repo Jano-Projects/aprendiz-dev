@@ -712,6 +712,16 @@ body.com-monitor .seletor select { min-width: 0; max-width: 200px; text-overflow
 .selo-ferramenta.ausente { background: var(--fundo-suave); color: var(--texto-suave); border-color: var(--borda); }
 
 /* Modo ferramenta: sugestões clicáveis acima da caixa de mensagem */
+.oferta-addon {
+  display: flex; align-items: center; gap: 10px; margin: 6px 12px 0; padding: 6px 10px; font-size: 13px;
+  border: 1px solid var(--primaria); border-radius: 8px; background: var(--fundo-suave); color: var(--texto);
+}
+.oferta-addon span { flex: 1; }
+.oferta-addon button {
+  flex: none; padding: 4px 12px; border-radius: 6px; border: 0; cursor: pointer; font: inherit; font-size: 12.5px;
+  background: var(--primaria); color: #fff;
+}
+.oferta-addon button:disabled { opacity: .6; cursor: default; }
 .sugestoes-ferramenta {
   display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px 2px; scrollbar-width: thin;
 }

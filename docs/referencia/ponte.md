@@ -60,7 +60,9 @@ Regras:
 Campos:
 
 - `id`: minúsculas, números e hífen; igual ao nome do arquivo.
-- `addon_recomendado`: addon `.aprendiz` da classe *aplicação* que ensina o vocabulário da ferramenta (opcional).
+- `addon_recomendado`: addon `.aprendiz` da loja oficial que tira as dúvidas sobre a ferramenta (opcional). No
+  modo ferramenta, o assistente oferece instalá-lo (ou ativá-lo) com um clique e, entre respostas que cobrem a
+  pergunta igualmente bem, prefere as dele.
 - `exemplos`: frases que o addon usa para ligar a fala do usuário à ação.
 - `palavras` (opcional): a frase precisa ter ao menos uma delas (ou uma data, se a ação recebe data) para virar
   esta ação. Evita que uma dúvida parecida com o comando seja executada: com `"palavras": ["imposto", "tributo",

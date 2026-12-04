@@ -41,6 +41,7 @@ A interface (pasta web/) conversa com estas rotas via fetch() em JSON:
     GET    /api/addons                    → addons instalados
     POST   /api/addons/inspecionar        → lê um .aprendiz SEM instalar (confirmação)
     POST   /api/addons                    → instala/atualiza um arquivo .aprendiz
+    POST   /api/addons/loja/{id}          → baixa da loja oficial e instala (addon da ferramenta)
     GET    /api/addons/grupos             → addons agrupados pelo padrão recomendado
     POST   /api/addons/grupo              → ativa/desativa vários addons de uma vez
     PUT    /api/padrao                    → algoritmos padrão de busca e resposta
@@ -268,8 +269,23 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
                  # uma frase de exemplo por ação: viram sugestões clicáveis no modo ferramenta
                  "sugestoes": [{"acao": a.get("nome"), "frase": a["exemplos"][0],
                                 "descricao": a.get("descricao", "")}
-                               for a in m.get("acoes", []) if a.get("exemplos")]}
+                               for a in m.get("acoes", []) if a.get("exemplos")],
+                 # addon recomendado pela ferramenta: a tela oferece instalar se faltar
+                 "addon": assistente.addon_da_ferramenta(m["id"])}
                 for m in assistente.ponte.ferramentas().values()]
+
+    @app.post("/api/addons/loja/{addon_id}")
+    def instalar_da_loja(addon_id: str):
+        """Baixa da loja oficial e instala um addon pelo id (o recomendado pela ferramenta)."""
+        from aprendiz.aplicativo.atualizacao import Atualizador, ErroAtualizacao
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", addon_id):
+            raise HTTPException(400, "Id de addon inválido.")
+        atualizador = assistente.atualizador or Atualizador(assistente)
+        try:
+            resultado = atualizador.instalar_da_loja(addon_id)
+        except (ErroAtualizacao, ErroAddon) as erro:
+            raise HTTPException(502 if isinstance(erro, ErroAtualizacao) else 400, str(erro)) from erro
+        return {"addon": resultado["addon"]}
 
     @app.get("/api/algoritmos")
     def algoritmos():

@@ -97,3 +97,25 @@ def test_pacote_com_sha256_errado_e_recusado_inteiro(assistente):
     with pytest.raises(ErroAddon, match="SHA-256"):
         assistente.instalar_pacote(pacote(("pac-um", "1.0.0"), ("pac-dois", "1.0.0"), estragar=True))
     assert not {"pac-um", "pac-dois"} & {a["id"] for a in assistente.banco.listar_addons()}
+
+
+# ------------------------------------------------------------ addon da ferramenta (2.13)
+def test_instalar_da_loja_pelo_id(assistente):
+    assistente.atualizador = Atualizador(assistente, loja("1.0.0"))
+    assistente.atualizador.instalar_da_loja("teste-loja")
+    assert versao(assistente) == "1.0.0"
+
+
+def test_instalar_da_loja_confere_o_sha256(assistente):
+    from aprendiz.aplicativo.atualizacao import ErroAtualizacao
+    assistente.atualizador = Atualizador(assistente, loja("1.0.0", sha="0" * 64))
+    with pytest.raises(ErroAtualizacao):
+        assistente.atualizador.instalar_da_loja("teste-loja")
+    assert not assistente.banco.obter_addon("teste-loja")
+
+
+def test_instalar_da_loja_addon_que_nao_existe(assistente):
+    from aprendiz.aplicativo.atualizacao import ErroAtualizacao
+    assistente.atualizador = Atualizador(assistente, loja("1.0.0"))
+    with pytest.raises(ErroAtualizacao, match="não está na loja"):
+        assistente.atualizador.instalar_da_loja("outro")
