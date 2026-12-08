@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.20.0] - 2026-12-08
+
 ### Adicionado
 - **Esquecer pelo chat**: `esquece a senha do wifi`, `apaga o que eu te ensinei sobre a farmácia` e `esquece isso`
   (logo depois de um ensino) mostram o que vai ser apagado e só apagam depois do *sim* (ou de `todos`, dos
@@ -964,7 +966,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...HEAD
+[2.20.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...v2.19.0
 [2.18.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...v2.18.0
 [2.17.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.0...v2.17.1
