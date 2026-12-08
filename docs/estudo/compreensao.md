@@ -161,10 +161,46 @@ nenhuma letra. Assim o que é guardado mantém a escrita original da mensagem.
 
 **O mais recente vale.** Quando o ensino começa dizendo que algo mudou ("a partir de agora",
 "de agora em diante", "daqui pra frente") e já existe um fato do dono com a mesma pergunta,
-o novo **substitui** o antigo, e a resposta mostra o que era antes. "A senha do wifi" e "senha
+o novo **substitui** o antigo, e a resposta mostra o que era antes (desde a 2.20, esses
+começos valem também sem o addon; veja a seção seguinte). "A senha do wifi" e "senha
 do wifi" contam como a mesma pergunta: a comparação usa só as palavras de conteúdo, sem artigo,
 acento ou plural. Sem esse começo, os dois fatos convivem, porque "o carro é azul" e "o carro é
 um Passat" são verdades juntas. Conhecimento de addon nunca é substituído pelo chat.
+
+### Esquecer e corrigir pelo chat (2.20)
+
+Desfazer é tão simples quanto ensinar, e funciona **sem nenhum addon** (as regras ficam em
+`aprendiz/capacidades/memoria_chat.py`):
+
+| Você escreve | O que acontece |
+|---|---|
+| `esquece a senha do wifi` · `apaga o que eu te ensinei sobre a farmácia` | Mostra o que achou e pergunta *Confirma?* |
+| `esquece isso` (logo depois de ensinar) | O mesmo, com o que acabou de aprender |
+| `sim` · `todos` · `1 e 3` · `não` | Apaga o que foi escolhido, ou nada |
+| `na verdade a senha do wifi é casa456` · `corrigindo: …` | Troca o fato antigo pelo novo |
+| `a senha do wifi mudou, agora é casa456` · `o horário mudou para 9h` | O mesmo |
+
+Como os candidatos são achados: todas as palavras de conteúdo do assunto precisam aparecer na
+pergunta ou no texto do conhecimento, comparadas por radical (então "senhas do wi-fi" acha
+"senha do wifi"). O que tem exatamente a mesma pergunta vem primeiro na lista.
+
+Cuidados:
+
+- **Nada some sem confirmação.** O pedido fica no meta da resposta (`meta.memoria.pendente`),
+  como as confirmações da Ponte; se a mensagem seguinte não for uma resposta a ele (outra
+  pergunta), o pedido é abandonado.
+- **Só o que o dono ensinou.** Conhecimento de addon nunca é apagado pelo chat: a resposta diz
+  de qual addon ele veio e que basta desativá-lo. Verbetes de dicionário nem entram na busca.
+- **"Apaga" também é dúvida.** "esquece…", "desaprende…" e "apaga o que eu te ensinei sobre…" são
+  sempre pedidos de esquecer. Já "apaga/exclui/remove/deleta X" só são quando há algo que o dono
+  ensinou sobre X; senão a frase segue como pergunta ("exclua o pedido número 5" é dúvida de SQL).
+  Infinitivos ("excluir o pedido", "como apagar registros") nunca são pedidos.
+- **Pedido vago demais** (mais de 8 achados) ou `esquece tudo` não apagam nada: apagar a base
+  inteira é o *Resetar memória*, que faz uma cópia de segurança antes.
+- **"Na verdade…" só corrige**: precisa existir o fato antigo com a mesma pergunta. Sem ele,
+  "na verdade eu queria saber qual é o horário" seria guardado como fato. Já "a partir de
+  agora…" e "X mudou para Y" aprendem como novo quando não há o antigo, e avisam.
+- Dentro de uma ferramenta, a Ponte vem antes: "apaga o campo valor" no JasperLivre é dela.
 
 ### Especificador que falta: a resposta "incerto" (2.7)
 

@@ -223,7 +223,7 @@ if ($Dev) {
 }
 
 Info "Conferindo a instalacao"
-& $vpy -c "import fastapi, uvicorn, rapidfuzz, aprendiz.core"
+& $vpy -c "import fastapi, uvicorn, rapidfuzz, cryptography, aprendiz.core"
 if ($LASTEXITCODE -ne 0) { Falhar "Algo deu errado na instalacao." }
 
 Write-Host ""

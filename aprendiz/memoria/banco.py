@@ -337,6 +337,9 @@ class Banco:
             (chave, valor),
         )
 
+    def remover_meta(self, chave: str) -> None:
+        self._executar("DELETE FROM meta WHERE chave = ?", (chave,))
+
     # ------------------------------------------------------------------ avaliações
     def registrar_avaliacao(self, pergunta: str, conhecimento_id: str, certo: bool,
                             origem: str) -> None:
@@ -935,6 +938,10 @@ class Banco:
         msg = linhas[0]
         msg["meta"] = json.loads(msg["meta"]) if msg["meta"] else None
         return msg
+
+    def atualizar_texto_mensagem(self, id: str, texto: str) -> None:
+        """Troca o texto gravado (o cofre mascara segredos digitados no chat)."""
+        self._executar("UPDATE mensagens SET texto = ? WHERE id = ?", (texto, id))
 
     def atualizar_meta_mensagem(self, id: str, meta: dict) -> None:
         self._executar("UPDATE mensagens SET meta = ? WHERE id = ?",

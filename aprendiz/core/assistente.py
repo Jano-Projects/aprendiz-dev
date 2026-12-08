@@ -52,10 +52,12 @@ from aprendiz.core.padroes import Padroes
 from aprendiz.core.teia import Teia
 from aprendiz.memoria.banco import agora as agora_iso, lista_json, teia_de
 from aprendiz.linguagem import ClassificadorIntencoes, Linguagem, extrair_entidades
+from aprendiz.capacidades import memoria_chat
 from aprendiz.linguagem.intencoes import corrigir_para_exemplos
 from aprendiz.linguagem.normalizador import VERSAO_NORMALIZACAO, normalizar, remover_acentos
 from aprendiz.linguagem.stemmer import radical, singular
 from aprendiz.memoria import Banco
+from aprendiz.memoria.cofre import Cofre, ErroCofre, protegido
 
 # ---------------------------------------------------------------------------
 # Padrões de ensino explícito. Usamos regex (e não só o classificador) porque
@@ -187,8 +189,11 @@ def _parecida(palavra: str, palavras: set[str], digitacao: bool = True, lexico=N
 
 
 def texto_indexado(pergunta: str | None, conteudo: str, variacoes: list[str] | None = None) -> str:
-    """O texto que vira índice de busca: pergunta + variações + conteúdo."""
-    return " ".join([pergunta or "", *(variacoes or []), conteudo])
+    """
+    O texto que vira índice de busca: pergunta + variações + conteúdo. O que
+    está no cofre (2.20) entra só pela pergunta: o segredo não vai para o índice.
+    """
+    return " ".join([pergunta or "", *(variacoes or []), "" if protegido(conteudo) else conteudo])
 
 
 _ATUALIZAR = re.compile(r"^(?:por favor )?(?:(?:verifi\w*|procur\w*|busc\w*)(?: (?:se ha|se tem|se existem?))?"
@@ -247,6 +252,10 @@ class Assistente:
         self.dialogo = Dialogo(banco, self.linguagem)
         self.revisor = revisao.Revisor(banco, self.linguagem.lexico)
         self.ponte = Ponte()   # ferramentas do Projeto Jano (docs/referencia/ponte.md)
+        self.cofre = Cofre(banco)   # itens sensíveis cifrados (2.20, memoria/cofre.py)
+        self._segredos: set[str] = set()        # textos a mascarar no que fica gravado (por resposta)
+        self._precisa_cofre: str | None = None  # "criar"/"abrir": a resposta pede o cofre
+        self._ensino_sensivel = False
         self.classificador = ClassificadorIntencoes()
         self._versao_classificador = -1
         self._frases_exatas: dict[str, str] = {}  # frase normalizada → intenção
@@ -272,14 +281,23 @@ class Assistente:
     # ================================================================ ENSINO
     def ensinar(self, conteudo: str, pergunta: str | None = None,
                 tipo: str | None = None, origem: str = "manual",
-                id: str | None = None) -> dict[str, Any]:
-        """Grava um conhecimento já calculando seu texto de busca (radicais)."""
+                id: str | None = None, sensivel: bool = False) -> dict[str, Any]:
+        """
+        Grava um conhecimento já calculando seu texto de busca (radicais).
+        `sensivel` (2.20): o conteúdo vai cifrado para o cofre, que precisa
+        estar aberto (ErroCofre se não estiver), e o índice fica só com a
+        pergunta, que por isso é obrigatória.
+        """
         conteudo = conteudo.strip()
         pergunta = (pergunta or "").strip() or None
         if not conteudo:
             raise ValueError("O conteúdo não pode ficar vazio.")
         tipo = tipo or ("pergunta" if pergunta else "nota")
         texto = f"{pergunta or ''} {conteudo}"
+        if sensivel:
+            if not pergunta:
+                raise ValueError("Para ir ao cofre, o item precisa de uma pergunta (ex.: senha do banco).")
+            conteudo, texto = self.cofre.cifrar(conteudo), pergunta
         texto_busca = self.linguagem.processar(texto, corrigir=False).texto_busca
         return self.banco.salvar_conhecimento(
             conteudo=conteudo, tipo=tipo, pergunta=pergunta, origem=origem,
@@ -546,36 +564,85 @@ class Assistente:
         return True
 
     def _ensino_explicito(self, mensagem: str) -> dict[str, Any] | None:
-        """Reconhece frases de ensino e grava o conhecimento."""
+        """
+        Reconhece frases de ensino e grava o conhecimento. Com marca de segredo
+        ("aprenda em segredo que…", "segredo: …", 2.20), o conteúdo vai para o
+        cofre; com o cofre fechado, nada é gravado e a resposta pede o cofre.
+        """
+        sem_marca = memoria_chat.tirar_marca_segredo(mensagem)
+        self._ensino_sensivel = sem_marca is not None
+        try:
+            return self._ensino_explicito_sem_cofre(sem_marca or mensagem)
+        except ErroCofre:
+            self._precisa_cofre = "abrir" if self.cofre.existe else "criar"
+            return {"cofre": self._precisa_cofre}
+        finally:
+            self._ensino_sensivel = False
+
+    def _guardar_segredo(self, valor: str) -> None:
+        """O valor digitado de um segredo: mascarado em tudo o que fica gravado."""
+        if len(valor.strip(" .!")) >= 3:
+            self._segredos.add(valor.strip(" .!"))
+
+    def _ensino_explicito_sem_cofre(self, mensagem: str) -> dict[str, Any] | None:
+        sensivel = self._ensino_sensivel
         m = PADRAO_PAR.match(mensagem)
         if m:
-            c = self.ensinar(m["r"], pergunta=m["p"], origem="chat")
+            if sensivel:
+                self._guardar_segredo(m["r"])
+            c = self.ensinar(m["r"], pergunta=m["p"], origem="chat", sensivel=sensivel)
             return {"conhecimento": c, "formato": "pergunta/resposta"}
 
-        # 2.6: outros jeitos de começar um ensino, vindos do addon de
-        # compreensão ("a partir de agora…", "anota aí…"). Viram a forma
-        # padrão ("anote que…") e seguem pelas mesmas regras abaixo.
-        mudanca = normalizar(mensagem).startswith(_MUDANCA)
+        # 2.20: "a senha do wifi mudou, agora é casa456": corrige o fato.
+        mudou = memoria_chat.frase_mudou(mensagem)
+        if mudou:
+            sujeito, verbo, valor = mudou
+            return self._substituir_fato(sujeito, f"{_capitalizar(sujeito)} {verbo} {valor}.", valor)
+
+        # 2.6: quando a pessoa diz que MUDOU ("a partir de agora…") ou (2.20)
+        # que estava errado ("na verdade…", "corrigindo:"), o fato novo
+        # substitui o antigo. Antes da 2.20 isso só valia com o addon de
+        # compreensão; agora o núcleo reconhece esses começos sozinho.
+        normal = normalizar(mensagem)
+        mudanca = normal.startswith(_MUDANCA)
+        corrige = memoria_chat.tirar_prefixo_correcao(mensagem)
+        if corrige and not PADRAO_FATO.match(corrige) and not PADRAO_NOTA.match(corrige):
+            corrige = f"anote que {corrige}"
+        # Outros jeitos de começar um ensino, vindos do addon de compreensão
+        # ("anota aí…"). Viram a forma padrão ("anote que…").
         resto = self.compreensao.resto_ensino(mensagem) if self.compreensao.ativa else None
         if resto:
             mensagem = f"anote que {resto}"
+        elif corrige:
+            mensagem = corrige
 
         m = PADRAO_FATO.match(mensagem)
         if m:
             sujeito = m["p"].strip()
             conteudo = f"{_capitalizar(sujeito)} {m['v'].lower()} {m['r'].strip()}."
-            # 2.6: quando a pessoa diz que MUDOU ("a partir de agora a senha
-            # do wifi é casa456"), o fato novo substitui o antigo de mesma
-            # pergunta: vale o mais recente. Sem isso, os dois convivem
-            # ("o carro é azul" e "o carro é um Passat" são verdades juntas).
-            antigo = self._mesmo_fato(sujeito) if mudanca else None
-            c = self.ensinar(conteudo, pergunta=sujeito, origem="chat",
-                             id=antigo["id"] if antigo else None)
-            return {"conhecimento": c, "formato": "fato",
-                    "substituiu": antigo["conteudo"] if antigo else None}
+            # Sem dizer que mudou, os dois convivem ("o carro é azul" e "o
+            # carro é um Passat" são verdades juntas).
+            if mudanca:
+                return self._substituir_fato(sujeito, conteudo, m["r"])
+            if corrige and not normal.startswith(_MUDANCA):
+                # "na verdade…" só CORRIGE: precisa existir o fato antigo.
+                # Sem ele, "na verdade eu queria saber qual é…" viraria fato.
+                if not self._mesmo_fato(sujeito):
+                    return None
+                return self._substituir_fato(sujeito, conteudo, m["r"])
+            if sensivel:
+                self._guardar_segredo(m["r"])
+            c = self.ensinar(conteudo, pergunta=sujeito, origem="chat", sensivel=sensivel)
+            return {"conhecimento": c, "formato": "fato", "substituiu": None}
+        if corrige and not resto:
+            return None   # "na verdade, não sei" não é ensino
 
         m = PADRAO_NOTA.match(mensagem)
         if m and len(m["n"].split()) >= 2:
+            if sensivel:   # uma nota no cofre não teria por onde ser achada
+                self._guardar_segredo(m["n"])
+                return {"aviso": "Para guardar no cofre, ensine no formato `aprenda em segredo que X é Y` "
+                                 "(ex.: *a senha do banco é …*): a pergunta fica de fora do cofre, para eu achar."}
             c = self.ensinar(_capitalizar(m["n"].strip()), tipo="nota", origem="chat")
             return {"conhecimento": c, "formato": "nota"}
         return None
@@ -594,6 +661,199 @@ class Assistente:
                     self.linguagem.processar(c["pergunta"], corrigir=False).radicais == chave:
                 return c
         return None
+
+    def _substituir_fato(self, sujeito: str, conteudo: str, valor: str) -> dict[str, Any]:
+        """
+        Grava o fato no lugar do antigo de mesma pergunta (vale o mais recente).
+        O que estava no cofre continua no cofre (2.20).
+        """
+        antigo = self._mesmo_fato(sujeito)
+        sensivel = self._ensino_sensivel or bool(antigo and protegido(antigo["conteudo"]))
+        if sensivel:
+            self._guardar_segredo(valor)
+        anterior = self._visivel(antigo) if antigo else None
+        c = self.ensinar(conteudo, pergunta=sujeito, origem="chat",
+                         id=antigo["id"] if antigo else None, sensivel=sensivel)
+        return {"conhecimento": c, "formato": "fato", "substituiu": anterior, "novo": antigo is None}
+
+    # ================================================================ COFRE (2.20)
+    MSG_PROTEGIDO = "🔒 *protegido no cofre*"
+
+    def _visivel(self, c: dict[str, Any]) -> str:
+        """O conteúdo como pode aparecer: decifrado com o cofre aberto; senão, o aviso."""
+        if not protegido(c["conteudo"]):
+            return c["conteudo"]
+        if self.cofre.aberto:
+            texto = self.cofre.decifrar(c["conteudo"])
+            self._guardar_segredo(texto)
+            return texto
+        self._precisa_cofre = self._precisa_cofre or "abrir"
+        return self.MSG_PROTEGIDO
+
+    def _revelar(self, candidatos: list) -> None:
+        """
+        Troca, nos candidatos da busca, o conteúdo cifrado pelo texto (cofre
+        aberto) ou pelo aviso. Copia o dicionário: o da base continua cifrado.
+        """
+        for c in candidatos:
+            if protegido(c.conhecimento.get("conteudo")):
+                c.conhecimento = {**c.conhecimento, "conteudo": self._visivel(c.conhecimento),
+                                  "protegido": True}
+
+    def _comando_cofre(self, acao: str, assunto: str | None, contexto: dict[str, Any],
+                       etapas: Etapas) -> tuple[str, str, list] | None:
+        """abrir/fechar o cofre, proteger/desproteger um fato do dono."""
+        etapas.marcar("Cofre", {"acao": acao, **({"assunto": assunto} if assunto else {})})
+        if acao == "fechar":
+            self.cofre.fechar()
+            return "Cofre fechado. 🔒", "cofre", []
+        if acao == "abrir":
+            if self.cofre.aberto:
+                return "O cofre já está aberto.", "cofre", []
+            self._precisa_cofre = "abrir" if self.cofre.existe else "criar"
+            return ("Use o botão abaixo: a senha do cofre é digitada numa janela própria, "
+                    "nunca no chat (o que vai no chat fica no histórico)."), "cofre", []
+        if assunto == memoria_chat.ULTIMO:
+            meta = ((contexto.get("resposta") or {}).get("meta") or {})
+            ids = [f["id"] for f in meta.get("fontes") or []] if meta.get("tipo") == "ensino" else []
+            alvos = [c for c in map(self.banco.obter_conhecimento, ids) if c and not c.get("addon_id")]
+        else:
+            exato = self._mesmo_fato(assunto)
+            alvos = [exato] if exato else [c for c in self._candidatos_esquecer(assunto)[0]
+                                            if c.get("pergunta")]
+        if not alvos:
+            return f"Não encontrei nada que você tenha me ensinado sobre **{assunto}**.", "cofre", []
+        if len(alvos) > 1:
+            linhas = "\n".join(f"- {c['pergunta']}" for c in alvos[:self.MAX_ESQUECER])
+            return (f"Encontrei mais de um item:\n\n{linhas}\n\nDiga qual, pela pergunta "
+                    "(ex.: `proteja a senha do wifi`)."), "cofre", []
+        c = alvos[0]
+        if not c.get("pergunta"):
+            return ("Esse item não tem pergunta, e no cofre eu só o acharia por ela. Ensine de novo no "
+                    "formato `aprenda em segredo que X é Y`."), "cofre", []
+        if (acao == "proteger") == protegido(c["conteudo"]):
+            return (f"**{c['pergunta']}** já {'está' if acao == 'proteger' else 'não está'} no cofre.",
+                    "cofre", [])
+        if not self.cofre.aberto:
+            self._precisa_cofre = "abrir" if self.cofre.existe else "criar"
+            return ("Para isso preciso do cofre aberto. Use o botão abaixo e eu faço em seguida."
+                    if self.cofre.existe else
+                    "Você ainda não tem um cofre. Crie um pelo botão abaixo e eu faço em seguida."), "cofre", []
+        texto = self._visivel(c)
+        self.ensinar(texto, pergunta=c["pergunta"], tipo=c["tipo"], origem=c["origem"], id=c["id"],
+                     sensivel=acao == "proteger")
+        if acao == "proteger":
+            return (f"Guardei no cofre 🔒 a resposta de **{c['pergunta']}**. Ela só aparece com o cofre "
+                    "aberto e não vai em exportações."), "cofre", []
+        return f"Tirei **{c['pergunta']}** do cofre: agora fica em texto comum.", "cofre", []
+
+    def _rotulo(self, c: dict[str, Any]) -> str:
+        """Como um item aparece numa lista: o do cofre, pela pergunta e sem o segredo."""
+        if protegido(c["conteudo"]):
+            return f"{c.get('pergunta') or 'item'} 🔒"
+        return c["conteudo"]
+
+    def _mascarar(self, texto: str) -> str:
+        for segredo in sorted(self._segredos, key=len, reverse=True):
+            texto = texto.replace(segredo, "••••••")
+        return texto
+
+    # ================================================================ ESQUECER (2.20)
+    MAX_ESQUECER = 8   # mais que isso, o pedido está vago demais: melhor afinar
+
+    def _candidatos_esquecer(self, assunto: str) -> tuple[list[dict], list[dict]]:
+        """
+        (do dono, de addons) que falam do assunto: todas as palavras de
+        conteúdo do assunto aparecem na pergunta ou no texto (por radical, então
+        "senhas do wi-fi" acha "senha do wifi"). A pergunta igual vem primeiro.
+        """
+        chave = set(self.linguagem.processar(assunto, corrigir=False).radicais)
+        if not chave:
+            return [], []
+        exato = self._mesmo_fato(assunto)
+        dono, addons = [], []
+        for c in self.banco.todos_conhecimentos():
+            if c["tipo"] == "verbete":
+                continue
+            texto = f"{c.get('pergunta') or ''} {c['conteudo']}"
+            if not chave <= set(self.linguagem.processar(texto, corrigir=False).radicais):
+                continue
+            (addons if c.get("addon_id") else dono).append(c)
+        if exato:
+            dono = [exato] + [c for c in dono if c["id"] != exato["id"]]
+        return dono, addons
+
+    def _esquecer(self, assunto: str, forte: bool, contexto: dict[str, Any],
+                  etapas: Etapas) -> tuple[str, str, list] | None:
+        """
+        Mostra o que vai ser esquecido e pede confirmação; não apaga nada ainda.
+        Pedido fraco ("exclua o pedido 5") sem nada do dono sobre o assunto: None,
+        e a mensagem segue como pergunta comum.
+        """
+        if assunto == memoria_chat.ULTIMO:
+            anterior = contexto.get("resposta") or {}
+            meta = anterior.get("meta") or {}
+            ids = [f["id"] for f in meta.get("fontes") or []] if meta.get("tipo") == "ensino" else []
+            dono = [c for c in map(self.banco.obter_conhecimento, ids) if c and not c.get("addon_id")]
+            addons: list[dict] = []
+            if not dono:
+                if not forte:
+                    return None
+                etapas.marcar("Esquecer", {"assunto": "o último ensino", "achados": 0})
+                return ("Não sei a que *isso* se refere: diga o assunto, como `esquece a senha do wifi`.",
+                        "esquecer", [])
+        else:
+            dono, addons = self._candidatos_esquecer(assunto)
+            if not dono and not forte:
+                return None
+        etapas.marcar("Esquecer", {"assunto": assunto if assunto != memoria_chat.ULTIMO else "o último ensino",
+                                   "do dono": len(dono), "de addons": len(addons)})
+        if not dono:
+            if addons:
+                nomes = sorted({a["addon_id"] for a in addons})
+                return (f"O que sei sobre **{assunto}** veio de addon ({', '.join(nomes)}), e não de você: "
+                        "não apago por aqui. Para tirar, desative o addon em *Addons*."), "esquecer", []
+            return (f"Não encontrei nada que você tenha me ensinado sobre **{assunto}**.", "esquecer", [])
+        if len(dono) > self.MAX_ESQUECER:
+            return (f"Encontrei {len(dono)} coisas sobre **{assunto}**: é muita coisa para apagar de uma vez. "
+                    "Diga um assunto mais preciso, ou use a tela *Base de conhecimento*."), "esquecer", []
+        etapas.meta["memoria"] = {"pendente": {"acao": "esquecer", "ids": [c["id"] for c in dono]}}
+        if len(dono) == 1:
+            texto = f"Vou esquecer isto:\n\n> {self._rotulo(dono[0])}\n\nConfirma? (sim/não)"
+        else:
+            linhas = "\n".join(f"{i}. {self._rotulo(c)}" for i, c in enumerate(dono, 1))
+            texto = (f"Encontrei {len(dono)} coisas que você me ensinou sobre **{assunto}**:\n\n{linhas}\n\n"
+                     "Quais eu esqueço? Diga **todos**, os números (ex.: `1 e 3`) ou **não**.")
+        if addons:
+            texto += "\n\n*O que veio de addons fica: só apago o que você ensinou.*"
+        return texto, "esquecer", [self._fonte(c) for c in dono]
+
+    def _confirmar_esquecer(self, mensagem: str, contexto: dict[str, Any],
+                            etapas: Etapas) -> tuple[str, str, list] | None:
+        """Aplica a resposta a "Confirma?". Sem pedido pendente ou com outro assunto: None."""
+        meta = (contexto.get("resposta") or {}).get("meta") or {}
+        pendente = (meta.get("memoria") or {}).get("pendente")
+        if not pendente or pendente.get("acao") != "esquecer":
+            return None
+        ids = pendente["ids"]
+        escolha = memoria_chat.ler_escolha(mensagem, len(ids))
+        if escolha is None:
+            return None   # mudou de assunto: o pedido fica para trás
+        etapas.marcar("Esquecer", {"confirmacao": escolha if isinstance(escolha, str) else
+                                   [i + 1 for i in escolha]})
+        if escolha == "nao":
+            return "Tudo bem, não apaguei nada.", "esquecer", []
+        escolhidos = ids if escolha == "todos" else [ids[i] for i in escolha]
+        apagados = []
+        for id in escolhidos:
+            c = self.banco.obter_conhecimento(id)
+            if c and not c.get("addon_id") and self.banco.remover_conhecimento(id):
+                apagados.append(self._rotulo(c))
+        if not apagados:
+            return "Isso já não estava mais guardado.", "esquecer", []
+        lista = "\n".join(f"- ~~{t}~~" for t in apagados)
+        return (f"Esqueci {'isto' if len(apagados) == 1 else f'estas {len(apagados)} coisas'}:\n\n{lista}"), \
+            "esquecer", []
 
     # ================================================================ INTENÇÕES
     def _treinar_classificador(self) -> None:
@@ -646,6 +906,7 @@ class Assistente:
         msg_usuario = self.banco.adicionar_mensagem(conversa_id, "usuario", mensagem)
 
         etapas = Etapas(ouvinte)
+        self._segredos, self._precisa_cofre = set(), None
         texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
                                                       contexto)
         dica = self._dica_do_addon(ferramenta, tipo)
@@ -666,8 +927,25 @@ class Assistente:
                 "memoria_mb": monitor.memoria_mb(),
             },
         }
+        if self._precisa_cofre:
+            # A interface mostra o botão do cofre e, depois de aberto, repete a mensagem.
+            meta["cofre"] = {"acao": self._precisa_cofre,
+                             "repetir": (memoria_chat.pedido_cofre(mensagem) or ("",))[0] != "abrir"}
+        if self._segredos:
+            # Cofre (2.20): o que fica GRAVADO (histórico, meta do Monitor, título da
+            # conversa) leva o segredo mascarado; só a resposta ao vivo o mostra.
+            meta = json.loads(self._mascarar(json.dumps(meta, ensure_ascii=False)))
+            mascarada = self._mascarar(mensagem)
+            if mascarada != mensagem:
+                self.banco.atualizar_texto_mensagem(msg_usuario["id"], mascarada)
+                msg_usuario = {**msg_usuario, "texto": mascarada}
+                conversa = self.banco.obter_conversa(conversa_id) or {}
+                if self._mascarar(conversa.get("titulo") or "") != conversa.get("titulo"):
+                    self.banco.renomear_conversa(conversa_id, self._mascarar(conversa["titulo"]))
         msg_assistente = self.banco.adicionar_mensagem(conversa_id, "assistente",
-                                                       texto_resposta, meta)
+                                                       self._mascarar(texto_resposta), meta)
+        if self._segredos:
+            msg_assistente = {**msg_assistente, "texto": texto_resposta}   # ao vivo, sem máscara
         return {
             "conversa_id": conversa_id,
             "mensagem_usuario": msg_usuario,
@@ -740,17 +1018,42 @@ class Assistente:
             etapas.marcar("Atualização", {"pedido": pedido_atualizacao})
             return self._atualizar_pelo_chat(pedido_atualizacao == "aplicar"), "atualizacao", []
 
+        # 1c. Confirmação de um "esquece…" (2.20) --------------------------
+        if profundidade == 0:
+            respondido = self._confirmar_esquecer(mensagem, contexto, etapas)
+            if respondido:
+                return respondido
+
         ensino = self._ensino_explicito(mensagem)
+        if ensino and ensino.get("cofre"):
+            etapas.marcar("Ensino", {"cofre": ensino["cofre"]})
+            return (("Para guardar em segredo, abra o cofre pelo botão abaixo: eu guardo em seguida."
+                     if ensino["cofre"] == "abrir" else
+                     "Para guardar em segredo, primeiro crie o seu cofre pelo botão abaixo: eu guardo em "
+                     "seguida. Nada foi gravado ainda."), "cofre", [])
+        if ensino and ensino.get("aviso"):
+            return ensino["aviso"], "cofre", []
         if ensino:
             c = ensino["conhecimento"]
             etapas.marcar("Ensino", {"formato": ensino["formato"], "id": c["id"],
                                      **({"substituiu": ensino["substituiu"]}
                                         if ensino.get("substituiu") else {})})
-            if ensino.get("substituiu") and ensino["substituiu"] != c["conteudo"]:
+            if protegido(c["conteudo"]):
+                texto = (f"Guardei no cofre 🔒 a resposta de **{c['pergunta']}**. Ela só aparece com o "
+                         "cofre aberto e não vai em exportações.")
+                if ensino.get("substituiu"):
+                    texto = "Atualizei! " + texto
+            elif ensino.get("substituiu") and ensino["substituiu"] != c["conteudo"]:
                 texto = (f"Atualizei! Sobre **{c['pergunta']}**, agora vou responder:\n\n"
                          f"{c['conteudo']}\n\n*Antes era: {ensino['substituiu']}*")
+            elif ensino.get("novo"):
+                texto = (f"Não tinha nada guardado sobre **{c['pergunta']}**; aprendi como novo:\n\n"
+                         f"{c['conteudo']}")
             elif c["pergunta"]:
                 texto = f"Aprendi! Quando perguntarem sobre **{c['pergunta']}**, vou responder:\n\n{c['conteudo']}"
+                if memoria_chat.parece_sensivel(c["pergunta"]):
+                    texto += ("\n\n*Parece sensível: diga **proteja isso** e eu guardo no cofre, cifrado "
+                              "e fora das exportações.*")
             else:
                 texto = f"Anotado! Guardei esta informação:\n\n{c['conteudo']}"
             return texto, "ensino", [self._fonte(c)]
@@ -762,6 +1065,18 @@ class Assistente:
             respondido = self._ponte(mensagem, contexto, etapas)
             if respondido:
                 return respondido
+
+        # 2a1. Esquecer pelo chat (2.20) ------------------------------------
+        # Depois da Ponte: "apaga o campo valor" dentro do JasperLivre é dela.
+        if profundidade == 0:
+            pedido_cofre = memoria_chat.pedido_cofre(mensagem)
+            if pedido_cofre:
+                return self._comando_cofre(*pedido_cofre, contexto, etapas)
+            pedido_esquecer = memoria_chat.pedido_esquecer(mensagem)
+            if pedido_esquecer:
+                respondido = self._esquecer(*pedido_esquecer, contexto, etapas)
+                if respondido:
+                    return respondido
 
         # 2a. Revisão de texto (addon de norma) ------------------------------
         # "revise: ...", "o certo é exceção ou excessão?", "como se escreve
@@ -1247,6 +1562,7 @@ class Assistente:
                     docs.append(doc)
             if docs:
                 break
+        docs = [{**d, "conteudo": self._visivel(d)} if protegido(d["conteudo"]) else d for d in docs]
         docs.sort(key=lambda d: bool(d.get("addon_id")))  # do dono primeiro (sort estável)
         etapas.marcar("Panorama", {"assunto": " ".join(proc.conteudo), "encontrou": len(docs)})
         if not docs:
@@ -1380,8 +1696,9 @@ class Assistente:
                     continue
                 fontes.append(self._fonte(c))
                 origem.append(f"**{f['titulo']}**" + (f" (addon {f['addon']})" if f.get("addon") else ""))
-                if c["conteudo"].strip() not in ja_dito:
-                    partes.append(c["conteudo"])
+                visivel = self._visivel(c)
+                if visivel.strip() not in ja_dito:
+                    partes.append(visivel)
             if partes:
                 texto = ("Vou mostrar de outro jeito: este é o texto completo de onde tirei a "
                          "resposta.\n\n" + "\n\n".join(partes)
@@ -1845,6 +2162,7 @@ class Assistente:
                         and (not topo_verbete or self._mesmas_palavras(consulta, c))):
                     aceitos.insert(0, aceitos.pop(i))
                     break
+        self._revelar(candidatos)   # aceitos são os mesmos objetos
         return candidatos, aceitos, limiar
 
     def _filtrar_verbetes(self, consulta, candidatos: list) -> list:
@@ -2090,16 +2408,17 @@ class Assistente:
         # Se a resposta errada veio de um par pergunta/resposta cuja pergunta é
         # a mesma (ignorando acentos e maiúsculas), atualizamos esse par em vez
         # de criar um duplicado que "competiria" com ele na busca.
-        alvo = None
+        alvo, sensivel = None, False
         chave = " ".join(self.linguagem.processar(pergunta, corrigir=False).radicais)
         for fonte in meta.get("fontes", []):
             c = self.banco.obter_conhecimento(fonte["id"])
             if c and c["pergunta"] and " ".join(
                     self.linguagem.processar(c["pergunta"], corrigir=False).radicais) == chave:
-                alvo = c["id"]
+                alvo, sensivel = c["id"], protegido(c["conteudo"])   # do cofre, continua no cofre
                 break
 
-        c = self.ensinar(resposta_correta, pergunta=pergunta, origem="correcao", id=alvo)
+        c = self.ensinar(resposta_correta, pergunta=pergunta, origem="correcao", id=alvo,
+                         sensivel=sensivel)
         # 2.6: a correção também ensina a busca: o novo era o certo e o que
         # tinha respondido (se era outro conhecimento) era o errado.
         self._avaliar_fonte(pergunta, c["id"], True, "correcao", treinar=False)

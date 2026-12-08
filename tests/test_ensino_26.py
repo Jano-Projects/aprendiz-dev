@@ -73,7 +73,10 @@ def test_nao_e_ensino(com_ensino, mensagem):
 
 
 def test_sem_addon_nada_muda(assistente):
-    assert _tipo(assistente, "a partir de agora a senha do wifi é casa456") != "ensino"
+    # 2.20: "a partir de agora…" é do núcleo (correções pelo chat); os outros
+    # jeitos de ensinar ("anota aí…") continuam vindo do addon de compreensão.
+    assert _tipo(assistente, "a partir de agora a senha do wifi é casa456") == "ensino"
+    assert _tipo(assistente, "anota aí que o gás acabou") != "ensino"
     assert _tipo(assistente, "aprenda que a senha do wifi é casa123") == "ensino"
 
 

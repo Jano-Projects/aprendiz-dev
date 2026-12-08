@@ -175,7 +175,7 @@ for opcao in "$@"; do
 done
 
 info "Conferindo a instalação"
-"$VPY" -c "import fastapi, uvicorn, rapidfuzz, aprendiz.core" \
+"$VPY" -c "import fastapi, uvicorn, rapidfuzz, cryptography, aprendiz.core" \
   || erro "Algo deu errado na instalação das dependências."
 
 # Se o instalador foi rodado como root (sudo ou su), devolve o .venv ao dono

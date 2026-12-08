@@ -75,6 +75,7 @@ aprendiz/
 │   │   ├── compreensao.py               # Compreensão: o motor que usa os addons "compreensao" e "vetores" (0.7+).
 │   │   ├── dialogo.py                   # Diálogo: o motor que usa a seção "dialogo" dos addons de compreensão (0.9+).
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
+│   │   ├── memoria_chat.py              # Esquecer e corrigir pelo chat (2.20).
 │   │   ├── ponte.py                     # Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
 │   │   └── revisao.py                   # Revisão de texto pela NORMA de um país (Aprendiz 0.8+).
 │   ├── core/                            # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
@@ -96,6 +97,7 @@ aprendiz/
 │   ├── memoria/                         # Memória do assistente: tudo fica num único arquivo SQLite.
 │   │   ├── __init__.py                  # Memória do assistente: tudo fica num único arquivo SQLite.
 │   │   ├── banco.py                     # Camada de acesso ao banco SQLite.
+│   │   ├── cofre.py                     # Cofre (2.20): guarda cifrado o que o dono marcar como sensível.
 │   │   └── sementes.py                  # Dados iniciais ("sementes") do banco de linguagem.
 │   ├── web/                             # Interface de chat e Monitor: HTML, CSS e JS puros, 100% offline
 │   │   ├── app.js                       # Lógica da interface: chat, envio ao vivo, addons, configurações
@@ -137,6 +139,7 @@ aprendiz/
 ├── docs/                                # Documentação: estudo, guias e referência (índice em docs/README.md)
 │   ├── estudo/                          # Como a IA do Aprendiz funciona: algoritmos, linguagem, compreensão, revisão, Monitor
 │   │   ├── algoritmos.md                # Como funciona cada algoritmo, com exemplo calculado
+│   │   ├── cofre.md                     # Cofre: itens sensíveis cifrados (scrypt, AES-GCM), o que fica mascarado e os limites
 │   │   ├── compreensao.md               # Addons de compreensão e vetores: lemas, tipos de pergunta, recomendação
 │   │   ├── linguagem.md                 # O pipeline de PLN, etapa por etapa
 │   │   ├── monitor.md                   # O Monitor: abas, níveis, fluxo ao vivo (NDJSON) e o que conta como parâmetro
@@ -199,6 +202,7 @@ aprendiz/
 │   ├── test_api.py                      # Testes da API HTTP (o mesmo caminho que a interface usa).
 │   ├── test_atualizacao.py              # Atualização sob pedido (2.2): só com o gatilho, com SHA-256 conferido. Sem rede: baixar…
 │   ├── test_calibrado.py                # Testes da busca Calibrada (2.4): contas, pesos gravados e comportamento no pipeline.
+│   ├── test_cofre_220.py                # Cofre (2.20): itens sensíveis cifrados com a senha do dono. O segredo não fica em texto…
 │   ├── test_compreensao.py              # Testes da compreensão (0.7): addons "compreensao" e "vetores".
 │   ├── test_confusao.py                 # Testes da 2.3.1: confusão entre domínios.
 │   ├── test_correcoes_251.py            # Regressão das correções da 2.5.1, achadas pelos testes metamórficos e de fuzz.
@@ -206,6 +210,7 @@ aprendiz/
 │   ├── test_dicionario.py               # Testes da 0.6: dicionário nos dois sentidos (traduções e regiões), variações de pergunta…
 │   ├── test_documentacao.py             # Garante que o projeto continue documentado: todo arquivo tem explicação.
 │   ├── test_ensino_26.py                # Jeitos de ensinar vindos do addon de compreensão (2.6): a seção "ensino".
+│   ├── test_esquecer_220.py             # Esquecer e corrigir pelo chat (2.20): "esquece a senha do wifi" pede confirmação antes de…
 │   ├── test_exportacao.py               # Testes da exportação: prévia com avisos de privacidade, escolha de itens e ida e volta.
 │   ├── test_formato2.py                 # Testes do formato 2: origem, classificação, versão do app, dependências e configurações.
 │   ├── test_girias.py                   # Testes da 0.4.1: verbetes (dicionário), stopwords e intenções vindas de addons de…
