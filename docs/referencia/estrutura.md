@@ -75,6 +75,7 @@ aprendiz/
 │   │   ├── compreensao.py               # Compreensão: o motor que usa os addons "compreensao" e "vetores" (0.7+).
 │   │   ├── dialogo.py                   # Diálogo: o motor que usa a seção "dialogo" dos addons de compreensão (0.9+).
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
+│   │   ├── memoria_chat.py              # Esquecer e corrigir pelo chat (2.20).
 │   │   ├── ponte.py                     # Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
 │   │   └── revisao.py                   # Revisão de texto pela NORMA de um país (Aprendiz 0.8+).
 │   ├── core/                            # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
@@ -206,6 +207,7 @@ aprendiz/
 │   ├── test_dicionario.py               # Testes da 0.6: dicionário nos dois sentidos (traduções e regiões), variações de pergunta…
 │   ├── test_documentacao.py             # Garante que o projeto continue documentado: todo arquivo tem explicação.
 │   ├── test_ensino_26.py                # Jeitos de ensinar vindos do addon de compreensão (2.6): a seção "ensino".
+│   ├── test_esquecer_220.py             # Esquecer e corrigir pelo chat (2.20): "esquece a senha do wifi" pede confirmação antes de…
 │   ├── test_exportacao.py               # Testes da exportação: prévia com avisos de privacidade, escolha de itens e ida e volta.
 │   ├── test_formato2.py                 # Testes do formato 2: origem, classificação, versão do app, dependências e configurações.
 │   ├── test_girias.py                   # Testes da 0.4.1: verbetes (dicionário), stopwords e intenções vindas de addons de…

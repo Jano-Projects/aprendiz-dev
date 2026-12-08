@@ -6,6 +6,18 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Esquecer pelo chat**: `esquece a senha do wifi`, `apaga o que eu te ensinei sobre a farmácia` e `esquece isso`
+  (logo depois de um ensino) mostram o que vai ser apagado e só apagam depois do *sim* (ou de `todos`, dos
+  números `1 e 3`). `não`, ou outra pergunta, cancela. Só apaga o que o dono ensinou: o que veio de addon é
+  indicado com o nome do addon, para desativar em *Addons*.
+- **Corrigir pelo chat**: `na verdade a senha do wifi é casa456`, `corrigindo: …` e `a senha do wifi mudou, agora é
+  casa456` trocam o fato antigo pelo novo e mostram o que era antes.
+
+### Mudado
+- `a partir de agora…`, `de agora em diante…` e `daqui pra frente…` substituem o fato antigo também sem o addon de
+  compreensão.
+
 ## [2.19.0] - 2026-12-04
 
 ### Adicionado

@@ -52,6 +52,7 @@ from aprendiz.core.padroes import Padroes
 from aprendiz.core.teia import Teia
 from aprendiz.memoria.banco import agora as agora_iso, lista_json, teia_de
 from aprendiz.linguagem import ClassificadorIntencoes, Linguagem, extrair_entidades
+from aprendiz.capacidades import memoria_chat
 from aprendiz.linguagem.intencoes import corrigir_para_exemplos
 from aprendiz.linguagem.normalizador import VERSAO_NORMALIZACAO, normalizar, remover_acentos
 from aprendiz.linguagem.stemmer import radical, singular
@@ -552,27 +553,47 @@ class Assistente:
             c = self.ensinar(m["r"], pergunta=m["p"], origem="chat")
             return {"conhecimento": c, "formato": "pergunta/resposta"}
 
-        # 2.6: outros jeitos de começar um ensino, vindos do addon de
-        # compreensão ("a partir de agora…", "anota aí…"). Viram a forma
-        # padrão ("anote que…") e seguem pelas mesmas regras abaixo.
-        mudanca = normalizar(mensagem).startswith(_MUDANCA)
+        # 2.20: "a senha do wifi mudou, agora é casa456": corrige o fato.
+        mudou = memoria_chat.frase_mudou(mensagem)
+        if mudou:
+            sujeito, verbo, valor = mudou
+            return self._substituir_fato(sujeito, f"{_capitalizar(sujeito)} {verbo} {valor}.")
+
+        # 2.6: quando a pessoa diz que MUDOU ("a partir de agora…") ou (2.20)
+        # que estava errado ("na verdade…", "corrigindo:"), o fato novo
+        # substitui o antigo. Antes da 2.20 isso só valia com o addon de
+        # compreensão; agora o núcleo reconhece esses começos sozinho.
+        normal = normalizar(mensagem)
+        mudanca = normal.startswith(_MUDANCA)
+        corrige = memoria_chat.tirar_prefixo_correcao(mensagem)
+        if corrige and not PADRAO_FATO.match(corrige) and not PADRAO_NOTA.match(corrige):
+            corrige = f"anote que {corrige}"
+        # Outros jeitos de começar um ensino, vindos do addon de compreensão
+        # ("anota aí…"). Viram a forma padrão ("anote que…").
         resto = self.compreensao.resto_ensino(mensagem) if self.compreensao.ativa else None
         if resto:
             mensagem = f"anote que {resto}"
+        elif corrige:
+            mensagem = corrige
 
         m = PADRAO_FATO.match(mensagem)
         if m:
             sujeito = m["p"].strip()
             conteudo = f"{_capitalizar(sujeito)} {m['v'].lower()} {m['r'].strip()}."
-            # 2.6: quando a pessoa diz que MUDOU ("a partir de agora a senha
-            # do wifi é casa456"), o fato novo substitui o antigo de mesma
-            # pergunta: vale o mais recente. Sem isso, os dois convivem
-            # ("o carro é azul" e "o carro é um Passat" são verdades juntas).
-            antigo = self._mesmo_fato(sujeito) if mudanca else None
-            c = self.ensinar(conteudo, pergunta=sujeito, origem="chat",
-                             id=antigo["id"] if antigo else None)
-            return {"conhecimento": c, "formato": "fato",
-                    "substituiu": antigo["conteudo"] if antigo else None}
+            # Sem dizer que mudou, os dois convivem ("o carro é azul" e "o
+            # carro é um Passat" são verdades juntas).
+            if mudanca:
+                return self._substituir_fato(sujeito, conteudo)
+            if corrige and not normal.startswith(_MUDANCA):
+                # "na verdade…" só CORRIGE: precisa existir o fato antigo.
+                # Sem ele, "na verdade eu queria saber qual é…" viraria fato.
+                if not self._mesmo_fato(sujeito):
+                    return None
+                return self._substituir_fato(sujeito, conteudo)
+            c = self.ensinar(conteudo, pergunta=sujeito, origem="chat")
+            return {"conhecimento": c, "formato": "fato", "substituiu": None}
+        if corrige and not resto:
+            return None   # "na verdade, não sei" não é ensino
 
         m = PADRAO_NOTA.match(mensagem)
         if m and len(m["n"].split()) >= 2:
@@ -594,6 +615,104 @@ class Assistente:
                     self.linguagem.processar(c["pergunta"], corrigir=False).radicais == chave:
                 return c
         return None
+
+    def _substituir_fato(self, sujeito: str, conteudo: str) -> dict[str, Any]:
+        """Grava o fato no lugar do antigo de mesma pergunta (vale o mais recente)."""
+        antigo = self._mesmo_fato(sujeito)
+        c = self.ensinar(conteudo, pergunta=sujeito, origem="chat",
+                         id=antigo["id"] if antigo else None)
+        return {"conhecimento": c, "formato": "fato",
+                "substituiu": antigo["conteudo"] if antigo else None,
+                "novo": antigo is None}
+
+    # ================================================================ ESQUECER (2.20)
+    MAX_ESQUECER = 8   # mais que isso, o pedido está vago demais: melhor afinar
+
+    def _candidatos_esquecer(self, assunto: str) -> tuple[list[dict], list[dict]]:
+        """
+        (do dono, de addons) que falam do assunto: todas as palavras de
+        conteúdo do assunto aparecem na pergunta ou no texto (por radical, então
+        "senhas do wi-fi" acha "senha do wifi"). A pergunta igual vem primeiro.
+        """
+        chave = set(self.linguagem.processar(assunto, corrigir=False).radicais)
+        if not chave:
+            return [], []
+        exato = self._mesmo_fato(assunto)
+        dono, addons = [], []
+        for c in self.banco.todos_conhecimentos():
+            if c["tipo"] == "verbete":
+                continue
+            texto = f"{c.get('pergunta') or ''} {c['conteudo']}"
+            if not chave <= set(self.linguagem.processar(texto, corrigir=False).radicais):
+                continue
+            (addons if c.get("addon_id") else dono).append(c)
+        if exato:
+            dono = [exato] + [c for c in dono if c["id"] != exato["id"]]
+        return dono, addons
+
+    def _esquecer(self, assunto: str, contexto: dict[str, Any],
+                  etapas: Etapas) -> tuple[str, str, list]:
+        """Mostra o que vai ser esquecido e pede confirmação; não apaga nada ainda."""
+        if assunto == memoria_chat.ULTIMO:
+            anterior = contexto.get("resposta") or {}
+            meta = anterior.get("meta") or {}
+            ids = [f["id"] for f in meta.get("fontes") or []] if meta.get("tipo") == "ensino" else []
+            dono = [c for c in map(self.banco.obter_conhecimento, ids) if c and not c.get("addon_id")]
+            addons: list[dict] = []
+            if not dono:
+                etapas.marcar("Esquecer", {"assunto": "o último ensino", "achados": 0})
+                return ("Não sei a que *isso* se refere: diga o assunto, como `esquece a senha do wifi`.",
+                        "esquecer", [])
+        else:
+            dono, addons = self._candidatos_esquecer(assunto)
+        etapas.marcar("Esquecer", {"assunto": assunto if assunto != memoria_chat.ULTIMO else "o último ensino",
+                                   "do dono": len(dono), "de addons": len(addons)})
+        if not dono:
+            if addons:
+                nomes = sorted({a["addon_id"] for a in addons})
+                return (f"O que sei sobre **{assunto}** veio de addon ({', '.join(nomes)}), e não de você: "
+                        "não apago por aqui. Para tirar, desative o addon em *Addons*."), "esquecer", []
+            return (f"Não encontrei nada que você tenha me ensinado sobre **{assunto}**.", "esquecer", [])
+        if len(dono) > self.MAX_ESQUECER:
+            return (f"Encontrei {len(dono)} coisas sobre **{assunto}**: é muita coisa para apagar de uma vez. "
+                    "Diga um assunto mais preciso, ou use a tela *Base de conhecimento*."), "esquecer", []
+        etapas.meta["memoria"] = {"pendente": {"acao": "esquecer", "ids": [c["id"] for c in dono]}}
+        if len(dono) == 1:
+            texto = f"Vou esquecer isto:\n\n> {dono[0]['conteudo']}\n\nConfirma? (sim/não)"
+        else:
+            linhas = "\n".join(f"{i}. {c['conteudo']}" for i, c in enumerate(dono, 1))
+            texto = (f"Encontrei {len(dono)} coisas que você me ensinou sobre **{assunto}**:\n\n{linhas}\n\n"
+                     "Quais eu esqueço? Diga **todos**, os números (ex.: `1 e 3`) ou **não**.")
+        if addons:
+            texto += "\n\n*O que veio de addons fica: só apago o que você ensinou.*"
+        return texto, "esquecer", [self._fonte(c) for c in dono]
+
+    def _confirmar_esquecer(self, mensagem: str, contexto: dict[str, Any],
+                            etapas: Etapas) -> tuple[str, str, list] | None:
+        """Aplica a resposta a "Confirma?". Sem pedido pendente ou com outro assunto: None."""
+        meta = (contexto.get("resposta") or {}).get("meta") or {}
+        pendente = (meta.get("memoria") or {}).get("pendente")
+        if not pendente or pendente.get("acao") != "esquecer":
+            return None
+        ids = pendente["ids"]
+        escolha = memoria_chat.ler_escolha(mensagem, len(ids))
+        if escolha is None:
+            return None   # mudou de assunto: o pedido fica para trás
+        etapas.marcar("Esquecer", {"confirmacao": escolha if isinstance(escolha, str) else
+                                   [i + 1 for i in escolha]})
+        if escolha == "nao":
+            return "Tudo bem, não apaguei nada.", "esquecer", []
+        escolhidos = ids if escolha == "todos" else [ids[i] for i in escolha]
+        apagados = []
+        for id in escolhidos:
+            c = self.banco.obter_conhecimento(id)
+            if c and not c.get("addon_id") and self.banco.remover_conhecimento(id):
+                apagados.append(c["conteudo"])
+        if not apagados:
+            return "Isso já não estava mais guardado.", "esquecer", []
+        lista = "\n".join(f"- ~~{t}~~" for t in apagados)
+        return (f"Esqueci {'isto' if len(apagados) == 1 else f'estas {len(apagados)} coisas'}:\n\n{lista}"), \
+            "esquecer", []
 
     # ================================================================ INTENÇÕES
     def _treinar_classificador(self) -> None:
@@ -740,6 +859,12 @@ class Assistente:
             etapas.marcar("Atualização", {"pedido": pedido_atualizacao})
             return self._atualizar_pelo_chat(pedido_atualizacao == "aplicar"), "atualizacao", []
 
+        # 1c. Confirmação de um "esquece…" (2.20) --------------------------
+        if profundidade == 0:
+            respondido = self._confirmar_esquecer(mensagem, contexto, etapas)
+            if respondido:
+                return respondido
+
         ensino = self._ensino_explicito(mensagem)
         if ensino:
             c = ensino["conhecimento"]
@@ -749,6 +874,9 @@ class Assistente:
             if ensino.get("substituiu") and ensino["substituiu"] != c["conteudo"]:
                 texto = (f"Atualizei! Sobre **{c['pergunta']}**, agora vou responder:\n\n"
                          f"{c['conteudo']}\n\n*Antes era: {ensino['substituiu']}*")
+            elif ensino.get("novo"):
+                texto = (f"Não tinha nada guardado sobre **{c['pergunta']}**; aprendi como novo:\n\n"
+                         f"{c['conteudo']}")
             elif c["pergunta"]:
                 texto = f"Aprendi! Quando perguntarem sobre **{c['pergunta']}**, vou responder:\n\n{c['conteudo']}"
             else:
@@ -762,6 +890,13 @@ class Assistente:
             respondido = self._ponte(mensagem, contexto, etapas)
             if respondido:
                 return respondido
+
+        # 2a1. Esquecer pelo chat (2.20) ------------------------------------
+        # Depois da Ponte: "apaga o campo valor" dentro do JasperLivre é dela.
+        if profundidade == 0:
+            assunto = memoria_chat.pedido_esquecer(mensagem)
+            if assunto:
+                return self._esquecer(assunto, contexto, etapas)
 
         # 2a. Revisão de texto (addon de norma) ------------------------------
         # "revise: ...", "o certo é exceção ou excessão?", "como se escreve
