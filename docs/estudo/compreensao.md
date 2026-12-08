@@ -191,6 +191,10 @@ Cuidados:
   pergunta), o pedido é abandonado.
 - **Só o que o dono ensinou.** Conhecimento de addon nunca é apagado pelo chat: a resposta diz
   de qual addon ele veio e que basta desativá-lo. Verbetes de dicionário nem entram na busca.
+- **"Apaga" também é dúvida.** "esquece…", "desaprende…" e "apaga o que eu te ensinei sobre…" são
+  sempre pedidos de esquecer. Já "apaga/exclui/remove/deleta X" só são quando há algo que o dono
+  ensinou sobre X; senão a frase segue como pergunta ("exclua o pedido número 5" é dúvida de SQL).
+  Infinitivos ("excluir o pedido", "como apagar registros") nunca são pedidos.
 - **Pedido vago demais** (mais de 8 achados) ou `esquece tudo` não apagam nada: apagar a base
   inteira é o *Resetar memória*, que faz uma cópia de segurança antes.
 - **"Na verdade…" só corrige**: precisa existir o fato antigo com a mesma pergunta. Sem ele,

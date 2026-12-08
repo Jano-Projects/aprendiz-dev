@@ -650,9 +650,13 @@ class Assistente:
             dono = [exato] + [c for c in dono if c["id"] != exato["id"]]
         return dono, addons
 
-    def _esquecer(self, assunto: str, contexto: dict[str, Any],
-                  etapas: Etapas) -> tuple[str, str, list]:
-        """Mostra o que vai ser esquecido e pede confirmação; não apaga nada ainda."""
+    def _esquecer(self, assunto: str, forte: bool, contexto: dict[str, Any],
+                  etapas: Etapas) -> tuple[str, str, list] | None:
+        """
+        Mostra o que vai ser esquecido e pede confirmação; não apaga nada ainda.
+        Pedido fraco ("exclua o pedido 5") sem nada do dono sobre o assunto: None,
+        e a mensagem segue como pergunta comum.
+        """
         if assunto == memoria_chat.ULTIMO:
             anterior = contexto.get("resposta") or {}
             meta = anterior.get("meta") or {}
@@ -660,11 +664,15 @@ class Assistente:
             dono = [c for c in map(self.banco.obter_conhecimento, ids) if c and not c.get("addon_id")]
             addons: list[dict] = []
             if not dono:
+                if not forte:
+                    return None
                 etapas.marcar("Esquecer", {"assunto": "o último ensino", "achados": 0})
                 return ("Não sei a que *isso* se refere: diga o assunto, como `esquece a senha do wifi`.",
                         "esquecer", [])
         else:
             dono, addons = self._candidatos_esquecer(assunto)
+            if not dono and not forte:
+                return None
         etapas.marcar("Esquecer", {"assunto": assunto if assunto != memoria_chat.ULTIMO else "o último ensino",
                                    "do dono": len(dono), "de addons": len(addons)})
         if not dono:
@@ -894,9 +902,11 @@ class Assistente:
         # 2a1. Esquecer pelo chat (2.20) ------------------------------------
         # Depois da Ponte: "apaga o campo valor" dentro do JasperLivre é dela.
         if profundidade == 0:
-            assunto = memoria_chat.pedido_esquecer(mensagem)
-            if assunto:
-                return self._esquecer(assunto, contexto, etapas)
+            pedido_esquecer = memoria_chat.pedido_esquecer(mensagem)
+            if pedido_esquecer:
+                respondido = self._esquecer(*pedido_esquecer, contexto, etapas)
+                if respondido:
+                    return respondido
 
         # 2a. Revisão de texto (addon de norma) ------------------------------
         # "revise: ...", "o certo é exceção ou excessão?", "como se escreve

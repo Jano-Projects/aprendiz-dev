@@ -25,12 +25,14 @@ import re
 from aprendiz.linguagem.normalizador import normalizar
 
 # ------------------------------------------------------------------ ESQUECER
-_VERBOS_ESQUECER = (r"(?:esquece|esqueca|esquecer|esquecam|apaga|apague|apagar|remove|remova|"
-                    r"remover|desaprende|desaprenda|deleta|delete|deletar|exclui|exclua|excluir)")
+# Só o imperativo: "excluir o pedido 5" e "como apagar registros" são dúvidas, não pedidos.
+_VERBOS_FORTES = r"(?:esquece|esqueca|esquecam|desaprende|desaprenda)"
+_VERBOS_FRACOS = r"(?:apaga|apague|remove|remova|deleta|delete|exclui|exclua)"
+_VERBOS_ESQUECER = rf"(?P<v>{_VERBOS_FORTES}|{_VERBOS_FRACOS})"
 _LIGACAO = r"(?:sobre|de|do|da|dos|das|que)"
 # O que pode vir entre o verbo e o assunto: "o que eu te ensinei sobre",
 # "tudo sobre", "a informação da", "a nota do"...
-_MIOLO = (rf"(?:(?:o\s+)?que\s+(?:eu\s+)?(?:te\s+|lhe\s+)?(?:ensinei|disse|falei|contei|passei)\s+{_LIGACAO}\s+|"
+_MIOLO = (rf"(?P<m>(?:o\s+)?que\s+(?:eu\s+)?(?:te\s+|lhe\s+)?(?:ensinei|disse|falei|contei|passei)\s+{_LIGACAO}\s+|"
           rf"tudo\s+{_LIGACAO}\s+|"
           rf"(?:a\s+|essa\s+|esta\s+)?(?:informacao|nota|anotacao|resposta)\s+{_LIGACAO}\s+|"
           rf"{_LIGACAO}\s+)?")
@@ -49,11 +51,15 @@ _SEM_ASSUNTO = {"tudo", "tudo isso", "tudo que eu te ensinei", "tudo o que eu te
                 "sua memoria", "a base", "voce", "de mim", "a gente", "disso", "disto"}
 
 
-def pedido_esquecer(mensagem: str) -> str | None:
+def pedido_esquecer(mensagem: str) -> tuple[str, bool] | None:
     """
-    O assunto a esquecer ("senha do wifi"), `ULTIMO` para "esquece isso" ou
-    None quando a frase não é um pedido de esquecer. Perguntas ("você esquece
-    as coisas?") não contam.
+    (assunto, forte): o assunto a esquecer ("senha do wifi") ou `ULTIMO` para
+    "esquece isso"; None quando a frase não é um pedido de esquecer. Perguntas
+    ("você esquece as coisas?") não contam.
+
+    `forte` = é com certeza um pedido de esquecer ("esquece…", "apaga o que eu
+    te ensinei sobre…"). Os fracos ("apaga o pedido 5", "exclua os duplicados")
+    também podem ser uma dúvida, e só valem se o dono ensinou algo do assunto.
     """
     if "?" in mensagem:
         return None
@@ -61,11 +67,12 @@ def pedido_esquecer(mensagem: str) -> str | None:
     if not m:
         return None
     assunto = m["a"].strip()
+    forte = bool(re.fullmatch(_VERBOS_FORTES, m["v"]) or m["m"])
     if assunto in _ISSO:
-        return ULTIMO
+        return ULTIMO, forte
     if assunto in _SEM_ASSUNTO or not assunto:
         return None
-    return assunto
+    return assunto, forte
 
 
 _SIM = {"sim", "s", "pode", "confirmo", "confirma", "ok", "isso", "pode apagar", "pode esquecer",

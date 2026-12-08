@@ -40,11 +40,12 @@ def _conteudos(a):
     ("esquece isso", memoria_chat.ULTIMO),
 ])
 def test_le_pedido_de_esquecer(frase, assunto):
-    assert memoria_chat.pedido_esquecer(frase) == assunto
+    assert memoria_chat.pedido_esquecer(frase)[0] == assunto
 
 
 @pytest.mark.parametrize("frase", ["você esquece as coisas?", "esquece", "esquece tudo",
-                                   "qual a senha do wifi"])
+                                   "qual a senha do wifi", "excluir o pedido número 5",
+                                   "como apagar registros de uma tabela"])
 def test_nao_e_pedido_de_esquecer(frase):
     assert memoria_chat.pedido_esquecer(frase) is None
 
@@ -135,3 +136,18 @@ def test_mudou_sem_fato_antigo_aprende_como_novo(base):
 
 def test_mudou_sem_valor_nao_e_ensino():
     assert memoria_chat.frase_mudou("meu chefe mudou de setor") is None
+
+
+# ---------------------------------------------------------------- dúvidas não viram pedido (homologação)
+def test_apaga_sem_nada_do_dono_segue_como_pergunta(base):
+    base.banco.salvar_conhecimento("Use DELETE FROM tabela WHERE ...", tipo="pergunta",
+                                   pergunta="como apagar dados em sql",
+                                   texto_busca="apag dad sql delet tabel", addon_id="sql-basico")
+    for frase in ("exclua o pedido número 5", "apague os registros duplicados"):
+        assert _conversa(base, frase)["meta"]["tipo"] != "esquecer"
+
+
+def test_esquece_e_sempre_pedido(base):
+    assert "Não encontrei" in _conversa(base, "esquece a placa do carro")["texto"]
+    assert memoria_chat.pedido_esquecer("apaga o que eu te ensinei sobre o carro") == ("o carro", True)
+    assert memoria_chat.pedido_esquecer("apaga a senha do wifi") == ("a senha do wifi", False)
