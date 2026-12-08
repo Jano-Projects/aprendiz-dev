@@ -137,3 +137,68 @@ def frase_mudou(mensagem: str) -> tuple[str, str, str] | None:
     verbo = (m["v1"] or m["v2"] or "é").lower()
     verbo = {"e": "é", "sao": "são", "para": "é", "pra": "é"}.get(verbo, verbo)
     return m["p"].strip(), verbo, m["r"].strip()
+
+
+# ------------------------------------------------------------------ COFRE (2.20)
+# "aprenda em segredo que a senha do banco é 1234", "segredo: o pin é 4321".
+_SEGREDO_INICIO = re.compile(r"^\s*(?:segredo|secreto|sigiloso|privado|confidencial)\s*[:,;-]\s*", re.I)
+_EM_SEGREDO = re.compile(r"\s+(?:em\s+segredo|no\s+cofre|de\s+forma\s+segura|protegid[oa])\b", re.I)
+
+
+def tirar_marca_segredo(mensagem: str) -> str | None:
+    """
+    A frase sem a marca de segredo, ou None se ela não pede segredo.
+    "aprenda em segredo que X é Y" → "aprenda que X é Y";
+    "segredo: X é Y" → "anote que X é Y".
+    """
+    m = _SEGREDO_INICIO.match(mensagem)
+    if m:
+        return f"anote que {mensagem[m.end():].strip()}"
+    m = _EM_SEGREDO.search(mensagem)
+    # Só logo depois do verbo de ensino: "aprenda em segredo que…", "guarde no cofre:".
+    if m and len(mensagem[:m.start()].split()) == 1:
+        return (mensagem[:m.start()] + mensagem[m.end():]).strip()
+    return None
+
+
+_PROTEGER = re.compile(r"^(?:por favor\s+)?(?P<v>protej\w*|protege|desprotej\w*|desprotege)\s+(?P<a>.+?)"
+                       r"(?:\s+(?:no|do) cofre)?(?:\s+por favor)?$")
+# "coloca a senha do banco no cofre", "tira do cofre a senha do wifi"
+_NO_COFRE = re.compile(r"^(?:por favor\s+)?(?P<v>guard\w*|coloc\w*|bot\w*|tir\w*)\s+"
+                       r"(?:(?:no|do|pro|para o) cofre\s+(?P<a1>.+?)|(?P<a2>.+?)\s+(?:no|do|pro|para o) cofre)"
+                       r"(?:\s+por favor)?$")
+_COFRE = re.compile(r"^(?:por favor\s+)?(?P<v>abr\w*|fech\w*|tranc\w*)\s+(?:o\s+)?cofre(?:\s+por favor)?$")
+
+
+def pedido_cofre(mensagem: str) -> tuple[str, str | None] | None:
+    """
+    ("proteger"|"desproteger", assunto) para "proteja a senha do wifi",
+    "tira o pin do cofre"; ("abrir"|"fechar", None) para "abre o cofre".
+    O assunto `ULTIMO` vale "proteja isso" (o último ensino).
+    """
+    if "?" in mensagem:
+        return None
+    texto = normalizar(mensagem)
+    m = _COFRE.match(texto)
+    if m:
+        return ("abrir" if m["v"].startswith("abr") else "fechar"), None
+    m = _PROTEGER.match(texto)
+    if m:
+        assunto = m["a"]
+    else:
+        m = _NO_COFRE.match(texto)
+        if not m:
+            return None
+        assunto = m["a1"] or m["a2"]
+    acao = "desproteger" if m["v"].startswith(("desprot", "tir")) else "proteger"
+    assunto = assunto.strip()
+    return acao, (ULTIMO if assunto in _ISSO else assunto)
+
+
+# Perguntas que costumam guardar algo que não deveria ficar exposto.
+_PARECE_SENSIVEL = re.compile(r"\b(?:senha|senhas|pin|codigo|cartao|cvv|token|chave pix|cpf|rg|conta|agencia|"
+                              r"login|acesso|segredo|alarme|cofre|frase de recuperacao)\b")
+
+
+def parece_sensivel(pergunta: str | None) -> bool:
+    return bool(pergunta) and bool(_PARECE_SENSIVEL.search(normalizar(pergunta)))

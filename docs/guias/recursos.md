@@ -6,6 +6,7 @@ Tudo o que o Aprendiz faz, com o link para a explicação de cada recurso.
 |---|---|
 | 💬 **Chat moderno** | Histórico de conversas, tema claro/escuro, Markdown, ícones, responsivo |
 | 🎓 **Aprende pelo chat** | `aprenda que a senha do wifi é casa123` · `pergunta: … resposta: …` · `anote: …` · com o addon de compreensão, também `a partir de agora…`, `fica sabendo que…`, `anota aí:…`; quando algo muda, vale o mais recente ([docs](../estudo/compreensao.md#jeitos-de-ensinar-26)) |
+| 🔒 **Cofre** | `aprenda em segredo que …`, `proteja isso`: senhas e códigos cifrados (AES-GCM) com uma senha só sua, fora do índice, do histórico e das exportações; fecha sozinho ([docs](../estudo/cofre.md)) |
 | 🧽 **Esquece e corrige pelo chat** | `esquece a senha do wifi`, `esquece isso`, `na verdade … é …`, `… mudou, agora é …`, sempre com confirmação antes de apagar e sem tocar no que veio de addons ([docs](../estudo/compreensao.md#esquecer-e-corrigir-pelo-chat-220)) |
 | 🔁 **Aprende com correções** | Errou? *Corrigir* transforma a resposta certa em ensinamento |
 | 🕸️ **Teia de porquês** | Addons dizem *por que* cada resposta é assim e a que outros conceitos ela se liga, inclusive em outros addons; a resposta **Trabalhada** explica a cadeia até a base ([docs](../estudo/algoritmos.md#8-resposta-trabalhada-e-teia-de-porquês-20)) |

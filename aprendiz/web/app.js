@@ -387,6 +387,13 @@
 
     // Botões de ação
     const acoes = $(".acoes-msg", el);
+    // Cofre (2.20): a resposta precisa do cofre. Depois de aberto, a mensagem é repetida
+    // (só na conversa ao vivo: no histórico, o texto digitado já está mascarado).
+    if (meta.cofre) {
+      const repetir = animar && meta.cofre.repetir ? estado.ultimoTexto : null;
+      acoes.appendChild(botaoAcao("cadeado", meta.cofre.acao === "criar" ? "Criar o cofre" : "Abrir o cofre",
+        () => abrirCofre(meta.cofre.acao, repetir), "destaque"));
+    }
     if (meta.tipo !== "erro") {
       acoes.appendChild(botaoAcao("copiar", "Copiar", async (b) => {
         try { await navigator.clipboard.writeText(msg.texto); avisar("Resposta copiada."); }
@@ -466,6 +473,7 @@
     texto = (texto || "").trim();
     if (!texto || estado.enviando) return;
     estado.enviando = true;
+    estado.ultimoTexto = texto;   // o botão do cofre repete a mensagem depois de abrir
     $("#btn-enviar").disabled = true;
 
     if (boasVindas.isConnected) boasVindas.remove();
@@ -595,11 +603,79 @@
     } catch (erro) { avisar(erro.message, "alerta"); }
   });
 
+  // ---- Cofre (2.20)
+  let cofreDepois = null;   // o que fazer quando o cofre abrir (repetir a mensagem, editar um item)
+  async function abrirCofre(acao, repetirTexto, depois) {
+    if (!acao) acao = (await api("/api/cofre")).existe ? "abrir" : "criar";
+    cofreDepois = depois || (repetirTexto ? () => enviar(repetirTexto) : null);
+    const criarCofre = acao === "criar";
+    $("#form-cofre").dataset.acao = acao;
+    $("#titulo-cofre").textContent = criarCofre ? "Criar o cofre" : "Abrir o cofre";
+    $("#btn-cofre-ok").textContent = criarCofre ? "Criar" : "Abrir";
+    $("#cofre-ajuda").textContent = criarCofre
+      ? "O cofre guarda cifrado o que você marcar como sensível. Guarde bem esta senha: se ela for esquecida, " +
+        "os itens do cofre não podem ser recuperados por ninguém."
+      : "O cofre fecha sozinho depois de alguns minutos sem uso.";
+    $("#cofre-repetir-rotulo").hidden = !criarCofre;
+    $("#cofre-senha2").required = criarCofre;
+    $("#btn-cofre-esqueci").hidden = criarCofre;
+    $("#cofre-senha").value = $("#cofre-senha2").value = "";
+    $("#dlg-cofre").showModal();
+    $("#cofre-senha").focus();
+  }
+
+  $("#form-cofre").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const acao = $("#form-cofre").dataset.acao;
+    const senha = $("#cofre-senha").value;
+    if (acao === "criar" && senha !== $("#cofre-senha2").value) {
+      avisar("As duas senhas não são iguais.", "alerta");
+      return;
+    }
+    try {
+      await api("/api/cofre/" + acao, { metodo: "POST", corpo: { senha }, aguarde: "Conferindo a senha…" });
+      $("#cofre-senha").value = $("#cofre-senha2").value = "";
+      $("#dlg-cofre").close();
+      avisar(acao === "criar" ? "Cofre criado e aberto." : "Cofre aberto.", "cadeado");
+      const depois = cofreDepois;
+      cofreDepois = null;
+      if (depois) depois();
+      if ($("#dlg-base").open) carregarBase();
+    } catch (erro) { avisar(erro.message, "alerta"); }
+  });
+
+  $("#btn-cofre-esqueci").addEventListener("click", async () => {
+    const ok = window.prompt("Sem a senha, os itens do cofre não podem ser lidos. Para apagar o cofre e TODOS " +
+      "os itens dele (o resto da base fica), digite APAGAR:");
+    if (ok !== "APAGAR") return;
+    try {
+      const r = await api("/api/cofre/redefinir", { metodo: "POST", corpo: { confirmacao: ok } });
+      $("#dlg-cofre").close();
+      avisar(`Cofre apagado (${plural(r.apagados, "item", "itens")}). Crie um novo quando quiser.`, "cadeado");
+      if ($("#dlg-base").open) carregarBase();
+    } catch (erro) { avisar(erro.message, "alerta"); }
+  });
+
+  async function atualizarBotaoCofre() {
+    const c = await api("/api/cofre");
+    $("#btn-base-cofre span").textContent = !c.existe ? "Criar cofre" : c.aberto ? "Fechar cofre" : "Abrir cofre";
+    return c;
+  }
+  $("#btn-base-cofre").addEventListener("click", async () => {
+    const c = await api("/api/cofre");
+    if (c.aberto) {
+      await api("/api/cofre/fechar", { metodo: "POST" });
+      avisar("Cofre fechado.", "cadeado");
+      carregarBase();
+    } else abrirCofre(c.existe ? "abrir" : "criar");
+  });
+
   // ---- Base de conhecimento
   let filtroTimer;
   async function carregarBase() {
     const filtro = $("#base-filtro").value;
     const dados = await api("/api/conhecimentos?filtro=" + encodeURIComponent(filtro));
+    atualizarBotaoCofre();
     $("#base-total").textContent = `(${dados.total})`;
     const lista = $("#lista-base");
     lista.innerHTML = dados.itens.length ? "" : `
@@ -614,13 +690,26 @@
           <div class="cab">
             <span class="etiqueta ${c.tipo}">${icone(ic)} ${esc(nome)}</span>
             <span class="pergunta">${esc(c.pergunta || "")}</span>
+            ${c.protegido ? `<span class="etiqueta cofre" title="Cifrado no cofre">${icone("cadeado")} cofre</span>` : ""}
+            <button class="botao-icone proteger" title="${c.protegido ? "Tirar do cofre" : "Guardar no cofre"}"
+              aria-label="${c.protegido ? "Tirar do cofre" : "Guardar no cofre"}">${icone("cadeado")}</button>
             <button class="botao-icone editar" title="Editar" aria-label="Editar">${icone("editar")}</button>
             <button class="botao-icone apagar" title="Apagar" aria-label="Apagar">${icone("lixeira")}</button>
           </div>
           <div class="conteudo">${esc(c.conteudo)}</div>
           <div class="origem">${icone("info")} ${esc(c.origem)} · ${new Date(c.atualizado_em).toLocaleString("pt-BR")}</div>
         </div>`);
-      $(".editar", item).addEventListener("click", () => abrirEnsinar(c));
+      // Item do cofre com o cofre fechado: abre o cofre antes (senão o campo viria com o aviso).
+      $(".editar", item).addEventListener("click", () => c.protegido && !c.cofre_aberto
+        ? abrirCofre("abrir", null, carregarBase) : abrirEnsinar(c));
+      $(".proteger", item).addEventListener("click", async () => {
+        const c2 = await api("/api/cofre");
+        const proteger = () => api(`/api/conhecimentos/${c.id}/proteger`, { metodo: "POST", corpo: { proteger: !c.protegido } })
+          .then(() => { avisar(c.protegido ? "Tirado do cofre." : "Guardado no cofre.", "cadeado"); carregarBase(); })
+          .catch((erro) => avisar(erro.message, "alerta"));
+        if (!c2.aberto) abrirCofre(c2.existe ? "abrir" : "criar", null, proteger);
+        else proteger();
+      });
       $(".apagar", item).addEventListener("click", async () => {
         if (!window.confirm("Apagar este conhecimento?")) return;
         await api("/api/conhecimentos/" + c.id, { metodo: "DELETE" });

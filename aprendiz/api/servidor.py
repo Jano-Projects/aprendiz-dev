@@ -92,6 +92,7 @@ from aprendiz.core import Assistente, monitor
 from aprendiz.addons import exportacao
 from aprendiz.linguagem import normalizar
 from aprendiz.memoria import Banco
+from aprendiz.memoria.cofre import ErroCofre, protegido
 
 
 # ---------------------------------------------------------------- modelos (JSON)
@@ -126,6 +127,18 @@ class PedidoCorrecao(BaseModel):
 class PedidoConhecimento(BaseModel):
     conteudo: str = Field(min_length=1)
     pergunta: str | None = None
+
+
+class PedidoCofre(BaseModel):
+    senha: str = Field(min_length=1, max_length=512)
+
+
+class PedidoRedefinirCofre(BaseModel):
+    confirmacao: str
+
+
+class PedidoProteger(BaseModel):
+    proteger: bool
 
 
 class PedidoImportacao(BaseModel):
@@ -399,6 +412,8 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
     def corrigir(pedido: PedidoCorrecao):
         try:
             return assistente.corrigir(pedido.mensagem_id, pedido.resposta_correta)
+        except ErroCofre as erro:
+            raise HTTPException(423, f"{erro} Abra o cofre para corrigir este item.") from erro
         except ValueError as erro:
             raise HTTPException(400, str(erro)) from erro
 
@@ -464,13 +479,74 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
         banco.remover_conversa(conversa_id)
         return {"ok": True}
 
+    # ------------------------------------------------------------ cofre (2.20)
+    # A senha chega só por estas rotas (janela própria na interface), nunca
+    # pelo chat: o que passa pelo chat fica gravado no histórico.
+    @app.get("/api/cofre")
+    def cofre_estado():
+        return assistente.cofre.estado()
+
+    @app.post("/api/cofre/criar")
+    def cofre_criar(pedido: PedidoCofre):
+        try:
+            assistente.cofre.criar(pedido.senha)
+        except ErroCofre as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return assistente.cofre.estado()
+
+    @app.post("/api/cofre/abrir")
+    def cofre_abrir(pedido: PedidoCofre):
+        try:
+            assistente.cofre.abrir(pedido.senha)
+        except ErroCofre as erro:
+            raise HTTPException(403, str(erro)) from erro
+        return assistente.cofre.estado()
+
+    @app.post("/api/cofre/fechar")
+    def cofre_fechar():
+        assistente.cofre.fechar()
+        return assistente.cofre.estado()
+
+    @app.post("/api/cofre/redefinir")
+    def cofre_redefinir(pedido: PedidoRedefinirCofre):
+        """Senha esquecida: apaga o cofre e os itens dele (sem a senha, ninguém os lê)."""
+        if pedido.confirmacao != "APAGAR":
+            raise HTTPException(400, "Digite APAGAR para confirmar.")
+        return {"apagados": assistente.cofre.redefinir(), **assistente.cofre.estado()}
+
+    @app.post("/api/conhecimentos/{conhecimento_id}/proteger")
+    def proteger(conhecimento_id: str, pedido: PedidoProteger):
+        atual = banco.obter_conhecimento(conhecimento_id)
+        if not atual or atual.get("addon_id"):
+            raise HTTPException(404, "Conhecimento não encontrado.")
+        if protegido(atual["conteudo"]) == pedido.proteger:
+            return _para_tela(atual)
+        try:
+            texto = assistente.cofre.decifrar(atual["conteudo"]) if protegido(atual["conteudo"]) \
+                else atual["conteudo"]
+            c = assistente.ensinar(texto, pergunta=atual["pergunta"], tipo=atual["tipo"],
+                                   origem=atual["origem"], id=conhecimento_id, sensivel=pedido.proteger)
+        except ErroCofre as erro:
+            raise HTTPException(423, f"{erro} Abra o cofre primeiro.") from erro
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
+        return _para_tela(c)
+
+    def _para_tela(c: dict[str, Any]) -> dict[str, Any]:
+        """O conhecimento como a tela o mostra: o do cofre, decifrado só com o cofre aberto."""
+        if not protegido(c["conteudo"]):
+            return {**c, "protegido": False}
+        aberto = assistente.cofre.aberto
+        return {**c, "protegido": True, "conteudo": assistente.cofre.decifrar(c["conteudo"])
+                if aberto else "🔒 protegido no cofre", "cofre_aberto": aberto}
+
     # ------------------------------------------------------------ conhecimento
     @app.get("/api/conhecimentos")
     def listar_conhecimentos(filtro: str = "", limite: int = 200, deslocamento: int = 0,
                              addon: str | None = None):
         return {
             "total": banco.contar_conhecimentos(),
-            "itens": banco.listar_conhecimentos(filtro, limite, deslocamento, addon),
+            "itens": [_para_tela(c) for c in banco.listar_conhecimentos(filtro, limite, deslocamento, addon)],
         }
 
     @app.post("/api/conhecimentos")
@@ -484,8 +560,14 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
             raise HTTPException(404, "Conhecimento não encontrado.")
         tipo = "pergunta" if pedido.pergunta else (
             atual["tipo"] if atual["tipo"] != "pergunta" else "nota")
-        return assistente.ensinar(pedido.conteudo, pergunta=pedido.pergunta, tipo=tipo,
-                                  origem=atual["origem"], id=conhecimento_id)
+        try:   # do cofre, continua no cofre (e precisa dele aberto)
+            return _para_tela(assistente.ensinar(pedido.conteudo, pergunta=pedido.pergunta, tipo=tipo,
+                                                 origem=atual["origem"], id=conhecimento_id,
+                                                 sensivel=protegido(atual["conteudo"])))
+        except ErroCofre as erro:
+            raise HTTPException(423, f"{erro} Abra o cofre para editar este item.") from erro
+        except ValueError as erro:
+            raise HTTPException(400, str(erro)) from erro
 
     @app.delete("/api/conhecimentos/{conhecimento_id}")
     def remover(conhecimento_id: str):

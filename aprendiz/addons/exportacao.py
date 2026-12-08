@@ -43,6 +43,7 @@ from datetime import date
 from typing import Any
 
 from aprendiz.addons import pacote as pacotes
+from aprendiz.memoria.cofre import protegido
 from aprendiz.aplicativo import configuracoes as cfg
 from aprendiz.algoritmos import BUSCAS, RESPOSTAS, titulo_curto
 from aprendiz.algoritmos.busca import ajuste_pessoal, calibrado_pesos
@@ -93,6 +94,8 @@ def previa(banco, recomendar: bool = True) -> dict[str, Any]:
     """Tudo o que pode ser exportado, já com a sugestão de marcação."""
     conhecimentos = []
     for k in banco.listar_conhecimentos(limite=pacotes.MAX_CONHECIMENTOS):
+        if protegido(k["conteudo"]):
+            continue   # o que está no cofre (2.20) nunca sai num addon
         avisos = avisos_privacidade(f"{k['pergunta'] or ''} {k['conteudo']}")
         conhecimentos.append({
             "id": k["id"], "tipo": k["tipo"], "pergunta": k["pergunta"],

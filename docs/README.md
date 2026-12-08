@@ -52,6 +52,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 | [Revisão](estudo/revisao.md) | Addons de norma: vocabulário, grafias de cada país, regras de gramática |
 | [Monitor](estudo/monitor.md) | O painel técnico, os níveis Iniciante e Avançado, o fluxo ao vivo e o que conta como parâmetro |
 | [Testes](estudo/testes.md) | Testes metamórficos, fuzz, invariantes, propriedades dos modelos e homologação com a loja |
+| [Cofre](estudo/cofre.md) | Itens sensíveis cifrados: scrypt, sal, AES-GCM autenticado, o que fica mascarado e os limites |
 
 ### Guias: como fazer
 

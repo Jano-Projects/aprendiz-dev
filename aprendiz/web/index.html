@@ -39,6 +39,7 @@
       <symbol id="i-util" viewBox="0 0 24 24"><path d="M7 10v11H3V10z"/><path d="M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/></symbol>
       <symbol id="i-nao-util" viewBox="0 0 24 24"><path d="M17 14V3h4v11z"/><path d="M17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
       <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
       <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="i-lampada" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
@@ -257,6 +258,28 @@
     </form>
   </dialog>
 
+  <!-- Cofre (2.20): a senha nunca passa pelo chat -->
+  <dialog id="dlg-cofre">
+    <form method="dialog" class="dialogo" id="form-cofre">
+      <div class="cabecalho-dialogo">
+        <h2><svg class="ic"><use href="#i-cadeado"/></svg> <span id="titulo-cofre">Abrir o cofre</span></h2>
+        <button type="button" class="botao-icone" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="ajuda" id="cofre-ajuda"></p>
+      <label>Senha do cofre
+        <input id="cofre-senha" type="password" autocomplete="off" required minlength="6">
+      </label>
+      <label id="cofre-repetir-rotulo">Repita a senha
+        <input id="cofre-senha2" type="password" autocomplete="off" minlength="6">
+      </label>
+      <div class="acoes-dialogo">
+        <button type="button" class="botao" id="btn-cofre-esqueci">Esqueci a senha</button>
+        <button type="button" class="botao" data-fechar>Cancelar</button>
+        <button type="submit" class="botao botao-primario" value="ok"><svg class="ic"><use href="#i-cadeado"/></svg> <span id="btn-cofre-ok">Abrir</span></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Base de conhecimento -->
   <dialog id="dlg-base" class="dialogo-grande">
     <div class="dialogo">
@@ -270,6 +293,7 @@
           <input id="base-filtro" type="search" placeholder="Filtrar…">
         </div>
         <button class="botao" id="btn-base-novo"><svg class="ic"><use href="#i-plus"/></svg> Novo</button>
+        <button class="botao" id="btn-base-cofre"><svg class="ic"><use href="#i-cadeado"/></svg> <span>Cofre</span></button>
         <label class="botao"><svg class="ic"><use href="#i-importar"/></svg> Importar .txt/.md
           <input type="file" id="base-arquivo" accept=".txt,.md" hidden multiple>
         </label>

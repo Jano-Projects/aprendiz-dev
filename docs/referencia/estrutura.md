@@ -97,6 +97,7 @@ aprendiz/
 │   ├── memoria/                         # Memória do assistente: tudo fica num único arquivo SQLite.
 │   │   ├── __init__.py                  # Memória do assistente: tudo fica num único arquivo SQLite.
 │   │   ├── banco.py                     # Camada de acesso ao banco SQLite.
+│   │   ├── cofre.py                     # Cofre (2.20): guarda cifrado o que o dono marcar como sensível.
 │   │   └── sementes.py                  # Dados iniciais ("sementes") do banco de linguagem.
 │   ├── web/                             # Interface de chat e Monitor: HTML, CSS e JS puros, 100% offline
 │   │   ├── app.js                       # Lógica da interface: chat, envio ao vivo, addons, configurações
@@ -138,6 +139,7 @@ aprendiz/
 ├── docs/                                # Documentação: estudo, guias e referência (índice em docs/README.md)
 │   ├── estudo/                          # Como a IA do Aprendiz funciona: algoritmos, linguagem, compreensão, revisão, Monitor
 │   │   ├── algoritmos.md                # Como funciona cada algoritmo, com exemplo calculado
+│   │   ├── cofre.md                     # Cofre: itens sensíveis cifrados (scrypt, AES-GCM), o que fica mascarado e os limites
 │   │   ├── compreensao.md               # Addons de compreensão e vetores: lemas, tipos de pergunta, recomendação
 │   │   ├── linguagem.md                 # O pipeline de PLN, etapa por etapa
 │   │   ├── monitor.md                   # O Monitor: abas, níveis, fluxo ao vivo (NDJSON) e o que conta como parâmetro
@@ -200,6 +202,7 @@ aprendiz/
 │   ├── test_api.py                      # Testes da API HTTP (o mesmo caminho que a interface usa).
 │   ├── test_atualizacao.py              # Atualização sob pedido (2.2): só com o gatilho, com SHA-256 conferido. Sem rede: baixar…
 │   ├── test_calibrado.py                # Testes da busca Calibrada (2.4): contas, pesos gravados e comportamento no pipeline.
+│   ├── test_cofre_220.py                # Cofre (2.20): itens sensíveis cifrados com a senha do dono. O segredo não fica em texto…
 │   ├── test_compreensao.py              # Testes da compreensão (0.7): addons "compreensao" e "vetores".
 │   ├── test_confusao.py                 # Testes da 2.3.1: confusão entre domínios.
 │   ├── test_correcoes_251.py            # Regressão das correções da 2.5.1, achadas pelos testes metamórficos e de fuzz.
