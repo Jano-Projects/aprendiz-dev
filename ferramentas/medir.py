@@ -66,10 +66,18 @@ def pico_memoria_mb() -> float:
                         ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
                         ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t),
                         ("PeakPagefileUsage", ctypes.c_size_t)]
+        # Os tipos PRECISAM ser declarados: sem eles, o ctypes passa o HANDLE do
+        # processo como int de 32 bits, o Windows 64 bits recebe um identificador
+        # cortado, a chamada falha em silêncio e o pico sai 0.
+        kernel32, psapi = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.GetCurrentProcess.argtypes = []
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Contadores), wintypes.DWORD]
         c = Contadores()
         c.cb = ctypes.sizeof(c)
-        ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(),
-                                                 ctypes.byref(c), c.cb)
+        if not psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+            raise OSError("GetProcessMemoryInfo falhou")
         return c.PeakWorkingSetSize / 2 ** 20
     # Linux: VmHWM ("high water mark") do /proc. O ru_maxrss do getrusage NÃO
     # serve aqui: ele atravessa o exec, e o processo filho herdaria o pico do
@@ -98,7 +106,11 @@ def ram_total_gb() -> float | None:
                             ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
             e = Estado()
             e.dwLength = ctypes.sizeof(e)
-            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e))
+            kernel32 = ctypes.WinDLL("kernel32")
+            kernel32.GlobalMemoryStatusEx.argtypes = [ctypes.POINTER(Estado)]
+            kernel32.GlobalMemoryStatusEx.restype = ctypes.c_int
+            if not kernel32.GlobalMemoryStatusEx(ctypes.byref(e)):
+                return None
             return e.ullTotalPhys / 2 ** 30
         for linha in Path("/proc/meminfo").read_text().splitlines():
             if linha.startswith("MemTotal:"):
