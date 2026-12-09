@@ -1578,6 +1578,111 @@
   // ---- Reset da memória
   const PARTES_RESET = ["conhecimentos", "linguagem", "conversas", "addons", "configuracoes"];
 
+  // ---- Cópia completa (2.21): levar tudo para outro aparelho
+  $("#copia-com-senha").addEventListener("change", () => {
+    $("#copia-senha-rotulo").hidden = !$("#copia-com-senha").checked;
+    if ($("#copia-com-senha").checked) $("#copia-senha").focus();
+  });
+
+  $("#btn-copia-exportar").addEventListener("click", async () => {
+    const comSenha = $("#copia-com-senha").checked;
+    const senha = $("#copia-senha").value;
+    if (comSenha && senha.length < 6) { avisar("A senha da cópia precisa de pelo menos 6 caracteres.", "alerta"); return; }
+    const fim = ocupado("Gerando a cópia…");
+    try {
+      const resposta = await fetch("/api/copia/exportar", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha: comSenha ? senha : null }),
+      });
+      if (!resposta.ok) {
+        const erro = await resposta.json().catch(() => ({}));
+        throw new Error(typeof erro.detail === "string" ? erro.detail : "Erro " + resposta.status);
+      }
+      const nome = ((resposta.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/) || [])[1]
+        || "aprendiz.aprendiz-backup";
+      const url = URL.createObjectURL(await resposta.blob());
+      const link = criar(`<a hidden></a>`);
+      link.href = url;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      $("#copia-senha").value = "";
+      avisar(`${nome} gerado. Procure na sua pasta de downloads.`, "exportar");
+    } catch (erro) { avisar(erro.message, "alerta"); } finally { fim(); }
+  });
+
+  const copia = { nome: null, base64: null };
+  $("#btn-copia-restaurar").addEventListener("click", () => $("#arquivo-copia").click());
+  $("#arquivo-copia").addEventListener("change", async () => {
+    const arquivo = $("#arquivo-copia").files[0];
+    $("#arquivo-copia").value = "";
+    if (!arquivo) return;
+    try { Object.assign(copia, { nome: arquivo.name, base64: await lerComoBase64(arquivo) }); }
+    catch (erro) { avisar(erro.message, "alerta"); return; }
+    $("#copia-arquivo").textContent = arquivo.name;
+    $("#copia-restaurar-senha").value = $("#copia-confirmacao").value = "";
+    $("#copia-restaurar-senha-rotulo").hidden = true;
+    $("#copia-previa").hidden = true;
+    $("#btn-copia-conferir").hidden = false;
+    $("#btn-copia-confirmar").disabled = true;
+    $("#dlg-copia").showModal();
+    conferirCopia();
+  });
+
+  function corpoCopia(extra) {
+    return { nome_arquivo: copia.nome, conteudo_base64: copia.base64,
+             senha: $("#copia-restaurar-senha").value || null, ...extra };
+  }
+
+  async function conferirCopia() {
+    try {
+      const r = await api("/api/copia/inspecionar", { metodo: "POST", corpo: corpoCopia(), aguarde: "Conferindo a cópia…" });
+      const m = r.manifesto;
+      const linhas = [["Conhecimentos ensinados", "conhecimentos"], ["…no cofre", "no_cofre"], ["Conversas", "conversas"],
+                      ["Addons", "addons"], ["Configurações", "configuracoes"]];
+      $("#copia-linhas").innerHTML = linhas.map(([rotulo, chave]) =>
+        `<tr><td>${esc(rotulo)}</td><td>${m.contagens[chave] ?? 0}</td><td>${r.atual[chave] ?? 0}</td></tr>`).join("");
+      $("#copia-arquivo").textContent = `${copia.nome} · feita pelo Aprendiz ${m.versao_app} em ` +
+        `${new Date(m.criado_em).toLocaleString("pt-BR")}${m.cifrado ? " · protegida por senha" : ""}`;
+      $("#copia-previa").hidden = false;
+      $("#btn-copia-conferir").hidden = true;
+      $("#copia-confirmacao").focus();
+    } catch (erro) {
+      if (/protegida|incorreta/.test(erro.message)) {
+        $("#copia-restaurar-senha-rotulo").hidden = false;
+        $("#copia-restaurar-senha").focus();
+      }
+      avisar(erro.message, "alerta");
+    }
+  }
+  $("#btn-copia-conferir").addEventListener("click", conferirCopia);
+  $("#copia-confirmacao").addEventListener("input", () => {
+    $("#btn-copia-confirmar").disabled = $("#copia-confirmacao").value.trim().toUpperCase() !== "RESTAURAR";
+  });
+
+  $("#form-copia").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("#btn-copia-confirmar").disabled = true;
+    try {
+      const r = await api("/api/copia/restaurar", { metodo: "POST", corpo: corpoCopia({ confirmacao: "RESTAURAR" }),
+                                                    aguarde: "Restaurando…" });
+      Object.assign(copia, { nome: null, base64: null });
+      $("#dlg-copia").close();
+      $("#dlg-config").close();
+      novaConversa();
+      await carregarConversas();
+      await atualizarStatus();
+      await carregarConfiguracoes();
+      await carregarAlgoritmos();
+      avisar("Cópia restaurada. O que havia antes foi salvo em " + r.backup, "escudo");
+    } catch (erro) {
+      avisar(erro.message, "alerta");
+      $("#btn-copia-confirmar").disabled = false;
+    }
+  });
+
   function abrirReset() {
     const s = estado.status || {};
     const separador = pastaDoBanco().includes("\\") ? "\\" : "/";

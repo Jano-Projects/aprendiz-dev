@@ -264,6 +264,17 @@ class Assistente:
         # banco foi aberto (atualização do app), refaz os textos de busca.
         self._garantir_indice()
 
+    def recarregar(self) -> None:
+        """
+        Refaz todas as partes a partir do banco, como ao abrir o app. Usado
+        depois de restaurar uma cópia completa (2.21), que troca o banco inteiro
+        por baixo: caches, ajuste pessoal, addons de compreensão e o cofre
+        (que volta fechado) precisam ser relidos.
+        """
+        atualizador = self.atualizador
+        self.__init__(self.banco)   # type: ignore[misc]
+        self.atualizador = atualizador
+
     def _assinatura_indice(self) -> str:
         """
         O que define como os textos de busca foram calculados: as regras de

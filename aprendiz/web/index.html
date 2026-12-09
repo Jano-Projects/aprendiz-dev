@@ -467,6 +467,23 @@
       </section>
 
       <section class="secao">
+        <h3>Levar para outro aparelho</h3>
+        <p class="ajuda">Gera um arquivo com <b>tudo</b>: o que você ensinou, conversas, addons,
+          configurações, o ajuste pessoal e o cofre (que continua cifrado e abre com a mesma senha).
+          No outro aparelho, use <b>Restaurar de uma cópia</b>. Sem senha na cópia, quem tiver o arquivo
+          lê tudo o que não está no cofre.</p>
+        <label class="opcao-instalar"><input type="checkbox" id="copia-com-senha">
+          <span><strong>Proteger a cópia com senha</strong><small>sem ela, o arquivo não abre em lugar nenhum</small></span></label>
+        <label id="copia-senha-rotulo" hidden>Senha da cópia
+          <input id="copia-senha" type="password" autocomplete="off" minlength="6"></label>
+        <div class="linha-botoes">
+          <button class="botao" id="btn-copia-exportar"><svg class="ic"><use href="#i-exportar"/></svg> Exportar tudo</button>
+          <button class="botao" id="btn-copia-restaurar"><svg class="ic"><use href="#i-importar"/></svg> Restaurar de uma cópia…</button>
+          <input type="file" id="arquivo-copia" accept=".aprendiz-backup" hidden>
+        </div>
+      </section>
+
+      <section class="secao">
         <h3>Sobre esta instalação</h3>
         <dl class="dados" id="dados-instalacao"></dl>
       </section>
@@ -478,6 +495,34 @@
         <button class="botao botao-perigo" id="btn-abrir-reset"><svg class="ic"><use href="#i-reset"/></svg> Resetar memória…</button>
       </section>
     </div>
+  </dialog>
+
+  <!-- Restaurar cópia completa (2.21) -->
+  <dialog id="dlg-copia">
+    <form method="dialog" class="dialogo" id="form-copia">
+      <div class="cabecalho-dialogo">
+        <h2><svg class="ic"><use href="#i-importar"/></svg> Restaurar de uma cópia</h2>
+        <button type="button" class="botao-icone" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="ajuda" id="copia-arquivo"></p>
+      <label id="copia-restaurar-senha-rotulo" hidden>Senha da cópia
+        <input id="copia-restaurar-senha" type="password" autocomplete="off"></label>
+      <div id="copia-previa" hidden>
+        <table class="tabela-copia">
+          <thead><tr><th></th><th>Na cópia</th><th>Neste aparelho hoje</th></tr></thead>
+          <tbody id="copia-linhas"></tbody>
+        </table>
+        <p class="ajuda texto-perigo">Restaurar <b>substitui tudo</b> o que há neste aparelho pelo conteúdo da cópia.
+          Antes, uma cópia de segurança do que existe hoje é salva na pasta de backups.</p>
+        <label><span>Para confirmar, digite <strong>RESTAURAR</strong></span>
+          <input id="copia-confirmacao" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="acoes-dialogo">
+        <button type="button" class="botao" data-fechar>Cancelar</button>
+        <button type="button" class="botao" id="btn-copia-conferir">Conferir</button>
+        <button type="submit" class="botao botao-perigo" id="btn-copia-confirmar" value="ok" disabled>Restaurar</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Confirmação de reset -->

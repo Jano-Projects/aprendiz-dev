@@ -748,3 +748,9 @@ body.com-monitor .seletor select { min-width: 0; max-width: 200px; text-overflow
 .sugestoes-ferramenta .sugestao:hover, .sugestoes-ferramenta .sugestao:focus-visible {
   border-color: var(--primaria); color: var(--primaria);
 }
+
+/* Cópia completa (2.21): o que vem na cópia × o que há hoje */
+.tabela-copia { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 10px; }
+.tabela-copia th, .tabela-copia td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); }
+.tabela-copia th { font-size: 12px; color: var(--texto-suave); font-weight: 600; }
+.tabela-copia td:not(:first-child), .tabela-copia th:not(:first-child) { text-align: right; }

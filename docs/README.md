@@ -61,6 +61,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 | [Addons](guias/addons.md) | O formato `.aprendiz`, como escrever e gerar um addon, teia de porquês, segurança |
 | [Criar um algoritmo](guias/criar-algoritmo.md) | Os quatro passos para pôr o seu algoritmo no seletor |
 | [Empacotamento](guias/empacotamento.md) | O que os instaladores fazem, o executável e problemas comuns |
+| [Outro aparelho](guias/outro-aparelho.md) | Exportar tudo e restaurar em outro computador: o que vai, a senha da cópia e a segurança ao restaurar |
 | [Recursos](guias/recursos.md) | Tudo o que o Aprendiz faz, com o link para cada explicação |
 | [Desenvolvimento](guias/desenvolvimento.md) | Comandos do dia a dia, integração contínua, executável e onde ficam os dados |
 
@@ -71,6 +72,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 | [Arquitetura](referencia/arquitetura.md) | Camadas, decisões de projeto, caminho de uma mensagem, tabelas e migrações |
 | [Estrutura](referencia/estrutura.md) | Todos os arquivos do projeto, com o papel de cada um (gerado pelo código) |
 | [Homologação](referencia/homologacao.md) | Homologação automática e manual em Debian, Fedora, Ubuntu e Windows, com o roteiro e o registro |
+| [Desempenho](referencia/desempenho.md) | Medição em máquina fraca: o que é medido, as metas, como montar a VM de referência e o registro |
 | [Ponte Jano](referencia/ponte.md) | Contrato com as ferramentas do Projeto Jano: manifestos, canal local, ações e segurança |
 | [Versionamento](referencia/versionamento.md) | O que faz cada número da versão subir, branches, pré-versões e versões dos addons |
 

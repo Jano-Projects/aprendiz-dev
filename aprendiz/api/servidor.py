@@ -23,6 +23,10 @@ A interface (pasta web/) conversa com estas rotas via fetch() em JSON:
     POST   /api/sinal                     → "sinal de vida" da interface (ver aplicativo/desktop.py)
     POST   /api/instancia/abrir           → abre mais uma janela nesta instância (o segundo "aprendiz" usa)
     POST   /api/resetar                   → volta ao estado inicial (com backup antes)
+    POST   /api/copia/exportar            → baixa o .aprendiz-backup com TUDO (2.21; senha opcional)
+    POST   /api/copia/inspecionar         → lê um .aprendiz-backup SEM restaurar (o que vem nele)
+    POST   /api/copia/restaurar           → troca tudo pelo da cópia (com backup do atual antes)
+    GET    /api/cofre · POST criar/abrir/fechar/redefinir → o cofre (2.20)
     POST   /api/addons/pacote/inspecionar → o que vem num .aprendiz-pacote (sem instalar)
     POST   /api/addons/pacote             → instala todos os addons do pacote, na ordem
     POST   /api/loja-oficial              → abre a loja oficial de addons no navegador
@@ -72,6 +76,7 @@ import binascii
 import json
 import queue
 import re
+import sqlite3
 import threading
 import time
 from urllib.parse import quote
@@ -92,6 +97,9 @@ from aprendiz.core import Assistente, monitor
 from aprendiz.addons import exportacao
 from aprendiz.linguagem import normalizar
 from aprendiz.memoria import Banco
+from aprendiz import __version__
+from aprendiz.memoria import copia_completa
+from aprendiz.memoria.banco import VERSAO_ESQUEMA
 from aprendiz.memoria.cofre import ErroCofre, protegido
 
 
@@ -127,6 +135,17 @@ class PedidoCorrecao(BaseModel):
 class PedidoConhecimento(BaseModel):
     conteudo: str = Field(min_length=1)
     pergunta: str | None = None
+
+
+class PedidoExportarCopia(BaseModel):
+    senha: str | None = Field(default=None, max_length=512)
+
+
+class PedidoCopia(BaseModel):
+    nome_arquivo: str
+    conteudo_base64: str
+    senha: str | None = Field(default=None, max_length=512)
+    confirmacao: str | None = None
 
 
 class PedidoCofre(BaseModel):
@@ -457,6 +476,49 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
         if pedido.addons and not pedido.linguagem:
             assistente.reindexar()  # sinônimos de addons sumiram: refaz os radicais
         return {"ok": True, "backup": str(backup), "apagados": apagados}
+
+    # ------------------------------------------------------------ cópia completa (2.21)
+    @app.post("/api/copia/exportar")
+    def exportar_copia(pedido: PedidoExportarCopia):
+        """O Aprendiz inteiro num arquivo, para levar a outro aparelho (POST: a senha não vai na URL)."""
+        if pedido.senha is not None and len(pedido.senha) < 6:
+            raise HTTPException(400, "A senha da cópia precisa de pelo menos 6 caracteres.")
+        dados = copia_completa.exportar(banco, __version__, pedido.senha or None)
+        return Response(dados, media_type="application/octet-stream", headers={
+            "Content-Disposition": f'attachment; filename="{copia_completa.nome_sugerido()}"'})
+
+    def _ler_copia(pedido: PedidoCopia):
+        if not pedido.nome_arquivo.lower().endswith(copia_completa.EXTENSAO):
+            raise HTTPException(400, f"Escolha um arquivo de cópia ({copia_completa.EXTENSAO}).")
+        try:
+            dados = base64.b64decode(pedido.conteudo_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(400, "Arquivo corrompido no envio.") from None
+        try:
+            return copia_completa.ler(dados, pedido.senha or None, VERSAO_ESQUEMA)
+        except copia_completa.ErroCopia as erro:
+            raise HTTPException(400, str(erro)) from erro
+
+    @app.post("/api/copia/inspecionar")
+    def inspecionar_copia(pedido: PedidoCopia):
+        manifesto, _, pasta = _ler_copia(pedido)
+        pasta.cleanup()
+        return {"manifesto": manifesto, "atual": copia_completa.contar(banco._con)}
+
+    @app.post("/api/copia/restaurar")
+    def restaurar_copia(pedido: PedidoCopia):
+        """Troca TUDO pelo conteúdo da cópia. O banco atual vai antes para backups/."""
+        if pedido.confirmacao != "RESTAURAR":
+            raise HTTPException(400, "Digite RESTAURAR para confirmar.")
+        manifesto, caminho, pasta = _ler_copia(pedido)
+        try:
+            seguranca = copia_completa.restaurar(banco, caminho)
+        except sqlite3.Error as erro:
+            raise HTTPException(500, f"Não foi possível restaurar: {erro}. Nada foi trocado.") from erro
+        finally:
+            pasta.cleanup()
+        assistente.recarregar()
+        return {"ok": True, "backup": str(seguranca), "contagens": manifesto["contagens"]}
 
     # ------------------------------------------------------------ conversas
     @app.get("/api/conversas")

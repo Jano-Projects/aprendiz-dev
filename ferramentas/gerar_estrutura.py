@@ -122,6 +122,7 @@ DESCRICOES: dict[str, str] = {
     "docs/estudo/testes.md": "Como o Aprendiz é testado: metamórficos, fuzz, invariantes, modelos e homologação",
     "docs/guias/addons.md": "Formato .aprendiz, como criar addons e segurança",
     "docs/referencia/arquitetura.md": "Camadas, decisões de projeto e tabelas do banco",
+    "docs/guias/outro-aparelho.md": "Levar o Aprendiz para outro aparelho: exportar tudo, senha da cópia, restaurar",
     "docs/estudo/cofre.md": "Cofre: itens sensíveis cifrados (scrypt, AES-GCM), o que fica mascarado e os limites",
     "docs/estudo/compreensao.md": "Addons de compreensão e vetores: lemas, tipos de pergunta, recomendação",
     "docs/estudo/revisao.md": "Addons de norma e revisão de texto: vocabulário, grafias, regras de gramática",
@@ -132,6 +133,7 @@ DESCRICOES: dict[str, str] = {
     "docs/referencia/estrutura.md": "Este mapa (gerado por ferramentas/gerar_estrutura.py)",
     "docs/referencia/versionamento.md": "Regra de versões do app e dos addons, branches e pré-versões",
     "docs/referencia/ponte.md": "Ponte Jano: contrato entre o Aprendiz e as ferramentas do Projeto Jano",
+    "docs/referencia/desempenho.md": "Desempenho em máquina fraca: medidas, metas, VM de referência e registro",
     "docs/referencia/homologacao.md": "Homologação automática e manual por plataforma: roteiro e registro",
     "docs/estudo/linguagem.md": "O pipeline de PLN, etapa por etapa",
     # ---- exemplos e ferramentas

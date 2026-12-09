@@ -6,6 +6,22 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.21.0] - 2026-12-09
+
+### Adicionado
+- **Levar para outro aparelho** (*Configurações*): *Exportar tudo* gera um `.aprendiz-backup` com o que foi ensinado,
+  conversas, addons, configurações, ajuste pessoal e o cofre (ainda cifrado, abre com a mesma senha). A cópia pode
+  ser protegida por senha (AES-GCM + scrypt). *Restaurar de uma cópia* confere o arquivo (formato, senha,
+  integridade, versão), mostra lado a lado o que vem e o que há hoje e só troca depois de `RESTAURAR`, salvando
+  antes o banco atual em `backups/`. Cópias de versões mais novas são recusadas; as mais antigas passam pelas
+  migrações.
+- Rotas `/api/copia/exportar`, `/api/copia/inspecionar` e `/api/copia/restaurar`.
+- **Medição em máquina fraca** (`ferramentas/medir.py`): tempo para instalar os addons da homologação, tamanho do
+  banco, abertura (do lançamento do processo até a API pronta), 1ª resposta, tempo por pergunta nas 249 (mediana,
+  p95, máximo) e pico de memória no uso e na instalação. Compara com metas para a máquina de referência (1 núcleo,
+  2 GB): abertura ≤ 6 s, 1ª resposta ≤ 1,5 s, mediana ≤ 150 ms, p95 ≤ 600 ms, memória ≤ 300 MB. `--registro`
+  imprime a linha para `docs/referencia/desempenho.md`, que também traz o roteiro da VM de referência.
+
 ## [2.20.0] - 2026-12-08
 
 ### Adicionado
@@ -966,7 +982,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...v2.19.0
 [2.18.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...v2.18.0
