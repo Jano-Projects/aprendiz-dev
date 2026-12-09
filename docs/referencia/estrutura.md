@@ -98,6 +98,7 @@ aprendiz/
 │   │   ├── __init__.py                  # Memória do assistente: tudo fica num único arquivo SQLite.
 │   │   ├── banco.py                     # Camada de acesso ao banco SQLite.
 │   │   ├── cofre.py                     # Cofre (2.20): guarda cifrado o que o dono marcar como sensível.
+│   │   ├── copia_completa.py            # Cópia completa (2.21): levar o Aprendiz inteiro para outro aparelho.
 │   │   └── sementes.py                  # Dados iniciais ("sementes") do banco de linguagem.
 │   ├── web/                             # Interface de chat e Monitor: HTML, CSS e JS puros, 100% offline
 │   │   ├── app.js                       # Lógica da interface: chat, envio ao vivo, addons, configurações
@@ -150,6 +151,7 @@ aprendiz/
 │   │   ├── criar-algoritmo.md           # Passo a passo para adicionar um algoritmo ao seletor
 │   │   ├── desenvolvimento.md           # Comandos do dia a dia, CI, executável e onde ficam os dados
 │   │   ├── empacotamento.md             # Instaladores, executável e problemas comuns
+│   │   ├── outro-aparelho.md            # Levar o Aprendiz para outro aparelho: exportar tudo, senha da cópia, restaurar
 │   │   └── recursos.md                  # Tudo o que o Aprendiz faz, com o link para cada explicação
 │   ├── imagens/                         # Imagens usadas no README
 │   │   └── tela-principal.png           # Captura da tela principal (README)
@@ -205,6 +207,7 @@ aprendiz/
 │   ├── test_cofre_220.py                # Cofre (2.20): itens sensíveis cifrados com a senha do dono. O segredo não fica em texto…
 │   ├── test_compreensao.py              # Testes da compreensão (0.7): addons "compreensao" e "vetores".
 │   ├── test_confusao.py                 # Testes da 2.3.1: confusão entre domínios.
+│   ├── test_copia_221.py                # Cópia completa (2.21): exportar o Aprendiz inteiro e restaurar em outro aparelho, com…
 │   ├── test_correcoes_251.py            # Regressão das correções da 2.5.1, achadas pelos testes metamórficos e de fuzz.
 │   ├── test_dialogo.py                  # Testes do diálogo (0.9): a seção "dialogo" dos addons de compreensão e a herança de grupo…
 │   ├── test_dicionario.py               # Testes da 0.6: dicionário nos dois sentidos (traduções e regiões), variações de pergunta…

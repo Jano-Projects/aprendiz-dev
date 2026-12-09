@@ -6,6 +6,15 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Levar para outro aparelho** (*Configurações*): *Exportar tudo* gera um `.aprendiz-backup` com o que foi ensinado,
+  conversas, addons, configurações, ajuste pessoal e o cofre (ainda cifrado, abre com a mesma senha). A cópia pode
+  ser protegida por senha (AES-GCM + scrypt). *Restaurar de uma cópia* confere o arquivo (formato, senha,
+  integridade, versão), mostra lado a lado o que vem e o que há hoje e só troca depois de `RESTAURAR`, salvando
+  antes o banco atual em `backups/`. Cópias de versões mais novas são recusadas; as mais antigas passam pelas
+  migrações.
+- Rotas `/api/copia/exportar`, `/api/copia/inspecionar` e `/api/copia/restaurar`.
+
 ## [2.20.0] - 2026-12-08
 
 ### Adicionado

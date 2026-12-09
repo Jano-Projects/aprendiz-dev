@@ -122,6 +122,7 @@ DESCRICOES: dict[str, str] = {
     "docs/estudo/testes.md": "Como o Aprendiz é testado: metamórficos, fuzz, invariantes, modelos e homologação",
     "docs/guias/addons.md": "Formato .aprendiz, como criar addons e segurança",
     "docs/referencia/arquitetura.md": "Camadas, decisões de projeto e tabelas do banco",
+    "docs/guias/outro-aparelho.md": "Levar o Aprendiz para outro aparelho: exportar tudo, senha da cópia, restaurar",
     "docs/estudo/cofre.md": "Cofre: itens sensíveis cifrados (scrypt, AES-GCM), o que fica mascarado e os limites",
     "docs/estudo/compreensao.md": "Addons de compreensão e vetores: lemas, tipos de pergunta, recomendação",
     "docs/estudo/revisao.md": "Addons de norma e revisão de texto: vocabulário, grafias, regras de gramática",

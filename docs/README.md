@@ -61,6 +61,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 | [Addons](guias/addons.md) | O formato `.aprendiz`, como escrever e gerar um addon, teia de porquês, segurança |
 | [Criar um algoritmo](guias/criar-algoritmo.md) | Os quatro passos para pôr o seu algoritmo no seletor |
 | [Empacotamento](guias/empacotamento.md) | O que os instaladores fazem, o executável e problemas comuns |
+| [Outro aparelho](guias/outro-aparelho.md) | Exportar tudo e restaurar em outro computador: o que vai, a senha da cópia e a segurança ao restaurar |
 | [Recursos](guias/recursos.md) | Tudo o que o Aprendiz faz, com o link para cada explicação |
 | [Desenvolvimento](guias/desenvolvimento.md) | Comandos do dia a dia, integração contínua, executável e onde ficam os dados |
 

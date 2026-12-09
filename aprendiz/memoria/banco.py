@@ -32,6 +32,10 @@ from typing import Any
 
 from aprendiz.memoria import sementes
 
+# Sobe a cada mudança de estrutura (passo novo em _migrar). A cópia completa
+# (2.21) recusa restaurar banco de esquema mais novo que este.
+VERSAO_ESQUEMA = 9
+
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS meta (
     chave TEXT PRIMARY KEY,
@@ -290,7 +294,7 @@ class Banco:
         # 1.0 → 2.0: a teia de porquês dos conhecimentos de addons.
         if "teia" not in colunas:
             c.execute("ALTER TABLE conhecimentos ADD COLUMN teia TEXT")
-        c.execute("INSERT OR REPLACE INTO meta VALUES ('versao_esquema', '9')")
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('versao_esquema', ?)", (str(VERSAO_ESQUEMA),))
         c.commit()
 
     def _ampliar_check(self, tabela: str, marca: str, colunas: list[str]) -> None:
