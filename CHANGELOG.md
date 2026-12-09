@@ -14,6 +14,11 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   antes o banco atual em `backups/`. Cópias de versões mais novas são recusadas; as mais antigas passam pelas
   migrações.
 - Rotas `/api/copia/exportar`, `/api/copia/inspecionar` e `/api/copia/restaurar`.
+- **Medição em máquina fraca** (`ferramentas/medir.py`): tempo para instalar os addons da homologação, tamanho do
+  banco, abertura (do lançamento do processo até a API pronta), 1ª resposta, tempo por pergunta nas 249 (mediana,
+  p95, máximo) e pico de memória no uso e na instalação. Compara com metas para a máquina de referência (1 núcleo,
+  2 GB): abertura ≤ 6 s, 1ª resposta ≤ 1,5 s, mediana ≤ 150 ms, p95 ≤ 600 ms, memória ≤ 300 MB. `--registro`
+  imprime a linha para `docs/referencia/desempenho.md`, que também traz o roteiro da VM de referência.
 
 ## [2.20.0] - 2026-12-08
 

@@ -6,6 +6,7 @@ Tudo o que o Aprendiz faz, com o link para a explicação de cada recurso.
 |---|---|
 | 💬 **Chat moderno** | Histórico de conversas, tema claro/escuro, Markdown, ícones, responsivo |
 | 🎓 **Aprende pelo chat** | `aprenda que a senha do wifi é casa123` · `pergunta: … resposta: …` · `anote: …` · com o addon de compreensão, também `a partir de agora…`, `fica sabendo que…`, `anota aí:…`; quando algo muda, vale o mais recente ([docs](../estudo/compreensao.md#jeitos-de-ensinar-26)) |
+| ⏱️ **Medição em máquina fraca** | `ferramentas/medir.py`: abertura, tempo de resposta, memória e tamanho do banco comparados com metas para 1 núcleo e 2 GB, com registro por versão ([docs](../referencia/desempenho.md)) |
 | 📦 **Levar para outro aparelho** | *Configurações → Exportar tudo*: um arquivo com conhecimento, conversas, addons, configurações e cofre; *Restaurar de uma cópia* mostra o que vem antes de trocar e guarda o que havia ([docs](outro-aparelho.md)) |
 | 🔒 **Cofre** | `aprenda em segredo que …`, `proteja isso`: senhas e códigos cifrados (AES-GCM) com uma senha só sua, fora do índice, do histórico e das exportações; fecha sozinho ([docs](../estudo/cofre.md)) |
 | 🧽 **Esquece e corrige pelo chat** | `esquece a senha do wifi`, `esquece isso`, `na verdade … é …`, `… mudou, agora é …`, sempre com confirmação antes de apagar e sem tocar no que veio de addons ([docs](../estudo/compreensao.md#esquecer-e-corrigir-pelo-chat-220)) |

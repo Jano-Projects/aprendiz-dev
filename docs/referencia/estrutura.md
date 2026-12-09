@@ -157,6 +157,7 @@ aprendiz/
 │   │   └── tela-principal.png           # Captura da tela principal (README)
 │   ├── referencia/                      # Mapa do projeto: arquitetura e estrutura de arquivos
 │   │   ├── arquitetura.md               # Camadas, decisões de projeto e tabelas do banco
+│   │   ├── desempenho.md                # Desempenho em máquina fraca: medidas, metas, VM de referência e registro
 │   │   ├── estrutura.md                 # Este mapa (gerado por ferramentas/gerar_estrutura.py)
 │   │   ├── homologacao.md               # Homologação automática e manual por plataforma: roteiro e registro
 │   │   ├── ponte.md                     # Ponte Jano: contrato entre o Aprendiz e as ferramentas do Projeto Jano
@@ -184,6 +185,7 @@ aprendiz/
 │   ├── criar_addon.py                   # Cria (ou confere) um addon do Aprendiz — um arquivo .aprendiz.
 │   ├── gerar_estrutura.py               # Gera docs/referencia/estrutura.md: a árvore indentada de pastas e arquivos do projeto…
 │   ├── homologar.py                     # Homologação: perguntas de gente de verdade contra os addons REAIS da loja.
+│   ├── medir.py                         # Medição de desempenho: o Aprendiz ainda roda bem numa máquina fraca?
 │   ├── ponte_teste.py                   # Ferramenta de teste da Ponte Jano (ponte 1). Só biblioteca padrão.
 │   ├── treinar_calibrado.py             # Treina a busca Calibrada (aprendiz/algoritmos/busca/calibrado.py).
 │   └── verificar.py                     # Verificador de instalação do Aprendiz.
@@ -225,6 +227,7 @@ aprendiz/
 │   ├── test_linguagem.py                # Testes do processamento de linguagem: radicais, normalização, intenções, entidades.
 │   ├── test_loja_homologacao.py         # Homologação contra os addons REAIS da loja, como teste automático.
 │   ├── test_loja_oficial.py             # Testes do link da loja oficial: endereço fixo, aberto pelo servidor no navegador do…
+│   ├── test_medir_221.py                # Medição de desempenho (2.21): as peças de ferramentas/medir.py que não precisam da loja.…
 │   ├── test_metamorficos.py             # Testes metamórficos (2.5.1).
 │   ├── test_modelos.py                  # Propriedades matemáticas dos modelos (2.5.1).
 │   ├── test_monitor.py                  # Testes do Monitor (2.4): etapas ao vivo, rota de fluxo e ficha do modelo.
