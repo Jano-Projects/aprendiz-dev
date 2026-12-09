@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.21.0] - 2026-12-09
+
 ### Adicionado
 - **Levar para outro aparelho** (*Configurações*): *Exportar tudo* gera um `.aprendiz-backup` com o que foi ensinado,
   conversas, addons, configurações, ajuste pessoal e o cofre (ainda cifrado, abre com a mesma senha). A cópia pode
@@ -980,7 +982,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...v2.19.0
 [2.18.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.17.1...v2.18.0
