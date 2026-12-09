@@ -6,6 +6,10 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Corrigido
+- `ferramentas/medir.py` no Windows: a memória saía 0 MB (a chamada ao sistema recebia o identificador do processo
+  cortado para 32 bits, por falta dos tipos declarados no ctypes). Só a ferramenta de medição era afetada.
+
 ## [2.21.0] - 2026-12-09
 
 ### Adicionado
