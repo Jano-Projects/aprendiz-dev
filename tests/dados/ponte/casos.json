@@ -1,7 +1,7 @@
 {
   "_sobre": "Homologação das conversas no modo ferramenta (tests/test_ponte_homologacao.py). comandos: a frase tem de virar a ação; duvidas: a frase NÃO pode virar comando e a resposta tem de conter o trecho (com o addon da ferramenta, da loja); varios: a frase tem de virar estas ações, nesta ordem; sequencias: conversas em que a segunda frase repete ou corrige a primeira.",
   "calculadora-rtc": {
-    "piso_duvidas": 29,
+    "piso_duvidas": 30,
     "comandos": [
       ["qual a diferença de imposto do chocolate entre hoje e 01/03/2027", "comparar_tributacao"],
       ["compara o imposto do café de hoje com o de 1º de março de 2027", "comparar_tributacao"],

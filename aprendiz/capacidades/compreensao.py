@@ -57,6 +57,8 @@ _MARCADORES_INICIAIS = {"mas", "e", "entao", "ai", "tipo", "bom", "olha", "hm", 
 # não é pergunta sobre ele, mesmo tendo a palavra "nome".
 _SEGUNDA_PESSOA = {"voce", "voces", "tu", "te", "ti", "contigo", "seu", "sua", "seus", "suas",
                    "teu", "tua", "teus", "tuas", "aprendiz"}
+# Pronomes que apontam para outra coisa (a ferramenta aberta, o assunto anterior), 2.21.1.
+_TERCEIRA_PESSOA = {"ele", "ela", "eles", "elas", "dele", "dela", "deles", "delas"}
 SEMELHANCA_PALAVRAS_CHAVE = 85.0     # nota exibida quando o casamento é pelas palavras-chave
 
 SEMELHANCA_AUTOCONHECIMENTO = 90     # 0-100 (rapidfuzz), sobre as palavras inteiras
@@ -256,6 +258,11 @@ class Compreensao:
         while tokens and tokens[-1] in ("aprendiz", "por", "favor", "ne", "mesmo"):
             tokens.pop()
         texto = " ".join(tokens)
+        # "como ela funciona por dentro?" fala de outra coisa (a ferramenta aberta, o assunto
+        # anterior), por mais parecida que seja com "como você funciona por dentro?": pronome
+        # de 3ª pessoa sem nenhum de 2ª não é pergunta sobre o Aprendiz (2.21.1).
+        if _TERCEIRA_PESSOA & set(tokens) and not _SEGUNDA_PESSOA & set(consulta.tokens):
+            return None
         # 1º) a frase quase igual a uma das perguntas do addon
         melhor, nota_melhor = None, 0.0
         for item in self.dados["autoconhecimento"]:

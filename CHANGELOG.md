@@ -6,7 +6,13 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.21.1] - 2026-12-10
+
 ### Corrigido
+- **"Como ela funciona por dentro?" dentro de uma ferramenta** era respondida como pergunta sobre o próprio Aprendiz
+  (a frase é parecida com "como você funciona por dentro?"). Pronome de 3ª pessoa sem nenhuma referência ao Aprendiz
+  deixa de valer como autoconhecimento, e a resposta vem do addon da ferramenta. A homologação das conversas com a
+  Calculadora RTC passa a exigir as 30 dúvidas (antes, 29).
 - `ferramentas/medir.py` no Windows: a memória saía 0 MB (a chamada ao sistema recebia o identificador do processo
   cortado para 32 bits, por falta dos tipos declarados no ctypes). Só a ferramenta de medição era afetada.
 
@@ -986,7 +992,8 @@ Primeira versão pública.
 - Instaladores para Linux e Windows que instalam o Python se faltar, verificador de
   instalação, executável via PyInstaller e CI em Windows, Ubuntu, Fedora e Debian.
 
-[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.21.0...HEAD
+[Não lançado]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.21.1...HEAD
+[2.21.1]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.21.0...v2.21.1
 [2.21.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/Jano-Projects/aprendiz-dev/compare/v2.18.0...v2.19.0
