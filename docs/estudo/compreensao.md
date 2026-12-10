@@ -118,6 +118,10 @@ Perguntas sobre o próprio Aprendiz, comparadas com as do addon em duas tentativ
    `nome`); "nome de cachorro" não (não fala com ele) e "você tem nome de cachorro?" também não
    (sobra "cachorro").
 
+Antes das duas tentativas (2.21.1): pronome de **3ª pessoa** (ele, ela, dele, dela...) sem nenhuma
+referência ao Aprendiz descarta o autoconhecimento. "Como ela funciona por dentro?", dentro da
+Calculadora RTC, fala da calculadora, por mais parecida que seja com "como você funciona por dentro?".
+
 Uma pergunta reconhecida aqui não é tratada como cumprimento ("como você se chama?").
 Há dois tipos de item:
 

@@ -169,6 +169,13 @@ def test_autoconhecimento_dinamico_e_fixo(assistente):
     assert assistente.responder("você é uma IA?")["mensagem"]["texto"] == "Sou PLN clássico."
 
 
+def test_terceira_pessoa_nao_e_sobre_o_aprendiz(assistente):
+    """2.21.1: "qual a versão dela?" fala de outra coisa (a ferramenta aberta, o assunto anterior)."""
+    assistente.instalar_addon(pacote_compreensao())
+    assert assistente.responder("qual a versão dela?")["mensagem"]["meta"]["tipo"] != "autoconhecimento"
+    assert assistente.responder("qual a sua versão?")["mensagem"]["meta"]["tipo"] == "autoconhecimento"
+
+
 @pytest.mark.parametrize("mensagem", [
     "Mas você tem nome?",            # marcador "mas" + palavras-chave
     "Você tem nome?",                # palavras-chave {nome} + 2ª pessoa
