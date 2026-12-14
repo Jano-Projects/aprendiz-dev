@@ -58,7 +58,7 @@ Um arquivo .aprendiz é um ZIP comum com arquivos JSON:
     "complementa" (opcional, Aprendiz 0.9+): ids de addons que este COMPLETA
     sem depender deles. Um addon sem recomendação própria (compreensão,
     diálogo, vetores, personalização) entra no grupo dos addons de que
-    depende ou que complementa (ver core/assistente.py, grupos_de_addons).
+    depende ou que complementa (ver core/assistente_addons.py, grupos_de_addons).
 
     conhecimentos.json:
         [

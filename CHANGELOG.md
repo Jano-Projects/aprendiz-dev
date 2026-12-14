@@ -21,6 +21,14 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - `tests/test_conversa_assunto.py` (com `--loja`): conversas de duas perguntas, inclusive as que mudam de
   assunto.
 
+### Mudado
+- **`core/assistente.py` dividido em partes**, uma por assunto, para quem estuda o código: de 2.677 para 840
+  linhas, com a criação, o `responder()` e o pipeline. O resto da classe está em `core/assistente_ensino.py`,
+  `_addons.py`, `_cofre.py`, `_busca.py`, `_dialogo.py`, `_ponte.py` e `_ajuste.py` (*mixins*: a classe é
+  `Assistente(EnsinoMixin, AddonsMixin, ...)`), e as constantes e funções do topo em `core/comum.py`. Os métodos
+  foram movidos sem alteração; `from aprendiz.core.assistente import Etapas` (e as outras importações antigas)
+  continua funcionando.
+
 ### Corrigido
 - **Plurais que dependiam do acento**: "fáceis", "úteis", "portáteis", "mísseis", "heróis" e "campi" dão o
   mesmo radical do singular (eram limitação conhecida desde a 2.4). A base é reindexada sozinha ao abrir.

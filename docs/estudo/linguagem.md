@@ -53,7 +53,7 @@ números ganha um nome fixo:
 ### Cortesia (2.5.1)
 
 Antes de tudo, "por favor", "por gentileza", "pfv", "obrigado" e "valeu" no começo ou no fim da
-mensagem saem da busca (`sem_cortesia` em `core/assistente.py`). Sem isso, "por favor, qual a
+mensagem saem da busca (`sem_cortesia` em `core/comum.py`). Sem isso, "por favor, qual a
 senha?" podia achar um conhecimento sobre "favor". Se a mensagem for só cortesia, ela fica.
 
 ## 4. Abreviações

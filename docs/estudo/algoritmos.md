@@ -467,7 +467,7 @@ na resposta; com mais de um sentido, cada grupo diz de qual ("No sentido de moç
   palavras do assunto ("menor" + "caminho" → Dijkstra) ou numa palavra **forte**, rara entre
   os títulos da base e presente na pergunta dele ("disco" → espaço livre no disco). Uma só
   palavra de contexto ("português", que está em vários títulos) não basta
-  (`PALAVRA_FORTE` em `core/assistente.py`).
+  (`PALAVRA_FORTE` em `core/comum.py`).
 - **Flexão de verdade** (2.3.1): a folga de flexão aceita palavras de mesmo começo ("índices"
   → "índice"). Com o addon de vetores, o começo igual só conta se as duas palavras forem da
   mesma família de sentido (cosseno ≥ 0,15): "indicar" e "índice" (0,02) ou "numerar" e
@@ -489,8 +489,8 @@ na resposta; com mais de um sentido, cada grupo diz de qual ("No sentido de moç
   "python", "sql"), sem as palavras vazias. Pelo mesmo motivo, o padrão de frase não troca a
   pergunta quando a reescrita sai do assunto da conversa e a original não ("pegar os 3
   primeiros caracteres", depois de uma lista em Python, é fatiar string, e não o `LIMIT` do
-  SQL). Veja `_seguir_a_conversa`, `_marcas_dos_addons` e `_original_vence` em
-  `core/assistente.py`, e os casos em `tests/test_conversa_assunto.py`.
+  SQL). Veja `_seguir_a_conversa` e `_marcas_dos_addons` em `core/assistente_busca.py`,
+  `_original_vence` em `core/assistente.py` e os casos em `tests/test_conversa_assunto.py`.
 
 ## Homologação
 
@@ -507,7 +507,7 @@ python ferramentas/homologar.py ../aprendiz-addons --busca hibrido
 
 Depois da busca, se o primeiro candidato veio de um **addon** e existe algo ensinado pelo
 **dono** com confiança de pelo menos 90% da dele, o do dono passa à frente
-(`MARGEM_PRIORIDADE_DONO` em `core/assistente.py`). A margem existe porque respostas mais
+(`buscar()` em `core/assistente_busca.py`; a margem é a configuração `prioridade_dono.margem`). A margem existe porque respostas mais
 longas pontuam um pouco menos em alguns algoritmos, mesmo respondendo à mesma pergunta.
 
 ## Benchmark

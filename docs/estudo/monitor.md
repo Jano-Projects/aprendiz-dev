@@ -102,7 +102,7 @@ curl -N -X POST http://127.0.0.1:8765/api/chat/fluxo \
 Se algo falhar, a última linha é `{"evento": "erro", "mensagem": "..."}`.
 
 Por dentro, é o padrão **produtor-consumidor**: o `Assistente` roda numa thread e avisa cada
-etapa por um *ouvinte* (`Etapas.ouvinte`, em `core/assistente.py`), que coloca o evento numa
+etapa por um *ouvinte* (`Etapas.ouvinte`, em `core/comum.py`), que coloca o evento numa
 `queue.Queue`; o gerador da rota lê a fila e envia cada linha. Na interface, `app.js` lê o
 corpo com `ReadableStream` e entrega cada etapa ao `monitor.js`. Se o navegador não ler fluxos,
 cai na rota comum `/api/chat`.

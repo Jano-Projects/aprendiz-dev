@@ -30,7 +30,7 @@ Cada pasta do pacote responde a uma pergunta:
 
 | Pasta | Pergunta | Exemplos |
 |---|---|---|
-| `core/` | Como uma mensagem vira resposta? | `assistente.py` (o pipeline), `teia.py`, `padroes.py`, `monitor.py` |
+| `core/` | Como uma mensagem vira resposta? | `assistente.py` (o pipeline) e suas partes `assistente_*.py` (ensino, addons, cofre, busca, diálogo, ponte, ajuste), `comum.py` (constantes), `teia.py`, `padroes.py`, `monitor.py` |
 | `linguagem/` | Como o texto é preparado e interpretado? | normalizador, stemmer, Naive Bayes, entidades, números |
 | `algoritmos/` | Como achar e montar a resposta? | as buscas e as respostas do seletor |
 | `capacidades/` | O que os addons de língua ligam? | compreensão, diálogo, dicionário, revisão de texto |
@@ -163,7 +163,7 @@ Assistente.responder(…, ouvinte) ──► Etapas.marcar() ──► ouvinte(e
 interface (monitor.js) ◄── ReadableStream ◄── StreamingResponse (NDJSON) ◄────┘
 ```
 
-- `Etapas` (em `core/assistente.py`) chama o **ouvinte** a cada etapa marcada; a rota
+- `Etapas` (em `core/comum.py`) chama o **ouvinte** a cada etapa marcada; a rota
   `/api/chat/fluxo` roda o `Assistente` numa thread e envia cada evento da fila assim que ele
   chega (produtor-consumidor).
 - `core/monitor.py` monta a ficha técnica (`GET /api/modelo`): componentes, parâmetros por tipo,

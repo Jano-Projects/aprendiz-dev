@@ -24,7 +24,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 
 | # | Arquivo | O que você aprende |
 |---|---|---|
-| 1 | [`core/assistente.py`](../aprendiz/core/assistente.py) | O pipeline completo de uma mensagem |
+| 1 | [`core/assistente.py`](../aprendiz/core/assistente.py) | O pipeline completo de uma mensagem (as outras partes da classe estão em `core/assistente_*.py`, uma por assunto) |
 | 2 | [`linguagem/normalizador.py`](../aprendiz/linguagem/normalizador.py) | Acentos, abreviações, correção, sinônimos, stopwords |
 | 3 | [`linguagem/stemmer.py`](../aprendiz/linguagem/stemmer.py) | Radicalização (RSLP simplificado) |
 | 4 | [`linguagem/intencoes.py`](../aprendiz/linguagem/intencoes.py) | Naive Bayes do zero, com Laplace e softmax |

@@ -52,7 +52,7 @@ Resumo. O mapa completo, com **todos** os arquivos comentados, está em
 ```
 aprendiz/
 ├── aprendiz/                  # o programa (pacote Python)
-│   ├── core/                  #   o pipeline (assistente.py), a teia de porquês, padrões e o Monitor
+│   ├── core/                  #   o pipeline (assistente.py e as partes assistente_*.py), a teia de porquês, padrões e o Monitor
 │   ├── linguagem/             #   PLN clássico: normalizador, stemmer, léxico, Naive Bayes, entidades
 │   ├── algoritmos/            #   o seletor (padrão Strategy)
 │   │   ├── busca/             #     bm25, tfidf, fuzzy, hibrido, calibrado

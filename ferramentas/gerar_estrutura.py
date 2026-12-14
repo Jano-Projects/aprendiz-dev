@@ -225,7 +225,8 @@ Mapa de todas as pastas e arquivos, com o papel de cada um.
 
 ## Por onde começar a estudar
 
-1. `aprendiz/core/assistente.py`: o pipeline completo de uma mensagem
+1. `aprendiz/core/assistente.py`: o pipeline completo de uma mensagem (as partes da classe
+   ficam em `core/assistente_*.py`, uma por assunto)
 2. `aprendiz/linguagem/normalizador.py`: como o texto é preparado
 3. `aprendiz/linguagem/stemmer.py` e `intencoes.py`: radicais e Naive Bayes
 4. `aprendiz/algoritmos/busca/tfidf.py`: o algoritmo mais didático
