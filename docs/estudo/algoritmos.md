@@ -478,6 +478,19 @@ na resposta; com mais de um sentido, cada grupo diz de qual ("No sentido de moç
   for em c": "for" é palavra vazia em português e some da comparação).
 - **Correção determinística**: entre correções igualmente parecidas, vence a que forma um par
   que existe na base ("grup by" → "group by"), depois a mais frequente.
+- **Assunto da conversa** (2.22): numa conversa, a resposta anterior diz de que se está
+  falando. Depois de "como criar uma lista em python", a pergunta "como declarar uma
+  variável?" vai para Python, e não para C (que tem "declarar" na pergunta). A regra só
+  **desempata**: se o 1º lugar não segue o assunto da resposta anterior e outro aceito segue
+  (mesmo addon, ou da mesma família, como C 1 e C 2), este passa à frente. Não troca quem
+  declarou exatamente a pergunta, nem quando a pessoa **nomeia** outro assunto ("... em c").
+  Para saber se o assunto foi nomeado, cada addon tem uma **marca**: as palavras que estão
+  em pelo menos metade das perguntas dele e em menos de um quarto das da base toda ("c",
+  "python", "sql"), sem as palavras vazias. Pelo mesmo motivo, o padrão de frase não troca a
+  pergunta quando a reescrita sai do assunto da conversa e a original não ("pegar os 3
+  primeiros caracteres", depois de uma lista em Python, é fatiar string, e não o `LIMIT` do
+  SQL). Veja `_seguir_a_conversa`, `_marcas_dos_addons` e `_original_vence` em
+  `core/assistente.py`, e os casos em `tests/test_conversa_assunto.py`.
 
 ## Homologação
 

@@ -6,6 +6,25 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.22.0] - 2026-12-14
+
+### Adicionado
+- **O assunto da conversa desempata a busca.** Até aqui, cada pergunta era buscada sozinha: depois de
+  "como criar uma lista em python", "como declarar uma variável?" caía no fragmento de C. Agora, quando o 1º
+  lugar não segue o assunto da resposta anterior e outro aceito segue (mesmo addon ou da mesma família, como
+  C 1 e C 2), este passa à frente. Não troca quem declarou exatamente a pergunta, nem quando a pessoa nomeia
+  outro assunto ("... em c"): cada addon tem uma **marca** ("c", "python", "sql"), calculada das perguntas
+  dele. O padrão de frase também não troca a pergunta por uma reescrita que sai do assunto da conversa
+  ("e pegar só os 3 primeiros caracteres de um texto?", depois de uma lista em Python, é fatiar string, e não
+  o `LIMIT` do SQL). Nos casos de conversa da homologação: Calibrada e Híbrida 12 de 15 (antes 11), BM25 13
+  (antes 11), TF-IDF e Fuzzy iguais; nenhum caso piorou.
+- `tests/test_conversa_assunto.py` (com `--loja`): conversas de duas perguntas, inclusive as que mudam de
+  assunto.
+
+### Corrigido
+- **Plurais que dependiam do acento**: "fáceis", "úteis", "portáteis", "mísseis", "heróis" e "campi" dão o
+  mesmo radical do singular (eram limitação conhecida desde a 2.4). A base é reindexada sozinha ao abrir.
+
 ## [2.21.1] - 2026-12-10
 
 ### Corrigido

@@ -139,8 +139,11 @@ saudação. A palavra `nao` fica de fora da lista de propósito, porque negaçã
 Cada regra tem um **tamanho mínimo de radical**, para não destruir palavras curtas.
 
 Sem acento, alguns plurais ficam ambíguos: `faceis` pode vir de `fácil` (-il átono) ou de
-`fiel` (-el). Esses casos estão listados como limitação conhecida em
-`tests/test_correcoes_251.py` (veja [Testes](testes.md)).
+`fiel` (-el), e a regra geral (`-eis → -el`, como em `papeis → papel`) erraria. Desde a 2.22
+o stemmer conhece as palavras em -il átono mais comuns (`IL_ATONO` em `linguagem/stemmer.py`:
+fácil, difícil, útil, portátil, míssil...), além de "heróis" e "campi". Uma palavra fora da
+lista continua pela regra geral; para incluir outra, acrescente-a ali e suba
+`VERSAO_NORMALIZACAO`, para a base ser reindexada ao abrir.
 
 O radicalizador não precisa ser linguisticamente perfeito. Ele precisa ser
 **consistente**: a mesma palavra sempre gera o mesmo radical, ao ensinar e ao perguntar.

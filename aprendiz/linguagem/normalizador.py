@@ -59,7 +59,7 @@ _SETA = re.compile(r"->")
 
 # Versão das regras de normalização. Se ela mudar, os textos de busca já
 # gravados ficam desatualizados: o Assistente reindexa a base ao abrir.
-VERSAO_NORMALIZACAO = 7
+VERSAO_NORMALIZACAO = 8
 
 
 def remover_acentos(texto: str) -> str:

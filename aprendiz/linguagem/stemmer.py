@@ -39,6 +39,21 @@ Regra = tuple[str, int, str]
 # "pais" e "pai" (sem acento, país e pai já eram a mesma palavra).
 PLURAIS_IRREGULARES = {"maes": "mae", "paises": "pai", "pais": "pai", "bois": "boi"}
 
+# Plurais que dependem do acento (2.22). Sem o acento, "faceis" parece plural
+# de uma palavra em -el ("papeis" → "papel"), mas vem de "fácil": nas palavras
+# em -il ÁTONO (paroxítonas), o plural troca o -il por -eis. Como o acento já
+# foi removido, a única saída é conhecer as palavras. A lista cobre as comuns;
+# as oxítonas ("fuzil", "barril") seguem a regra -is → -il.
+IL_ATONO = (
+    "facil", "dificil", "util", "inutil", "fragil", "agil", "habil", "inabil",
+    "docil", "fertil", "infertil", "esteril", "fossil", "reptil", "textil",
+    "portatil", "volatil", "versatil", "projetil", "missil", "debil", "ductil",
+    "tatil", "erectil", "eretil", "contratil", "retratil", "vibratil", "pensil",
+)
+PLURAIS_IRREGULARES.update({p[:-2] + "eis": p for p in IL_ATONO})
+# Outros que o acento decidia: "heróis" (-ói) e o latino "campi".
+PLURAIS_IRREGULARES.update({"herois": "heroi", "campi": "campu"})
+
 PLURAL: list[Regra] = [
     ("ns", 1, "m"),      # homens → homem
     ("eses", 3, ""),     # ingleses → ingl, como inglês (2.5.1)

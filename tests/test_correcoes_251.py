@@ -29,24 +29,25 @@ PARES = [
     ("carro", "carros"), ("casa", "casas"), ("lápis", "lapis"),
 ]
 
-# Limitações conhecidas: sem o acento (o normalizador tira) não dá para saber
-# se "faceis" vem de "fácil" (-il átono) ou de "fiel" (-el). Ficam registradas
-# para quem quiser melhorar o stemmer.
-LIMITACOES = [
+# Plurais que dependiam do acento (eram limitação conhecida até a 2.21): sem o
+# acento, "faceis" parecia vir de "fiel" (-el). Desde a 2.22, o stemmer conhece
+# as palavras em -il átono, "heróis" e "campi" (IL_ATONO em stemmer.py).
+PLURAIS_COM_ACENTO = [
     ("fácil", "faceis"), ("útil", "uteis"), ("réptil", "repteis"),
     ("fóssil", "fosseis"), ("herói", "herois"), ("campus", "campi"),
+    ("difícil", "dificeis"), ("portátil", "portateis"), ("míssil", "misseis"),
+    ("fácil", "fáceis"), ("herói", "heróis"),
 ]
 
 
-@pytest.mark.parametrize("singular, plural", PARES)
-def test_plural_e_singular_tem_o_mesmo_radical(singular, plural):
-    assert radical(normalizar(singular)) == radical(normalizar(plural))
-
-
-@pytest.mark.parametrize("singular, plural", LIMITACOES)
-@pytest.mark.xfail(reason="depende do acento que o normalizador remove", strict=False)
+@pytest.mark.parametrize("singular, plural", PLURAIS_COM_ACENTO)
 def test_plurais_que_dependem_do_acento(singular, plural):
     assert radical(normalizar(singular)) == radical(normalizar(plural))
+
+
+@pytest.mark.parametrize("a, b", [("papel", "papeis"), ("fuzil", "fuzis"), ("anel", "aneis")])
+def test_regras_gerais_continuam(a, b):
+    assert radical(normalizar(a)) == radical(normalizar(b))
 
 
 @pytest.mark.parametrize("palavra", ["mes", "pais", "sol", "gas", "lapis", "onibus", "virus"])

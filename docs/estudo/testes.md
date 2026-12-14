@@ -74,10 +74,9 @@ Testes da matemática, sem depender de pergunta nenhuma, com dados gerados por s
 ## 5. Regressão — `tests/test_correcoes_251.py`
 
 Cada defeito corrigido vira um teste, com a entrada que falhava. Se o teste quebrar, o defeito
-voltou. Inclui uma tabela de 32 pares singular/plural e uma lista de **limitações conhecidas**
-marcadas como `xfail` ("fácil"/"fáceis", "herói"/"heróis"): sem o acento, que o normalizador
-remove, não dá para saber se "faceis" vem de "fácil" ou de "fiel". Quem melhorar o stemmer vê
-esses testes passarem.
+voltou. Inclui uma tabela de 32 pares singular/plural e os plurais que dependiam do acento
+("fácil"/"fáceis", "herói"/"heróis"), que foram limitação conhecida (`xfail`) até a 2.21 e
+passam desde a 2.22.
 
 ## 6. Homologação com a loja — `tests/test_loja_homologacao.py`
 

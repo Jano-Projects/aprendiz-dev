@@ -108,6 +108,9 @@ FOLGA_MELHOR_ASSUNTO = 0.6  # o único que bate MAIS que todos no assunto: até 
 PALAVRA_FORTE = 1.5    # folga só se alguma palavra vale isto no assunto (rara e no título)
 COBERTURA = 0.5        # cada palavra da pergunta coberta pelo assunto declarado soma isto
 FOLGA_ASSUNTO = 0.8   # quem bate no assunto declarado é aceito até 80% do limiar
+# Palavras de pergunta que não dizem assunto (não contam para "mesmo assunto da conversa").
+_SEM_ASSUNTO = frozenset({"como", "qual", "quais", "quando", "onde", "porque", "para", "fazer", "faco",
+                          "serve", "posso", "devo", "existe", "diferenca", "entre", "sobre", "isso"})
 MAX_PROFUNDIDADE = 2  # o diálogo pode reprocessar a mensagem (resto, continuação)
 
 MSG_SEM_NORMA = (
@@ -240,6 +243,7 @@ class Assistente:
         self._assunto_definicao: set[str] = set()
         self.atualizador = None   # aprendiz.aplicativo.atualizacao.Atualizador (os testes trocam a rede)
         self._addon_prioritario: str | None = None   # addon da ferramenta aberta (modo ferramenta)
+        self._assunto_anterior: dict[str, Any] | None = None  # 2.22: de que tratou a resposta anterior
         self._raras: dict[str, float] = {}
         self._raras_versao = -1
         self._df, self._df_total, self._df_versao = {}, 0, -1   # palavras do assunto de um "o que é X?"
@@ -914,12 +918,16 @@ class Assistente:
         # No modo ferramenta, as respostas do addon da ferramenta passam à frente
         # das de outros addons (ver buscar()); fora dele, ninguém tem prioridade.
         self._addon_prioritario = self.ponte.addon_da_ferramenta(ferramenta)
+        self._assunto_anterior = self._assunto_da_conversa(contexto)
         msg_usuario = self.banco.adicionar_mensagem(conversa_id, "usuario", mensagem)
 
         etapas = Etapas(ouvinte)
         self._segredos, self._precisa_cofre = set(), None
-        texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
-                                                      contexto)
+        try:
+            texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
+                                                          contexto)
+        finally:
+            self._assunto_anterior = None   # buscar() fora de uma conversa não herda nada
         dica = self._dica_do_addon(ferramenta, tipo)
         if dica:
             texto_resposta += "\n\n" + dica
@@ -1006,6 +1014,106 @@ class Assistente:
                 anterior["pergunta"] = meta.get("entendida") or m["texto"]
                 break
         return anterior
+
+    def _assunto_da_conversa(self, contexto: dict[str, Any]) -> dict[str, Any] | None:
+        """
+        De que tratou a resposta anterior da conversa (2.22): o addon e as
+        palavras do assunto declarado do conhecimento que a respondeu. Serve
+        só de desempate na busca (veja _seguir_a_conversa). Nada quando a
+        resposta anterior não veio de um conhecimento (social, não sei...).
+        """
+        meta = (contexto.get("resposta") or {}).get("meta") or {}
+        fontes = meta.get("fontes") or []
+        if meta.get("tipo") in (None, "desconhecido", "incerto", "social") or not fontes:
+            return None
+        doc = self.banco.obter_conhecimento(fontes[0].get("id") or "")
+        if not doc:
+            return None
+        return {"id": doc["id"], "addon_id": doc.get("addon_id") or None,
+                "palavras": self._palavras_de_assunto(doc), "titulo": self._titulo(doc)}
+
+    def _palavras_de_assunto(self, doc: dict) -> set[str]:
+        return {p for p in self._assunto_declarado(doc) if len(p) >= 4 and p not in _SEM_ASSUNTO}
+
+    def _segue_a_conversa(self, doc: dict) -> bool:
+        """Mesmo addon da resposta anterior, ou (o que o dono ensinou) alguma palavra do assunto em comum."""
+        anterior = self._assunto_anterior
+        if not anterior or doc.get("id") == anterior["id"]:
+            return False
+        if anterior["addon_id"]:
+            # Mesmo addon, ou da mesma família: "C 1 · Básico" e "C 2 · Intermediário"
+            # têm a mesma marca ("c"); veja _marcas_dos_addons.
+            marcas = self._marcas_dos_addons()
+            return doc.get("addon_id") == anterior["addon_id"] or bool(
+                marcas.get(doc.get("addon_id") or "", set()) & marcas.get(anterior["addon_id"], set()))
+        return not doc.get("addon_id") and bool(self._palavras_de_assunto(doc) & anterior["palavras"])
+
+    def _marcas_dos_addons(self) -> dict[str, set[str]]:
+        """
+        A "marca" de cada addon (2.22): palavras que estão em pelo menos metade
+        das perguntas dele e em menos de um quarto das perguntas da base toda.
+        No addon de C, "c"; no de Python, "python". É o que a pessoa escreve
+        quando quer dizer de qual assunto fala. Palavras vazias (stopwords e
+        as de pergunta, como "como" e "em") ficam de fora. Refeito quando a
+        base muda.
+        """
+        if getattr(self, "_marcas_versao", None) != self.banco.versao_conhecimento:
+            por_addon: dict[str, list[set[str]]] = {}
+            geral: dict[str, int] = {}
+            total = 0
+            for doc in self.banco.conhecimentos_ativos():
+                palavras = set(normalizar(doc.get("pergunta") or "").split())
+                total += 1
+                for p in palavras:
+                    geral[p] = geral.get(p, 0) + 1
+                if doc.get("addon_id"):
+                    por_addon.setdefault(doc["addon_id"], []).append(palavras)
+            marcas: dict[str, set[str]] = {}
+            # "como", "em", "e" estão em quase toda pergunta e não dizem assunto
+            vazias = set(self.banco.lista_stopwords()) | _SEM_ASSUNTO
+            for addon, perguntas in por_addon.items():
+                if len(perguntas) < 3:
+                    continue
+                conta: dict[str, int] = {}
+                for palavras in perguntas:
+                    for p in palavras:
+                        conta[p] = conta.get(p, 0) + 1
+                marcas[addon] = {p for p, n in conta.items()
+                                 if n >= len(perguntas) / 2 and geral[p] < total / 4
+                                 and p not in vazias and not p.isdigit()}
+            self._marcas, self._marcas_versao = marcas, self.banco.versao_conhecimento
+        return self._marcas
+
+    def _nomeia_o_assunto(self, consulta, doc: dict) -> bool:
+        """A pergunta traz a marca do addon do conhecimento ("... em c", "... no sql")."""
+        palavras = set(consulta.tokens) | set(normalizar(consulta.original).split())
+        return bool(palavras & self._marcas_dos_addons().get(doc.get("addon_id") or "", set()))
+
+    def _seguir_a_conversa(self, consulta, aceitos: list, bate: dict[str, float]) -> None:
+        """
+        Desempate pelo assunto da conversa (2.22). Até a 2.21, cada pergunta
+        era buscada sozinha: depois de "como criar uma lista em python",
+        "como declarar uma variável?" caía no fragmento de C, que tem
+        "declarar" na pergunta. Agora, quando o 1º lugar NÃO segue o assunto
+        da resposta anterior e outro aceito segue (passou do limiar e cobre
+        palavras da pergunta), este passa à frente, desde que a pergunta não
+        nomeie o assunto do 1º lugar ("... em c" troca de assunto de
+        propósito) nem declare exatamente outro conhecimento (pergunta ou
+        variação idêntica). Mexe em `aceitos` no lugar.
+        """
+        if not self._assunto_anterior or len(aceitos) < 2:
+            return
+        topo = aceitos[0]
+        if self._segue_a_conversa(topo.conhecimento) or self._mesmas_palavras(consulta, topo) \
+                or topo.detalhes.get("verbete") == "palavra exata":
+            return
+        if self._nomeia_o_assunto(consulta, topo.conhecimento):
+            return   # a pessoa nomeou o assunto do 1º lugar: mudou de assunto
+        for i, c in enumerate(aceitos[1:4], start=1):
+            if self._segue_a_conversa(c.conhecimento) and bate.get(c.id, 0) > 0:
+                c.detalhes["conversa"] = f"segue o assunto de: {self._assunto_anterior['titulo']}"
+                aceitos.insert(0, aceitos.pop(i))
+                return
 
     def _pipeline(self, mensagem: str, busca: str, resposta: str, etapas: Etapas,
                   contexto: dict[str, Any] | None = None,
@@ -1394,8 +1502,16 @@ class Assistente:
         duas buscas concordam). Ver o passo 4d do _pipeline.
         """
         _, achou, _ = self.buscar(consulta, busca)
-        if not achou or achou[0].id == achou_reescrita[0].id \
-                or achou[0].confianca <= achou_reescrita[0].confianca:
+        if not achou or achou[0].id == achou_reescrita[0].id:
+            return None
+        # 2.22: a original segue o assunto da conversa e a reescrita foi para outro
+        # (depois de uma lista em Python, "pegar os 3 primeiros caracteres" é fatiar
+        # string, e não o LIMIT do SQL que o padrão "<n> primeiros" puxa).
+        if self._assunto_anterior and self._segue_a_conversa(achou[0].conhecimento) \
+                and not self._segue_a_conversa(achou_reescrita[0].conhecimento) \
+                and not self._nomeia_o_assunto(consulta, achou_reescrita[0].conhecimento):
+            return "assunto da conversa"
+        if achou[0].confianca <= achou_reescrita[0].confianca:
             return None
 
         def do_titulo(c: Candidato) -> set[str]:
@@ -2140,6 +2256,9 @@ class Assistente:
                 c.conhecimento.get("pergunta") or "").startswith(("o que e ", "o que sao "))
         if not aprendido:
             aceitos.sort(key=lambda c: (not exata[c.id], -bate[c.id], not define(c)))
+        # Assunto da conversa (2.22): desempate a favor de quem segue a resposta
+        # anterior. Antes das prioridades da ferramenta e do dono, que continuam valendo.
+        self._seguir_a_conversa(consulta, aceitos, bate)
         # Prioridade do dono: se o melhor resultado veio de um addon, mas há
         # algo ensinado pelo dono quase tão relevante (por padrão, até 10%
         # abaixo), vale o do dono. A margem existe porque respostas mais longas
