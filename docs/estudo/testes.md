@@ -88,7 +88,7 @@ perguntas de [`ferramentas/homologar.py`](../../ferramentas/homologar.py). Cada 
 |---|---|
 | Híbrido | 231 |
 | BM25 | 227 |
-| Calibrado | 236 |
+| Calibrado | 237 (2.22) |
 | TF-IDF | 211 |
 | Fuzzy | 162 |
 

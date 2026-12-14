@@ -17,7 +17,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   dele. O padrão de frase também não troca a pergunta por uma reescrita que sai do assunto da conversa
   ("e pegar só os 3 primeiros caracteres de um texto?", depois de uma lista em Python, é fatiar string, e não
   o `LIMIT` do SQL). Nos casos de conversa da homologação: Calibrada e Híbrida 12 de 15 (antes 11), BM25 13
-  (antes 11), TF-IDF e Fuzzy iguais; nenhum caso piorou.
+  (antes 11), TF-IDF e Fuzzy iguais; nenhum caso piorou. Homologação completa na Calibrada: 237 de 249 (antes
+  236), que vira o novo piso.
 - `tests/test_conversa_assunto.py` (com `--loja`): conversas de duas perguntas, inclusive as que mudam de
   assunto.
 
