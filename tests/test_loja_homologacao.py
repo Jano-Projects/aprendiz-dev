@@ -24,7 +24,7 @@ from aprendiz.memoria import Banco
 
 pytestmark = pytest.mark.loja
 
-PISOS = {"hibrido": 237, "bm25": 227, "calibrado": 237, "tfidf": 211, "fuzzy": 162}
+PISOS = {"hibrido": 237, "bm25": 227, "calibrado": 246, "tfidf": 211, "fuzzy": 162}
 # Base pessoal (2.7, homologar.py --pessoal), na busca padrão: acertos mínimos
 # e o máximo de perguntas sem resposta em que pode inventar.
 PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}

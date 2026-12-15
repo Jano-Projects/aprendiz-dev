@@ -89,6 +89,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         self.atualizador = None   # aprendiz.aplicativo.atualizacao.Atualizador (os testes trocam a rede)
         self._addon_prioritario: str | None = None   # addon da ferramenta aberta (modo ferramenta)
         self._assunto_anterior: dict[str, Any] | None = None  # 2.22: de que tratou a resposta anterior
+        self._mensagem_atual: str | None = None  # 2.23: o que a pessoa escreveu (sem reescritas)
         self._raras: dict[str, float] = {}
         self._raras_versao = -1
         self._df, self._df_total, self._df_versao = {}, 0, -1   # palavras do assunto de um "o que é X?"
@@ -188,6 +189,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # das de outros addons (ver buscar()); fora dele, ninguém tem prioridade.
         self._addon_prioritario = self.ponte.addon_da_ferramenta(ferramenta)
         self._assunto_anterior = self._assunto_da_conversa(contexto)
+        self._mensagem_atual = mensagem   # 2.23: o assunto exato compara com as palavras da pessoa
         msg_usuario = self.banco.adicionar_mensagem(conversa_id, "usuario", mensagem)
 
         etapas = Etapas(ouvinte)
@@ -197,6 +199,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                                                           contexto)
         finally:
             self._assunto_anterior = None   # buscar() fora de uma conversa não herda nada
+            self._mensagem_atual = None
         dica = self._dica_do_addon(ferramenta, tipo)
         if dica:
             texto_resposta += "\n\n" + dica

@@ -478,6 +478,19 @@ na resposta; com mais de um sentido, cada grupo diz de qual ("No sentido de moç
   for em c": "for" é palavra vazia em português e some da comparação).
 - **Correção determinística**: entre correções igualmente parecidas, vence a que forma um par
   que existe na base ("grup by" → "group by"), depois a mais frequente.
+- **Assunto exato** (2.23, só na Calibrada): as linhas `A:` dos addons dizem como as pessoas
+  chamam um assunto ("python lento", "salvar versão", "programa para escrever código"). Quando
+  as palavras de um desses assuntos estão na pergunta, **na mesma ordem**, ela fala dele, mesmo
+  que a busca, palavra por palavra, prefira outro: em "meu python está lento", "python" puxaria
+  "o que é python". A troca só acontece se o 1º lugar não está seguro (confiança abaixo de
+  `CONFIANCA_SEGURA`, 0,75), não declarou a pergunta exata, não tem essas palavras na pergunta
+  dele e não casou ele mesmo um assunto do mesmo tamanho; num empate, vale o assunto de palavras
+  mais raras. As palavras se comparam pelo radical quando ele tem 4 letras ou mais ("salvo" =
+  "salvar"); radicais curtos se confundem ("como" e "comando" viram "com") e aí vale a palavra
+  inteira. Só contam as palavras que a pessoa escreveu, não as de uma reescrita ("campo vazio"
+  reescrito como "vazio ... nulo" casaria "banco de dados"). Nas outras buscas a confiança é
+  relativa (o 1º vale 1) e a regra não age. Veja `_preferir_assunto_exato` em
+  `core/assistente_busca.py` e os casos em `tests/test_assunto_exato.py`.
 - **Assunto da conversa** (2.22): numa conversa, a resposta anterior diz de que se está
   falando. Depois de "como criar uma lista em python", a pergunta "como declarar uma
   variável?" vai para Python, e não para C (que tem "declarar" na pergunta). A regra só

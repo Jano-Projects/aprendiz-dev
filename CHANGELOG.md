@@ -6,6 +6,21 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.23.0] - 2026-12-15
+
+### Adicionado
+- **Assunto exato (busca Calibrada).** As linhas `A:` dos addons dizem como as pessoas chamam um assunto
+  ("python lento", "salvar versão", "programa para escrever código"). Quando as palavras de um desses assuntos
+  estão na pergunta, na mesma ordem, ela fala dele: "meu python está lento" vai para *como deixar Python mais
+  rápido*, e não para *o que é Python*; "salvar uma versão do código no git" vai para *commit*. A troca só
+  acontece quando o 1º lugar não está seguro (confiança abaixo de 0,75) e não casou ele mesmo um assunto do
+  mesmo tamanho, e só contam as palavras que a pessoa escreveu (não as de uma reescrita). Homologação na
+  Calibrada: **246 de 249** (antes 237), que vira o novo piso; base pessoal igual (41 de 44).
+- `tests/test_assunto_exato.py` (com `--loja`): perguntas que a regra decide, escritas de outro jeito que as
+  da homologação, e as que ela não pode estragar (1º lugar seguro, "como" × "comando", "serve" × "server",
+  reescritas).
+
+
 ## [2.22.0] - 2026-12-14
 
 ### Adicionado

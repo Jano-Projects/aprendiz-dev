@@ -189,6 +189,11 @@ class BuscaMixin:
                 c.conhecimento.get("pergunta") or "").startswith(("o que e ", "o que sao "))
         if not aprendido:
             aceitos.sort(key=lambda c: (not exata[c.id], -bate[c.id], not define(c)))
+        # Assunto exato (2.23): a pergunta traz por inteiro um assunto declarado
+        # (linha A:) de um conhecimento que o 1º lugar não cobre ("meu python está
+        # lento" → "python lento", e não "o que é python").
+        if aprendido:
+            self._preferir_assunto_exato(consulta, candidatos, aceitos, bate)
         # Assunto da conversa (2.22): desempate a favor de quem segue a resposta
         # anterior. Antes das prioridades da ferramenta e do dono, que continuam valendo.
         self._seguir_a_conversa(consulta, aceitos, bate)
@@ -227,6 +232,122 @@ class BuscaMixin:
                     break
         self._revelar(candidatos)   # aceitos são os mesmos objetos
         return candidatos, aceitos, limiar
+
+    # A Calibrada dá uma confiança de verdade (probabilidade); acima disto, o 1º
+    # lugar está seguro o bastante para não ser trocado pelo assunto exato.
+    CONFIANCA_SEGURA = 0.75
+
+    @staticmethod
+    def _chave(palavra: str) -> str:
+        """Como comparar palavras no assunto exato: pelo radical quando ele tem 4
+        letras ou mais ("salvo" = "salvar"); senão, a palavra inteira, porque
+        radicais curtos se confundem ("como" e "comando" viram "com")."""
+        r = radical(palavra)
+        return r if len(r) >= 4 else palavra
+
+    def _indice_de_assuntos(self) -> list[tuple[tuple[str, ...], str, str]]:
+        """
+        Os assuntos declarados (linhas A: dos addons) com duas palavras ou mais
+        que dizem algo, na ordem: (chaves das palavras, id do conhecimento,
+        assunto). "python lento" vira ("python", "lent"). Refeito quando a
+        base muda.
+        """
+        if getattr(self, "_assuntos_versao", None) != self.banco.versao_conhecimento:
+            vazias = set(self.banco.lista_stopwords()) | _SEM_ASSUNTO
+            indice = []
+            for doc in self.banco.conhecimentos_ativos():
+                for assunto in (teia_de(doc) or {}).get("assuntos") or []:
+                    chaves = tuple(dict.fromkeys(self._chave(p) for p in normalizar(assunto).split()
+                                                 if p not in vazias and len(p) >= 2))
+                    if len(chaves) >= 2:
+                        indice.append((chaves, doc["id"], assunto))
+            self._assuntos, self._assuntos_versao = indice, self.banco.versao_conhecimento
+        return self._assuntos
+
+    @staticmethod
+    def _em_ordem(chaves: tuple[str, ...], frase: list[str]) -> bool:
+        """As chaves aparecem na frase nessa ordem (com outras palavras no meio)."""
+        i = 0
+        for k in frase:
+            if i < len(chaves) and k == chaves[i]:
+                i += 1
+        return i == len(chaves)
+
+    def _preferir_assunto_exato(self, consulta, candidatos: list, aceitos: list,
+                                bate: dict[str, float]) -> None:
+        """
+        Assunto exato (2.23, só na Calibrada). Os addons declaram em A: como as
+        pessoas chamam um assunto ("python lento", "salvar versão", "programa
+        para escrever código"). Quando as palavras de um desses assuntos estão
+        na pergunta, na mesma ordem, ela fala dele, mesmo que a busca, palavra
+        por palavra, prefira outro: em "meu python está lento", "python" puxa
+        "o que é python", mas a pessoa quer deixar o Python mais rápido.
+        A troca só acontece se:
+          • o 1º lugar não está seguro (confiança abaixo de CONFIANCA_SEGURA),
+            não declarou a pergunta exata, não é um verbete, não tem essas
+            palavras na pergunta dele e não casou ele mesmo um assunto do
+            mesmo tamanho;
+          • um só conhecimento tem o assunto mais longo que casou (num empate,
+            vale o de palavras mais raras entre os assuntos; se ainda empatar,
+            nada muda: a pergunta é ambígua).
+        Entra mesmo sem ter passado do limiar: casar o assunto inteiro já é o
+        sinal. Mexe em `aceitos` (e em `candidatos`) no lugar.
+        """
+        if aceitos:
+            topo = aceitos[0]
+            if topo.confianca >= self.CONFIANCA_SEGURA or self._mesmas_palavras(consulta, topo) \
+                    or topo.detalhes.get("verbete") == "palavra exata":
+                return
+        # As palavras da PESSOA: uma reescrita (padrão de frase, sinônimos) pode tirar
+        # ou trocar palavras ("campo vazio..." vira "vazio ... nulo") e casar outro assunto.
+        texto = getattr(self, "_mensagem_atual", None) or consulta.original
+        frase = [self._chave(p) for p in normalizar(texto).split()]
+        casados: dict[str, tuple[int, str, tuple[str, ...]]] = {}
+        for chaves, id_, assunto in self._indice_de_assuntos():
+            if len(chaves) > casados.get(id_, (0,))[0] and set(chaves) <= set(frase) \
+                    and self._em_ordem(chaves, frase):
+                casados[id_] = (len(chaves), assunto, chaves)
+        if not casados:
+            return
+        maior = max(n for n, _, _ in casados.values())
+        if aceitos and casados.get(aceitos[0].id, (0,))[0] >= maior:
+            return   # o 1º lugar também declara um assunto desse tamanho na pergunta ("campo vazio")
+        melhores = [i for i, (n, _, _) in casados.items() if n == maior]
+        if len(melhores) > 1:
+            # Empate ("dados repetidos" na normalização, "dados de duas tabelas" no
+            # JOIN): vale o assunto de palavras mais raras entre os assuntos
+            # declarados ("repetidos" diz mais que "tabelas", que está em muitos).
+            frequencia: dict[str, int] = {}
+            for ch, _, _ in self._indice_de_assuntos():
+                for k in ch:
+                    frequencia[k] = frequencia.get(k, 0) + 1
+            pontos = {i: round(sum(1 / frequencia[k] for k in casados[i][2]), 6) for i in melhores}
+            melhores = [i for i in melhores if pontos[i] == max(pontos.values())]
+        if len(melhores) != 1:
+            return
+        id_ = melhores[0]
+        _, assunto, chaves = casados[id_]
+        if aceitos:
+            topo = aceitos[0]
+            if topo.id == id_:
+                return
+            propria = {self._chave(p) for p in normalizar(" ".join(
+                [topo.conhecimento.get("pergunta") or "", *lista_json(topo.conhecimento, "variacoes")])).split()}
+            if set(chaves) <= propria:
+                return   # a pergunta do 1º lugar já fala disso ("acordo ortográfico")
+        escolhido = next((c for c in candidatos if c.id == id_), None)
+        if escolhido is None:
+            doc = self.banco.obter_conhecimento(id_)
+            if not doc:
+                return
+            escolhido = Candidato(conhecimento=doc, pontuacao=0.0,
+                                  confianca=aceitos[0].confianca if aceitos else 0.0)
+            candidatos.append(escolhido)
+            bate[id_] = self._bate_no_assunto(consulta, doc)
+        escolhido.detalhes["assunto exato"] = assunto
+        if escolhido in aceitos:
+            aceitos.remove(escolhido)
+        aceitos.insert(0, escolhido)
 
     def _filtrar_verbetes(self, consulta, candidatos: list) -> list:
         """
