@@ -414,6 +414,7 @@
               acoes.querySelectorAll(".acao.avaliado").forEach((x) => x.classList.remove("avaliado"));
               botao.classList.add("avaliado");
               avisar(valor === "util" ? "Obrigado! Vou lembrar que essa resposta serviu."
+                                      : meta.ferramenta ? "Anotado: entra na lista de perguntas sem resposta, para melhorar o addon."
                                       : "Anotado. Vou levar isso em conta na busca Calibrada.");
             } catch (e) { avisar(e.message, "alerta"); }
           });
@@ -424,6 +425,15 @@
     if ((meta.tipo === "conhecimento" || meta.tipo === "incerto")) {
       acoes.appendChild(botaoAcao(meta.corrigida_por ? "check" : "corrigir",
         meta.corrigida_por ? "Corrigida" : "Corrigir", () => abrirCorrigir(msg.id, meta.pergunta)));
+    }
+    // 2.25: pedidos prontos para a ferramenta, com o caso da pessoa. Um clique envia o pedido.
+    (meta.comandos || []).forEach((texto) => {
+      acoes.appendChild(botaoAcao("algoritmo", `Calcular: ${texto}`, () => enviar(texto), "destaque"));
+    });
+    if (meta.pendencia && meta.avaliacao !== "nao_util") {
+      // 2.25: o que ficou sem resposta no modo ferramenta foi anotado (Configurações → Perguntas sem resposta).
+      const selo = criar(`<span class="selo" title="Fica neste computador. Veja em Configurações → Perguntas sem resposta.">${icone("ensinar")}<span>Pergunta anotada para melhorar o addon</span></span>`);
+      acoes.appendChild(selo);
     }
     if (explicacao) {
       // 2.4: o raciocínio fica no Monitor, o painel técnico à direita.
@@ -1540,6 +1550,7 @@
       <dt>Cópias de segurança</dt><dd><code>${esc(pastaDoBanco() + separador + "backups")}</code></dd>`;
     aplicarTema(preferencias.ler("tema", "sistema"));
     await mostrarAjuste();
+    await mostrarPendencias();
     $("#dlg-config").showModal();
   }
 
@@ -1570,6 +1581,65 @@
   });
   $("#btn-ajuste-oficial").addEventListener("click", async () => {
     try { mostrarAjuste(await api("/api/ajuste", { metodo: "DELETE" })); avisar("De volta aos pesos oficiais."); }
+    catch (e) { avisar(e.message, "alerta"); }
+  });
+
+  // ---- Perguntas sem resposta (2.25)
+  const MOTIVOS_PENDENCIA = { nao_sabia: "não sabia", incerto: "sem certeza", parte_sem_resposta: "parte sem resposta",
+                              nao_ajudou: "não ajudou" };
+  async function mostrarPendencias() {
+    let p;
+    try { p = await api("/api/pendencias"); } catch (e) { return; }
+    $("#pendencias-ligado").checked = p.ligado;
+    $("#dados-pendencias").innerHTML = `
+      <dt>Anotadas</dt><dd>${p.total} pergunta${p.total === 1 ? "" : "s"}${p.total ? ` (feitas ${p.vezes} vez${p.vezes === 1 ? "" : "es"})` : ""}, até ${p.maximo}</dd>
+      ${p.ferramentas.length ? `<dt>Ferramentas</dt><dd>${p.ferramentas.map(esc).join(", ")}</dd>` : ""}`;
+    const lista = $("#lista-pendencias");
+    lista.innerHTML = "";
+    p.itens.slice(0, 8).forEach((i) => {
+      const li = criar(`<li><span class="texto"></span><small></small></li>`);
+      $(".texto", li).textContent = i.texto;
+      $("small", li).textContent = `${i.ferramenta} · ${MOTIVOS_PENDENCIA[i.motivo] || i.motivo}${i.vezes > 1 ? ` · ${i.vezes} vezes` : ""}`;
+      li.appendChild(botaoAcao("x", "Tirar da lista", async () => {
+        try { await api(`/api/pendencias/${i.id}`, { metodo: "DELETE" }); mostrarPendencias(); }
+        catch (e) { avisar(e.message, "alerta"); }
+      }));
+      lista.appendChild(li);
+    });
+    if (p.total > 8) lista.appendChild(criar(`<li class="mais">e mais ${p.total - 8} no arquivo</li>`));
+    ["#btn-pendencias-txt", "#btn-pendencias-csv", "#btn-pendencias-apagar"].forEach((b) => { $(b).disabled = !p.total; });
+  }
+  $("#pendencias-ligado").addEventListener("change", async (ev) => {
+    try {
+      await api("/api/pendencias/registro", { metodo: "POST", corpo: { ligado: ev.target.checked } });
+      avisar(ev.target.checked ? "As perguntas sem resposta serão anotadas." : "Não vou mais anotar perguntas sem resposta.");
+    } catch (e) { ev.target.checked = !ev.target.checked; avisar(e.message, "alerta"); }
+  });
+  async function baixarPendencias(formato) {
+    try {
+      const resposta = await fetch(`/api/pendencias/arquivo?formato=${formato}`);
+      if (!resposta.ok) {
+        const erro = await resposta.json().catch(() => ({}));
+        throw new Error(typeof erro.detail === "string" ? erro.detail : "Erro " + resposta.status);
+      }
+      const nome = ((resposta.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/) || [])[1]
+        || `perguntas-sem-resposta.${formato}`;
+      const url = URL.createObjectURL(await resposta.blob());
+      const link = criar(`<a hidden></a>`);
+      link.href = url;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      avisar(`${nome} gerado. Procure na sua pasta de downloads.`, "exportar");
+    } catch (erro) { avisar(erro.message, "alerta"); }
+  }
+  $("#btn-pendencias-txt").addEventListener("click", () => baixarPendencias("txt"));
+  $("#btn-pendencias-csv").addEventListener("click", () => baixarPendencias("csv"));
+  $("#btn-pendencias-apagar").addEventListener("click", async () => {
+    if (!confirm("Apagar todas as perguntas sem resposta anotadas?")) return;
+    try { await api("/api/pendencias", { metodo: "DELETE" }); await mostrarPendencias(); avisar("Lista apagada."); }
     catch (e) { avisar(e.message, "alerta"); }
   });
 

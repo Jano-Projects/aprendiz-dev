@@ -93,7 +93,7 @@ from pydantic import BaseModel, Field
 from aprendiz.aplicativo import config
 from aprendiz.addons.pacote import ErroAddon
 from aprendiz.algoritmos import listar_algoritmos
-from aprendiz.core import Assistente, monitor
+from aprendiz.core import Assistente, monitor, pendencias
 from aprendiz.addons import exportacao
 from aprendiz.linguagem import normalizar
 from aprendiz.memoria import Banco
@@ -139,6 +139,10 @@ class PedidoConhecimento(BaseModel):
 
 class PedidoExportarCopia(BaseModel):
     senha: str | None = Field(default=None, max_length=512)
+
+
+class PedidoPendencias(BaseModel):
+    ligado: bool
 
 
 class PedidoCopia(BaseModel):
@@ -455,6 +459,42 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
     @app.delete("/api/ajuste")
     def ajuste_desligar(avaliacoes: bool = False):
         return assistente.voltar_ao_oficial(apagar_avaliacoes=avaliacoes)
+
+    # ------------------------------------------------------------ perguntas sem resposta (2.25)
+    @app.get("/api/pendencias")
+    def listar_pendencias(ferramenta: str | None = None):
+        itens = banco.listar_pendencias(ferramenta)
+        return {"ligado": assistente.anotar_pendencias, "total": len(itens),
+                "vezes": sum(i["vezes"] for i in itens), "maximo": pendencias.MAX_PENDENCIAS,
+                "ferramentas": sorted({i["ferramenta"] for i in itens}), "itens": itens}
+
+    @app.get("/api/pendencias/arquivo")
+    def arquivo_pendencias(formato: str = "txt", ferramenta: str | None = None):
+        """Para quem mantém o addon: txt com linhas P: prontas, ou CSV para planilha."""
+        if formato not in ("txt", "csv"):
+            raise HTTPException(400, "Formato: txt ou csv.")
+        itens = banco.listar_pendencias(ferramenta)
+        if not itens:
+            raise HTTPException(404, "Não há perguntas sem resposta anotadas.")
+        conteudo = pendencias.como_texto(itens, __version__) if formato == "txt" else pendencias.como_csv(itens)
+        nome = f"perguntas-sem-resposta-{datetime.now():%Y-%m-%d}.{formato}"
+        return Response(conteudo.encode("utf-8"), media_type="text/csv" if formato == "csv" else "text/plain",
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    @app.post("/api/pendencias/registro")
+    def registro_pendencias(pedido: PedidoPendencias):
+        assistente.ligar_pendencias(pedido.ligado)
+        return {"ligado": assistente.anotar_pendencias}
+
+    @app.delete("/api/pendencias")
+    def apagar_pendencias():
+        return {"apagadas": banco.apagar_pendencias()}
+
+    @app.delete("/api/pendencias/{pendencia_id}")
+    def apagar_pendencia(pendencia_id: int):
+        if not banco.apagar_pendencias(pendencia_id):
+            raise HTTPException(404, "Pergunta não encontrada.")
+        return {"apagadas": 1}
 
     @app.post("/api/resetar")
     def resetar(pedido: PedidoReset):

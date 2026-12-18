@@ -119,6 +119,7 @@ class Leitura:
     trechos: list[Trecho] = field(default_factory=list)
     dados: dict[str, list[str]] = field(default_factory=dict)    # chave → valores ditos pela pessoa
     rotulos: dict[str, str] = field(default_factory=dict)        # "chave=valor" → como dizer isso
+    ditos: dict[str, str] = field(default_factory=dict)          # chave → as palavras da pessoa ("cerveja")
 
     def com_papel(self, papel: str) -> list[Trecho]:
         return [t for t in self.trechos if t.papel == papel]
@@ -180,7 +181,8 @@ def _padrao(forma: str) -> re.Pattern:
     return re.compile(r"(?<!nao )(?<!\w)" + "".join(partes).rstrip())
 
 
-def ler_dados(mensagem: str, declarados: list[dict[str, Any]]) -> tuple[dict[str, list[str]], dict[str, str]]:
+def ler_dados(mensagem: str, declarados: list[dict[str, Any]],
+              ditos: dict[str, str] | None = None) -> tuple[dict[str, list[str]], dict[str, str]]:
     """
     Os dados do caso ditos na mensagem. `declarados` são as linhas `D:` dos
     addons: {"chave", "valor", "rotulo", "formas"}. Uma negação logo antes
@@ -190,7 +192,10 @@ def ler_dados(mensagem: str, declarados: list[dict[str, Any]]) -> tuple[dict[str
     rotulos: dict[str, str] = {}
     texto = " ".join(normalizar(mensagem).split()) + " "
     for d in declarados:
-        if any(_padrao(f).search(texto) for f in d["formas"]):
+        achado = next((m for f in d["formas"] if (m := _padrao(f).search(texto))), None)
+        if achado:
+            if ditos is not None and "*" not in achado.group() and d["chave"] not in ditos:
+                ditos[d["chave"]] = achado.group().strip()
             valores = dados.setdefault(d["chave"], [])
             if d["valor"] not in valores:
                 valores.append(d["valor"])
@@ -308,5 +313,47 @@ def ler(mensagem: str, declarados: list[dict[str, Any]] | None = None) -> Leitur
         perguntas += t.papel == "pergunta"
         if perguntas > MAX_PERGUNTAS and t.papel == "pergunta":
             leitura.trechos.remove(t)
-    leitura.dados, leitura.rotulos = ler_dados(mensagem, declarados or [])
+    leitura.dados, leitura.rotulos = ler_dados(mensagem, declarados or [], leitura.ditos)
     return leitura
+
+
+# ------------------------------------------------------------------ pedido pronto para a ferramenta (2.25)
+_LACUNA = re.compile(r"\{(\w+)\}")
+_OPCIONAL = re.compile(r"\[([^\[\]]*)\]")
+_NOMES = {"cliente": {"consumidor": "consumidor final", "empresa": "empresa"},
+          "finalidade": {"uso": "uso", "revenda": "empresa"},
+          "quem": {"industria": "indústria", "comercio": "comércio"}}
+
+
+def valores_do_caso(mensagem: str, dados: dict[str, list[str]], ditos: dict[str, str]) -> dict[str, str]:
+    """O que preenche um pedido: {produto} como a pessoa disse, {origem}/{destino} pela frase, {data}, {cliente}, {quem}."""
+    from aprendiz.capacidades.ponte import _distribuir_ufs, extrair_ufs
+    valores: dict[str, str] = {}
+    if ditos.get("item"):                       # o produto como a pessoa disse ("cerveja"), das linhas D: item=…
+        valores["produto"] = ditos["item"]
+    ufs = _distribuir_ufs(extrair_ufs(mensagem)[0], [("origem", "origem"), ("destino", "destino")])
+    valores.update(ufs)
+    anos = [int(a) for a in dados.get("ano") or [] if a.isdigit() and int(a) >= 2027]
+    valores["data"] = f"01/07/{max(anos) if anos else 2027}"
+    for chave in ("finalidade", "cliente"):
+        for valor in dados.get(chave) or []:
+            if valor in _NOMES[chave]:
+                valores["cliente"] = _NOMES[chave][valor]
+    for valor in dados.get("quem") or []:
+        valores["quem"] = _NOMES["quem"].get(valor, valor)
+    return valores
+
+
+def preencher_comando(modelo: str, valores: dict[str, str]) -> str | None:
+    """
+    "compara o imposto [de {produto}] [de {origem}] entre hoje e {data}": o trecho entre colchetes some
+    se faltar o dado de dentro; uma lacuna fora dos colchetes sem dado invalida o pedido (None).
+    """
+    def opcional(m: re.Match) -> str:
+        trecho = m.group(1)
+        return trecho if all(n in valores for n in _LACUNA.findall(trecho)) else ""
+    texto = _OPCIONAL.sub(opcional, modelo)
+    if any(n not in valores for n in _LACUNA.findall(texto)):
+        return None
+    texto = _LACUNA.sub(lambda m: valores[m.group(1)], texto)
+    return " ".join(texto.replace(" ,", ",").split()) or None

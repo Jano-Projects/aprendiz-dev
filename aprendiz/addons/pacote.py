@@ -557,12 +557,13 @@ def _validar_raciocinio(bruto: dict[str, Any], i: int) -> dict[str, Any]:
 
         "breve": "a resposta em uma ou duas frases"
         "fazer": "o que fazer na ferramenta"
+        "comando": "pedido à ferramenta, com o caso: compara o imposto [de {produto}] [de {origem}] entre hoje e {data}"
         "regras": [{"se": "regime=simples; ano>=2027", "texto": "o que vale nesse caso"}]
         "dados": [{"chave": "regime", "valor": "simples", "rotulo": "Simples Nacional",
                    "formas": ["sou do simples", "optante do simples"]}]
     """
     novo: dict[str, Any] = {}
-    for campo in ("breve", "fazer"):
+    for campo in ("breve", "fazer", "comando"):
         if bruto.get(campo):
             novo[campo] = _limpar(bruto[campo], MAX_BREVE, f"{campo} (nº {i})")
     for campo in ("regras", "dados"):

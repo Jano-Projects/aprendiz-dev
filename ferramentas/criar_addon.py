@@ -130,6 +130,9 @@ def ler_perguntas(caminho: Path) -> list[dict]:
     Raciocínio (2.24), opcional, também com F: e antes do R::
         B:          a resposta breve, para quando a pergunta tem várias partes
         E:          o que fazer na ferramenta (o próximo passo)
+        C:          um pedido pronto para a ferramenta, preenchido com o caso (2.25):
+                    "compara o imposto [de {produto}] [de {origem}] [para {destino}] entre hoje e {data}"
+                    ([...] some se faltar o dado de dentro; veja docs/guias/addons.md)
         S:          uma regra com condição: "regime=simples; ano>=2027 | texto"
         D:          um dado do caso e como a pessoa o diz:
                     "regime=simples | Simples Nacional | sou do simples, optante do simples"
@@ -151,7 +154,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
     def fechar():
         nonlocal formas, traducoes, resposta, variedade, teia
         if teia and not teia.get("ref"):
-            raise SystemExit(f"{caminho.name}: bloco com A:/Q:/N:/B:/E:/S:/D: sem F: perto de {formas[:1]!r}")
+            raise SystemExit(f"{caminho.name}: bloco com A:/Q:/N:/B:/E:/C:/S:/D: sem F: perto de {formas[:1]!r}")
         if formas and resposta:
             item = {"pergunta": formas[0], "conteudo": "\n".join(resposta).strip(), "tipo": tipo}
             if formas[1:]:
@@ -163,7 +166,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             if teia:
                 item["teia"] = {"ref": teia["ref"], "assuntos": teia.get("assuntos", []),
                                 "porques": teia.get("porques", []), "raiz": teia.get("raiz", False),
-                                **{c: teia[c] for c in ("breve", "fazer", "regras", "dados") if teia.get(c)}}
+                                **{c: teia[c] for c in ("breve", "fazer", "comando", "regras", "dados") if teia.get(c)}}
             pares.append(item)
         elif formas or resposta or traducoes:
             raise SystemExit(f"{caminho.name}: bloco incompleto perto de "
@@ -177,7 +180,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             em_codigo = linha.count("```") % 2 == 0
             continue
         prefixo = linha[:2].upper()
-        if prefixo in ("F:", "A:", "Q:", "N:", "B:", "E:", "S:", "D:") and resposta:
+        if prefixo in ("F:", "A:", "Q:", "N:", "B:", "E:", "S:", "D:", "C:") and resposta:
             prefixo = ""   # a teia vem ANTES do R:; depois dele, é texto da resposta
         if linha.lstrip().startswith("#"):
             continue
@@ -202,8 +205,8 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             teia["raiz"] = linha[2:].strip().lower() == "raiz"
         elif prefixo == "Q:":
             teia.setdefault("porques", []).append(ler_porque(linha[2:], caminho.name, numero))
-        elif prefixo in ("B:", "E:"):
-            teia["breve" if prefixo == "B:" else "fazer"] = linha[2:].strip()
+        elif prefixo in ("B:", "E:", "C:"):
+            teia[{"B:": "breve", "E:": "fazer", "C:": "comando"}[prefixo]] = linha[2:].strip()
         elif prefixo == "S:":
             se, _, texto = linha[2:].partition("|")
             teia.setdefault("regras", []).append({"se": se.strip(), "texto": texto.strip()})
@@ -223,7 +226,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             em_codigo = linha.count("```") % 2 == 1
         else:
             raise SystemExit(f"{caminho.name}, linha {numero}: esperava 'P:', 'V:', 'T:', "
-                             "'L:', 'F:', 'A:', 'Q:', 'N:', 'B:', 'E:', 'S:', 'D:' ou 'R:'.")
+                             "'L:', 'F:', 'A:', 'Q:', 'N:', 'B:', 'E:', 'C:', 'S:', 'D:' ou 'R:'.")
     if em_codigo:
         raise SystemExit(f"{caminho.name}: bloco de código (```) aberto e não fechado.")
     fechar()

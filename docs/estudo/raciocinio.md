@@ -48,7 +48,7 @@ os assuntos pedidos e nenhum intruso.
 
 | Conjunto | 2.23 + addon 1.2 | 2.24 + addon 2.0 |
 |---|---|---|
-| Calculadora, perguntas usadas no ajuste | 26 de 101 (45 trocadas) | 93 de 101 (1 trocada) |
+| Calculadora, perguntas usadas no ajuste | 26 de 101 (45 trocadas) | 94 de 101 (nenhuma trocada) |
 | Calculadora, inéditas | 4 de 12 (3 trocadas) | 5 de 12 (2 trocadas) |
 | JasperLivre, perguntas usadas no ajuste | 3 de 13 (5 trocadas) | 9 de 13 (nenhuma trocada) |
 
@@ -57,6 +57,8 @@ mostram o que esperar de uma pergunta com palavras que o addon ainda não tem. O
 JasperLivre não mudou: o ganho da terceira linha é só do motor. O motor não entende o que
 ninguém escreveu: o caminho para subir esse número é levar as perguntas reais que falharam para as linhas
 `P:` do addon. Uma pergunta inédita usada para ajustar passa para o lote `ajuste`, e outra entra no lugar.
+Desde a 2.25, o próprio Aprendiz anota as perguntas que ficaram sem resposta na ferramenta (veja
+[Melhorar o addon](../guias/addons.md#melhorar-o-addon-com-as-perguntas-sem-resposta-225)).
 
 ## Escrever um addon para isso
 

@@ -71,6 +71,13 @@ Campos:
 
 Tipos de parâmetro: `texto`, `inteiro`, `decimal`, `booleano`, `data` (`AAAA-MM-DD`), `lista` (com `"itens": {tipo}`), `escolha` (com `"opcoes": [...]`).
 
+Desde o Aprendiz 2.25 há também `uf`: a sigla de um estado (`SP`, `BA`), reconhecida pela sigla ou pelo nome
+("São Paulo", "para a Bahia"). Com `"lado": "origem"` ou `"lado": "destino"`, o Aprendiz decide qual estado vai
+em cada parâmetro pelo que vem antes: *de*, *do*, *da*, *saindo de* indicam a origem; *para* (mesmo com palavras no
+meio, como "para empresas do Paraná") indica o destino. Um estado só, sem lado, vale para os dois. Siglas em
+minúsculas só contam depois de *de* ou *para*, para não confundir "a" e "o" com estados. Um Aprendiz anterior à
+2.25 ignora o tipo e deixa o parâmetro sem preencher, por isso ele deve ser opcional.
+
 Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um só):
 
 - o texto depois de **dois-pontos** vai exatamente como foi escrito: *usa esta consulta: select nome, valor
@@ -127,6 +134,13 @@ nada a implementar do lado dela. Ações com `confirmar: true` pedem confirmaç�
 O assistente pode aprender frases de cada pessoa para uma ação (*quando eu disser fecha a conta, é calcula a
 nota*). Elas ficam no banco do assistente, junto dos `exemplos` do manifesto na hora de reconhecer o pedido,
 e não mudam o manifesto nem a ferramenta.
+
+### Desempate
+
+Quando duas ações empatam na nota, vale a de exemplo mais parecido com a frase inteira: "resume a conferência da
+nota" vai para `resumir_conferencia`, não para `resumir_nota` (2.25). Uma frase sem interrogação que forma um
+comando completo e começa como os exemplos da ação ("compara o imposto… quem vende é a indústria") é comando,
+mesmo com um "quem" no meio.
 
 ### Dúvida ou comando
 Desde a 2.24, uma mensagem com várias partes ou que conta um caso é lida antes da Ponte (veja

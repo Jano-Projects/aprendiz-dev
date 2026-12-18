@@ -34,6 +34,8 @@ from aprendiz.memoria.banco import teia_de
 
 PESO_BUSCA = 0.45        # a busca de sempre soma: quando as duas contas concordam, há mais segurança
 DIZ_TUDO = 2.7           # quantas palavras bem raras no addon fazem uma parte se explicar sozinha
+DIZ_SOZINHA = 0.5        # a partir daqui a parte tem assunto próprio...
+PROPRIA = 0.5            # ...e precisa desta nota sozinha para ser respondida
 CONHECE = 0.3            # fração do assunto da parte que algum conhecimento precisa ter
 CONTINUA = 0.6           # "e até quando ele existe?" diz menos do que parece
 PESO_ANTERIOR = 0.25     # e tende à mesma resposta da parte anterior
@@ -134,6 +136,8 @@ class RaciocinioMixin:
         if not achados and leitura.aberta:
             faltaram = []
         texto, fontes = self._montar(leitura, dados, achados, regras, faltaram)
+        if faltaram:
+            etapas.meta["sem_resposta"] = [p.texto for p in faltaram]   # vira pergunta sem resposta (2.25)
         etapas.marcar("Raciocínio", {
             "partes": [f"{' + '.join(p.texto for p in a.partes)} → {self._titulo(a.doc)}" for a in achados],
             "regras": [r["se"] for _, r in regras], "sem resposta": [p.texto for p in faltaram]})
@@ -178,6 +182,12 @@ class RaciocinioMixin:
         dúvida longa, "o que muda na nota" não é "o que tem na nota".
         """
         self.ponte.frases_do_dono = self._frases_da_ponte()
+        # Comando completo, sem interrogação: "compara a cerveja de SP para BA entre hoje e 01/03/2027, quem vende é
+        # a indústria" tem um "quem" no meio, mas não pergunta nada (2.25).
+        if "?" not in mensagem:
+            inteiro = self.ponte.interpretar(mensagem, ferramenta)
+            if inteiro is not None and not inteiro.falta and self._comeca_como_a_acao(mensagem, inteiro):
+                return True
         if len(leitura.trechos) == 1:
             pedido = self.ponte.interpretar(mensagem, ferramenta)
             return pedido is not None and not self._e_duvida(mensagem, pedido)
@@ -192,6 +202,13 @@ class RaciocinioMixin:
         valores = {p for v in pedido.parametros.values() for p in normalizar(str(v)).split()}
         dito = " ".join(p for p in normalizar(texto).split() if p not in valores and not p.isdigit())
         return any(fuzz.token_sort_ratio(dito, normalizar(e)) >= SEMELHANCA_COMANDO for e in acao.get("exemplos", []))
+
+    def _comeca_como_a_acao(self, mensagem: str, pedido) -> bool:
+        """"compara o imposto…" abre como os exemplos de comparar_tributacao; "Sou do Simples…" não abre como resumir_nota."""
+        acao = next((a for a in (self.ponte.manifesto(pedido.ferramenta) or {}).get("acoes", [])
+                     if a.get("nome") == pedido.acao), {})
+        primeira = (raciocinio.normalizar(mensagem).split() or [""])[0]
+        return any((raciocinio.normalizar(e).split() or [None])[0] == primeira for e in acao.get("exemplos", []))
 
     def _e_duvida(self, mensagem: str, pedido) -> bool:
         """
@@ -276,6 +293,12 @@ class RaciocinioMixin:
                        / (DIZ_TUDO * indice.maxima))
             if parte.continua:
                 diz *= CONTINUA
+            # Diz o bastante para ficar de pé e, sozinha, não chega perto de nada: o resto da mensagem não pode
+            # responder por ela ("o que muda na nota e quem descobriu o Brasil?": "Brasil" está no addon, o assunto não).
+            if (parte.papel == "pergunta" and diz >= DIZ_SOZINHA
+                    and max((n for n, _, _ in notas.values()), default=0.0) < PROPRIA):
+                faltaram.append(parte)
+                continue
             # O que ela não diz costuma estar logo antes: "Nosso servidor não tem internet. Ela abre assim?"
             perto = indice.notas(self._com_o_que_veio_antes(parte, leitura)) if diz < 1 else {}
             soma = {i: diz * notas.get(i, (0.0,))[0] + (1 - diz) * perto.get(i, (0.0,))[0]

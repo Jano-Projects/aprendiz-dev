@@ -73,6 +73,11 @@ class AjusteMixin:
         self._avaliar_fonte(meta["pergunta"], meta["fontes"][0]["id"], util,
                             "util" if util else "nao_util", treinar=False)
         meta["avaliacao"] = "util" if util else "nao_util"
+        if not util and meta.get("ferramenta"):    # 2.25: 👎 no modo ferramenta é pergunta mal respondida
+            titulos = ", ".join(f.get("titulo", "") for f in meta["fontes"])
+            if self._anotar_pendencias(meta, meta["ferramenta"],
+                                       [("nao_ajudou", meta["pergunta"], f"respondeu: {titulos}")]):
+                meta["pendencia"] = True
         self.banco.atualizar_meta_mensagem(mensagem_id, meta)
         self.ajustar_pessoal()
         return {"avaliacao": meta["avaliacao"], "ajuste": self.estado_ajuste()}

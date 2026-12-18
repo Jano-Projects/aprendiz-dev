@@ -249,9 +249,37 @@ R: (o texto completo)
   estados diferentes foram citados).
 - Escreva muitas linhas `P:` do jeito que as pessoas falam, inclusive sem os termos da tela: é o que mais
   ajuda a achar a resposta.
-- Um addon com essas linhas precisa de `"app": {"versao_minima": "2.24.0"}`.
+- `C:` um **pedido pronto** para a ferramenta (2.25). O Aprendiz preenche com o caso da pessoa e mostra como
+  botão abaixo da resposta; um clique envia o pedido. Lacunas: `{produto}` (como a pessoa disse, de um `D:
+  item=…`), `{origem}` e `{destino}` (estados da frase), `{data}` (1º de julho do ano citado, a partir de 2027;
+  sem ano, 2027), `{cliente}` (dos dados `cliente`/`finalidade`) e `{quem}` (do dado `quem`). Um trecho entre
+  colchetes some quando falta a lacuna de dentro; uma lacuna fora dos colchetes sem valor cancela o botão. O
+  botão só aparece se a Ponte reconhecer o pedido pronto, e no máximo dois por resposta:
+
+  ```
+  C: compara o imposto [de {produto}] [de {origem}] [para {destino}] entre hoje e {data}[, para {cliente}]
+  ```
+- Um addon com essas linhas precisa de `"app": {"versao_minima": "2.24.0"}`. Com `C:`, use 2.25.0.
 - No addon de uma ferramenta, o manifesto da fonte diz a versão que ele acompanha
   (`"ferramenta": {"id": "calculadora-rtc", "versao": "2.0.0"}`), e a homologação acusa quando ela fica para trás.
+
+### Melhorar o addon com as perguntas sem resposta (2.25)
+
+O motor só acha o que alguém escreveu no addon. As perguntas que ficaram sem resposta na ferramenta, com as
+palavras de quem perguntou, mostram o que falta:
+
+1. Quem usa baixa o arquivo em *Configurações → Perguntas sem resposta → Baixar para o addon (.txt)* e o envia a
+   quem mantém o addon. Revise antes: números longos e e-mails já saem trocados, mas um nome de cliente, não.
+2. Para cada linha `P:`, ache o `F:` que responde aquilo e copie a linha para ele. Se nenhum responde, escreva um
+   `F:` novo, com a resposta tirada da documentação da ferramenta.
+3. Confira antes de gerar o `.aprendiz`:
+   ```
+   python ferramentas/conferir_pendencias.py perguntas-sem-resposta.txt --fonte ../aprendiz-addons/fontes/aplicacao-calculadora-rtc
+   ```
+   Cada pergunta aparece com o assunto que a respondeu. Respondida pelo `F:` errado, ponha a linha `P:` no certo;
+   não acrescente mais linhas ao errado.
+4. Leve algumas das perguntas reais para o lote `inedito` de `tests/dados/raciocinio/casos.json`: é ele que mede o
+   que esperar de uma pergunta nova.
 
 ## Pacote de addons (2.3)
 

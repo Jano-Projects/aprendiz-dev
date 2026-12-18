@@ -77,6 +77,80 @@ _VAZIAS = {
     "hoje", "amanha", "ontem", "ai", "aqui", "agora", "isso", "esse", "essa", "este", "esta",
 }
 
+# Estados (tipo "uf", 2.25): pelo nome ou pela sigla.
+_ESTADOS = {
+    "acre": "AC", "alagoas": "AL", "amapa": "AP", "amazonas": "AM", "bahia": "BA", "ceara": "CE",
+    "distrito federal": "DF", "espirito santo": "ES", "goias": "GO", "maranhao": "MA", "mato grosso do sul": "MS",
+    "mato grosso": "MT", "minas gerais": "MG", "minas": "MG", "paraiba": "PB", "parana": "PR", "pernambuco": "PE",
+    "piaui": "PI", "rio de janeiro": "RJ", "rio grande do norte": "RN", "rio grande do sul": "RS", "rondonia": "RO",
+    "roraima": "RR", "santa catarina": "SC", "sao paulo": "SP", "sergipe": "SE", "tocantins": "TO",
+}
+_SIGLAS = frozenset([*_ESTADOS.values(), "PA"])
+_PARA = frozenset({"para", "pra", "ate", "destino", "cliente"})
+_DE = frozenset({"de", "do", "da", "desde", "origem", "saindo", "sai"})
+_LUGAR = frozenset({"em", "no", "na"})
+
+
+def extrair_ufs(mensagem: str) -> tuple[list[tuple[str, str | None]], str]:
+    """
+    Os estados citados, na ordem, com o lado que a frase indica ("destino" depois de "para", "origem"
+    depois de "de"), e a mensagem sem eles. Sigla em minúsculas só conta logo depois de "de" ou "para"
+    ("de sp para ba"); "Pará" só com acento, porque "para" é preposição.
+    """
+    palavras = [(m.start(), m.end(), m.group()) for m in re.finditer(r"[\wÀ-ÿ'-]+", mensagem)]
+    norm = [normalizar(p) for _, _, p in palavras]
+    achados, usadas, i = [], set(), 0
+    while i < len(palavras):
+        uf, tamanho = None, 1
+        for nome in sorted(_ESTADOS, key=lambda n: -len(n.split())):
+            partes = nome.split()
+            if norm[i:i + len(partes)] == partes:
+                uf, tamanho = _ESTADOS[nome], len(partes)
+                break
+        original = palavras[i][2]
+        recuo = 2 if i >= 2 and norm[i - 1] in ("a", "o") else 1      # "para a Bahia", "para o Pará"
+        anterior = norm[i - recuo] if i >= recuo else ""
+        if uf is None and original == "Pará":
+            uf = "PA"
+        if uf is None and original.upper() in _SIGLAS and (original.isupper() or anterior in _PARA | _DE):
+            uf = original.upper()
+        if uf:
+            lado = "destino" if anterior in _PARA else "origem" if anterior in _DE else None
+            # "para empresas do Paraná", "para um mercado na Bahia": o "para" de pouco antes manda.
+            if lado != "destino" and anterior in _DE | _LUGAR and _PARA & set(norm[max(0, i - recuo - 3):i - recuo]):
+                lado = "destino"
+            achados.append((uf, lado))
+            usadas.update(range(i - (recuo if lado else 0), i + tamanho))
+            i += tamanho
+        else:
+            i += 1
+    if not achados:
+        return [], mensagem
+    resto, fim = [], 0
+    for j, (ini, fim_palavra, _) in enumerate(palavras):
+        if j in usadas:
+            resto.append(mensagem[fim:ini])
+            fim = fim_palavra
+    resto.append(mensagem[fim:])
+    return achados, " ".join("".join(resto).split())
+
+
+def _distribuir_ufs(achados: list[tuple[str, str | None]], nomes: list[tuple[str, str | None]]) -> dict[str, str]:
+    """Cada parâmetro uf recebe um estado: primeiro os que dizem o lado ("lado" no manifesto), depois na ordem."""
+    if len(achados) == 1 and achados[0][1] is None:      # "quanto é em MG": a operação é dentro do estado
+        return {nome: achados[0][0] for nome, _ in nomes}
+    livres, valores = list(achados), {}
+    for nome, lado in nomes:
+        escolhido = next((a for a in livres if lado and a[1] == lado), None)
+        if escolhido:
+            valores[nome] = escolhido[0]
+            livres.remove(escolhido)
+    for nome, _ in nomes:
+        if nome not in valores and livres:
+            valores[nome] = livres.pop(0)[0]
+    return valores
+
+
 # 2026-03-01 | 01/03/2027 | 1/3 | hoje | amanhã | ontem
 _DATA = re.compile(
     r"\b(?:(\d{4})-(\d{1,2})-(\d{1,2})"
@@ -330,7 +404,7 @@ class Ponte:
         if not alvo:
             return None
         curta = len(alvo.split()) < 3   # "soma" casaria com tudo no token_set
-        melhor, nota, do_dono = None, 0, False
+        melhor, nota, do_dono, inteira = None, 0, False, 0
         ensinadas = self.frases_do_dono.get(ferramenta, {})
         for acao in manifesto.get("acoes", []):
             proprias = ensinadas.get(acao.get("nome"), [])
@@ -347,8 +421,11 @@ class Ponte:
                 elif (base.split()[:1] == alvo.split()[:1]
                       and alvo.split()[0] in {normalizar(str(w)) for w in acao.get("palavras", [])}):
                     n = max(n, LIMIAR_ACAO)
-                if n > nota:
-                    melhor, nota, do_dono = acao, int(n), exemplo in proprias
+                # Empate (as duas frases "contêm" a mensagem): vale a mais parecida por inteiro. "resume a
+                # conferência da nota" é resumir_conferencia, e não "resume a nota" com palavras a mais (2.25).
+                completa = fuzz.token_sort_ratio(alvo, base)
+                if int(n) > nota or (int(n) == nota and completa > inteira):
+                    melhor, nota, do_dono, inteira = acao, int(n), exemplo in proprias, completa
         if melhor is None or nota < LIMIAR_ACAO:
             return None
         # Uma frase que o próprio dono ensinou dispensa as `palavras` da ação ("fecha a conta" → calcular_nota).
@@ -415,6 +492,11 @@ class Ponte:
         return max(candidatos, key=len) if candidatos else None
 
     def _preencher(self, pedido: Pedido, acao: dict[str, Any], mensagem: str) -> None:
+        # Estados (2.25): saem da frase antes de tudo, para não virarem parte do nome do produto.
+        ufs = [(n, e.get("lado")) for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "uf"]
+        if ufs:
+            achados, mensagem = extrair_ufs(mensagem)
+            pedido.parametros.update(_distribuir_ufs(achados, ufs))
         datas, sem_datas = extrair_datas(mensagem, self._hoje())
         numeros = extrair_numeros(sem_datas)
         palavras = set(normalizar(mensagem).split())
@@ -437,6 +519,10 @@ class Ponte:
             usadas = {t for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "escolha"
                       and n in pedido.parametros for t in normalizar(str(pedido.parametros[n])).split()}
             if usadas:
+                # Um trecho curto depois da vírgula que só diz a opção sai inteiro: ", quem vende é a indústria" (2.25).
+                partes = mensagem.split(",")
+                mensagem = ",".join([partes[0]] + [p for p in partes[1:]
+                                                   if not (len(p.split()) <= 6 and usadas & set(normalizar(p).split()))])
                 mensagem = " ".join(w for w in mensagem.split() if normalizar(w).strip(" ?!.,") not in usadas)
             valor = self.texto_que_sobra(mensagem, acao)
             if valor:

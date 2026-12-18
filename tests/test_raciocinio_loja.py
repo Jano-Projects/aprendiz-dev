@@ -28,7 +28,7 @@ CASOS = {f: c for f, c in json.loads((DADOS / "raciocinio" / "casos.json").read_
          if not f.startswith("_")}
 ESSENCIAIS = ["compreensao-portugues", "dialogo-portugues", "vetores-portugues", "portugues-brasil"]
 # (ferramenta, lote): (piso de respostas certas, teto de respostas trocadas)
-PISOS = {("calculadora-rtc", "ajuste"): (91, 2), ("calculadora-rtc", "inedito"): (5, 2),
+PISOS = {("calculadora-rtc", "ajuste"): (92, 1), ("calculadora-rtc", "inedito"): (5, 2),
          ("jasperlivre", "ajuste"): (8, 1)}
 
 

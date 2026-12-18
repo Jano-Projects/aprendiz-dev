@@ -6,6 +6,30 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.25.0] - 2026-12-18
+
+### Adicionado
+- **Perguntas sem resposta.** Dentro de uma ferramenta, o Aprendiz anota o que não soube responder, o que respondeu
+  sem certeza, a parte de uma pergunta complexa que ficou sem resposta e a resposta marcada com 👎. Em
+  *Configurações → Perguntas sem resposta*, o dono vê a lista e baixa um `.txt` com linhas `P:` prontas para o
+  addon, ou uma planilha `.csv`. Tudo fica no computador: números longos (CNPJ, CPF, chave da nota) e e-mails são
+  trocados por `[número]` e `[e-mail]`, a mesma pergunta só aumenta a contagem e as conversas fora das ferramentas
+  nunca são anotadas. Dá para desligar e apagar a lista. Veja `docs/guias/addons.md`.
+- **Pedido pronto abaixo da resposta.** Quando a dúvida tem um cálculo por trás, a resposta traz um botão com o
+  pedido já preenchido com o caso da pessoa: "Vendo cerveja de SP para a Bahia…" ganha *compara o imposto de
+  cerveja de SP para BA entre hoje e 01/07/2027, quem vende: indústria*. Vem das linhas `C:` do addon.
+- **Estados na frase da Ponte**: parâmetro do tipo `uf`, com origem e destino pelo jeito de dizer ("de SP para a
+  Bahia", "para empresas do Paraná"). Veja `docs/referencia/ponte.md`.
+- `ferramentas/conferir_pendencias.py`: monta o addon direto da pasta-fonte e mostra quais perguntas do arquivo
+  exportado passaram a ter resposta, e de qual assunto.
+
+### Corrigido
+- Duas ações empatadas na Ponte: vale a de exemplo mais parecido ("resume a conferência da nota" não é mais
+  "resume a nota").
+- Um comando completo sem interrogação com um "quem" no meio ("…quem vende é a indústria") era lido como dúvida.
+- Numa pergunta complexa, uma parte com assunto próprio que o addon não conhece ("o que muda na nota e quem
+  descobriu o Brasil?") era respondida pelo resto da mensagem. Agora aparece como sem resposta (e é anotada).
+
 ## [2.24.0] - 2026-12-17
 
 ### Adicionado

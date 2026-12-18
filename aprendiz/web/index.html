@@ -467,6 +467,24 @@
       </section>
 
       <section class="secao">
+        <h3>Perguntas sem resposta</h3>
+        <p class="ajuda">Dentro de uma ferramenta (Calculadora RTC, JasperLivre), o Aprendiz anota o que não
+          soube responder, o que respondeu sem certeza e o que você marcou com 👎. As conversas fora das ferramentas
+          nunca são anotadas. Tudo fica neste computador: números longos (CNPJ, CPF, chave da nota) e e-mails são
+          trocados por <code>[número]</code> e <code>[e-mail]</code>. Envie o arquivo a quem mantém o addon para ele
+          aprender essas perguntas.</p>
+        <label class="opcao-instalar"><input type="checkbox" id="pendencias-ligado">
+          <span><strong>Anotar as perguntas sem resposta</strong><small>só no modo ferramenta</small></span></label>
+        <dl class="dados" id="dados-pendencias"></dl>
+        <ul class="lista-pendencias" id="lista-pendencias"></ul>
+        <div class="linha-botoes">
+          <button class="botao" id="btn-pendencias-txt"><svg class="ic"><use href="#i-exportar"/></svg> Baixar para o addon (.txt)</button>
+          <button class="botao" id="btn-pendencias-csv"><svg class="ic"><use href="#i-exportar"/></svg> Baixar planilha (.csv)</button>
+          <button class="botao" id="btn-pendencias-apagar"><svg class="ic"><use href="#i-reset"/></svg> Apagar a lista</button>
+        </div>
+      </section>
+
+      <section class="secao">
         <h3>Levar para outro aparelho</h3>
         <p class="ajuda">Gera um arquivo com <b>tudo</b>: o que você ensinou, conversas, addons,
           configurações, o ajuste pessoal e o cofre (que continua cifrado e abre com a mesma senha).

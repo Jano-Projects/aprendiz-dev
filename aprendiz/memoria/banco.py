@@ -191,6 +191,23 @@ CREATE TABLE IF NOT EXISTS avaliacoes (
     origem          TEXT NOT NULL,     -- util, nao_util, nao_era_isso, correcao
     criada_em       TEXT NOT NULL
 );
+
+-- Perguntas sem resposta (2.25): o que o Aprendiz não soube responder no modo
+-- ferramenta, para o dono exportar e melhorar o addon (core/pendencias.py).
+CREATE TABLE IF NOT EXISTS pendencias (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chave        TEXT NOT NULL UNIQUE,  -- ferramenta + pergunta normalizada
+    ferramenta   TEXT NOT NULL,
+    addon        TEXT NOT NULL DEFAULT '',
+    versao_addon TEXT NOT NULL DEFAULT '',
+    motivo       TEXT NOT NULL,
+    texto        TEXT NOT NULL,         -- a pergunta (ou a parte dela) que faltou
+    detalhe      TEXT NOT NULL DEFAULT '',
+    vezes        INTEGER NOT NULL DEFAULT 1,
+    versao_app   TEXT NOT NULL,
+    criada_em    TEXT NOT NULL,
+    ultima_em    TEXT NOT NULL
+);
 """
 
 
@@ -372,6 +389,36 @@ class Banco:
     def apagar_avaliacoes(self) -> int:
         return self._executar("DELETE FROM avaliacoes").rowcount
 
+    # ------------------------------------------------------------------ perguntas sem resposta (2.25)
+    def registrar_pendencia(self, chave: str, dados: dict[str, Any], maximo: int) -> None:
+        """Anota (ou conta mais uma vez) uma pergunta sem resposta; passando do máximo, sai a mais antiga."""
+        momento = agora()
+        with self._trava:
+            c = self._con
+            c.execute(
+                "INSERT INTO pendencias (chave, ferramenta, addon, versao_addon, motivo, texto, detalhe, "
+                "versao_app, criada_em, ultima_em) VALUES (:chave, :ferramenta, :addon, :versao_addon, :motivo, "
+                ":texto, :detalhe, :versao_app, :momento, :momento) ON CONFLICT(chave) DO UPDATE SET "
+                "vezes = vezes + 1, ultima_em = excluded.ultima_em, motivo = excluded.motivo, "
+                "detalhe = excluded.detalhe, addon = excluded.addon, versao_addon = excluded.versao_addon, "
+                "versao_app = excluded.versao_app",
+                {**dados, "chave": chave, "momento": momento})
+            c.execute("DELETE FROM pendencias WHERE id NOT IN "
+                      "(SELECT id FROM pendencias ORDER BY ultima_em DESC LIMIT ?)", (maximo,))
+            c.commit()
+
+    def listar_pendencias(self, ferramenta: str | None = None) -> list[dict[str, Any]]:
+        """As mais recentes primeiro."""
+        if ferramenta:
+            return self._consultar("SELECT * FROM pendencias WHERE ferramenta = ? ORDER BY ultima_em DESC",
+                                   (ferramenta,))
+        return self._consultar("SELECT * FROM pendencias ORDER BY ultima_em DESC")
+
+    def apagar_pendencias(self, id: int | None = None) -> int:
+        if id is None:
+            return self._executar("DELETE FROM pendencias").rowcount
+        return self._executar("DELETE FROM pendencias WHERE id = ?", (id,)).rowcount
+
     # ------------------------------------------------------------------ sementes
     def semear(self) -> None:
         """Grava o banco de linguagem inicial (só na primeira execução)."""
@@ -453,6 +500,7 @@ class Banco:
                 c.execute("DELETE FROM avaliacoes")
                 c.execute("DELETE FROM meta WHERE chave = 'calibrado.pessoal'")
             if conversas:
+                c.execute("DELETE FROM pendencias")   # são trechos das conversas
                 c.execute("DELETE FROM mensagens")
                 apagados["conversas"] = c.execute("DELETE FROM conversas").rowcount
             if linguagem:

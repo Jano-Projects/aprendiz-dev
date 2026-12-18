@@ -44,7 +44,12 @@ from aprendiz.capacidades.ponte import Ponte
 from aprendiz.core.expressao import Expressao
 from aprendiz.core.padroes import Padroes
 from aprendiz.core.teia import Teia
-from aprendiz.memoria.banco import lista_json
+from aprendiz.core import pendencias
+
+MAX_COMANDOS = 2          # pedidos prontos para a ferramenta abaixo de uma resposta (2.25)
+from aprendiz import __version__
+from aprendiz.memoria.banco import lista_json, teia_de
+from aprendiz.capacidades import raciocinio
 from aprendiz.linguagem import ClassificadorIntencoes, Linguagem, extrair_entidades
 from aprendiz.capacidades import memoria_chat
 from aprendiz.linguagem.intencoes import corrigir_para_exemplos
@@ -236,6 +241,13 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                 conversa = self.banco.obter_conversa(conversa_id) or {}
                 if self._mascarar(conversa.get("titulo") or "") != conversa.get("titulo"):
                     self.banco.renomear_conversa(conversa_id, self._mascarar(conversa["titulo"]))
+        if ferramenta:
+            meta["ferramenta"] = ferramenta
+            comandos = self._comandos_sugeridos(mensagem, contexto, tipo, fontes, ferramenta)
+            if comandos:
+                meta["comandos"] = comandos
+            if self._anotar_pendencias(meta, ferramenta, pendencias.motivos_da_resposta(meta)):
+                meta["pendencia"] = True
         msg_assistente = self.banco.adicionar_mensagem(conversa_id, "assistente",
                                                        self._mascarar(texto_resposta), meta)
         if self._segredos:
@@ -245,6 +257,54 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             "mensagem_usuario": msg_usuario,
             "mensagem": msg_assistente,
         }
+
+    # ------------------------------------------------------------------ perguntas sem resposta (2.25)
+    @property
+    def anotar_pendencias(self) -> bool:
+        return self.banco.obter_meta(pendencias.CHAVE_DESLIGADO) != "1"
+
+    def _anotar_pendencias(self, meta: dict[str, Any], ferramenta: str,
+                           motivos: list[tuple[str, str, str]]) -> bool:
+        """Guarda o que ficou sem resposta no modo ferramenta (veja core/pendencias.py). True se anotou."""
+        if not motivos or not self.anotar_pendencias:
+            return False
+        addon_id = self.ponte.addon_da_ferramenta(ferramenta) or ""
+        addon = self.banco.obter_addon(addon_id) if addon_id else None
+        for motivo, texto, detalhe in motivos:
+            texto = pendencias.limpar(self._mascarar(texto))
+            if not texto:
+                continue
+            self.banco.registrar_pendencia(pendencias.chave(texto, ferramenta), {
+                "ferramenta": ferramenta, "addon": addon_id if addon else "",
+                "versao_addon": (addon or {}).get("versao") or "", "motivo": motivo, "texto": texto,
+                "detalhe": pendencias.limpar(self._mascarar(detalhe)) if detalhe and detalhe != texto else "",
+                "versao_app": __version__}, pendencias.MAX_PENDENCIAS)
+        return True
+
+    def _comandos_sugeridos(self, mensagem: str, contexto: dict[str, Any], tipo: str, fontes: list,
+                            ferramenta: str) -> list[str]:
+        """
+        Pedidos prontos para a ferramenta (linhas C: do addon), preenchidos com o caso da pessoa: viram
+        botões abaixo da resposta. Um clique pede o cálculo; a tela só muda se a pessoa quiser (2.25).
+        """
+        if tipo not in ("conhecimento", "incerto") or not fontes or not self.ponte.manifesto(ferramenta):
+            return []
+        leitura, dados = self._ler_caso(mensagem, contexto)
+        valores = raciocinio.valores_do_caso(mensagem, dados, leitura.ditos)
+        comandos: list[str] = []
+        for fonte in fontes:
+            doc = self.banco.obter_conhecimento(fonte["id"]) or {}
+            modelo = (teia_de(doc) or {}).get("comando")
+            texto = modelo and raciocinio.preencher_comando(modelo, valores)
+            if texto and texto not in comandos and self.ponte.interpretar(texto, ferramenta):
+                comandos.append(texto)
+        return comandos[:MAX_COMANDOS]
+
+    def ligar_pendencias(self, ligado: bool) -> None:
+        if ligado:
+            self.banco.remover_meta(pendencias.CHAVE_DESLIGADO)
+        else:
+            self.banco.definir_meta(pendencias.CHAVE_DESLIGADO, "1")
 
     def addon_da_ferramenta(self, ferramenta: str | None) -> dict[str, Any] | None:
         """O addon recomendado pela ferramenta e se ele está instalado e ativo (para a tela do modo ferramenta)."""
