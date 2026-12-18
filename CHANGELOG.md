@@ -6,6 +6,24 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.26.0] - 2026-12-18
+
+### Adicionado
+- **Pedido pronto também no JasperLivre**: as linhas `C:` aceitam qualquer dado do caso pelo nome da chave, do
+  jeito que a pessoa disse. "Quero subtotal por vendedor…" ganha o botão *agrupa o relatório por vendedor*
+  (`D: campo=vendedor` → `{campo}`). Veja `docs/guias/addons.md`.
+- Homologação do JasperLivre 0.19 (ações novas da Ponte: agrupar, totais, numerar páginas, título, parâmetro e
+  conferir as fórmulas) e mais perguntas complexas do JasperLivre em `tests/dados/raciocinio/casos.json`.
+
+### Corrigido
+- **Homologação vermelha ao publicar.** O app vai para a main antes da loja, e a Homologação disparada por esse
+  push via o addon da versão anterior da ferramenta (falhou assim na publicação da 2.25). No push, esse caso agora
+  é pulado com o motivo; a Homologação disparada antes da tag, já com a loja nova, continua conferindo tudo.
+- Uma pergunta que forma um comando completo, mas começa com "como", "por que", "o que"… e não repete um exemplo
+  da ação, é dúvida: "como numerar páginas no jasper?" não numera as páginas. "Por que a compilação falhou?",
+  que é o próprio exemplo da ação, continua comando. "O que é um parâmetro?" também é dúvida, mesmo que o addon
+  da ferramenta ainda não a responda.
+
 ## [2.25.0] - 2026-12-18
 
 ### Adicionado

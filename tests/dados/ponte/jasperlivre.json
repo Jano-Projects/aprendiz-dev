@@ -3,7 +3,7 @@
   "papel": "ferramenta",
   "id": "jasperlivre",
   "nome": "JasperLivre",
-  "versao": "0.13.1",
+  "versao": "0.19.0",
   "descricao": "Editor livre de relatórios JasperReports: cria, ajusta e compila .jrxml.",
   "addon_recomendado": "aplicacao-jasperlivre",
   "acoes": [
@@ -235,6 +235,158 @@
         "salva e compila"
       ],
       "confirmar": true
+    },
+    {
+      "nome": "agrupar_por",
+      "descricao": "Separa o relatório aberto em grupos pelo valor de um campo, com o valor no cabeçalho de cada grupo.",
+      "parametros": {
+        "campo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Campo que separa os grupos"
+        }
+      },
+      "exemplos": [
+        "agrupa o relatório por um campo",
+        "separa o relatório em grupos",
+        "agrupa os registros",
+        "quebra o relatório em grupos"
+      ],
+      "palavras": [
+        "agrupa",
+        "agrupar",
+        "agrupado",
+        "separa por",
+        "quebra por"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "adicionar_total",
+      "descricao": "Soma um campo numérico no fim do relatório ou no rodapé de cada grupo.",
+      "parametros": {
+        "campo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Campo numérico a somar"
+        },
+        "onde": {
+          "tipo": "escolha",
+          "obrigatorio": false,
+          "opcoes": [
+            "relatório",
+            "grupo"
+          ],
+          "descricao": "Total do relatório ou subtotal por grupo"
+        }
+      },
+      "exemplos": [
+        "adiciona o total de um campo",
+        "soma o campo no fim do relatório",
+        "põe o subtotal do campo por grupo",
+        "totaliza a coluna"
+      ],
+      "palavras": [
+        "total",
+        "totais",
+        "subtotal",
+        "soma",
+        "somar",
+        "totaliza"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "numerar_paginas",
+      "descricao": "Põe Página X de Y no rodapé da página do relatório aberto.",
+      "parametros": {},
+      "exemplos": [
+        "numera as páginas",
+        "põe página x de y no rodapé",
+        "mostra o número da página",
+        "coloca a numeração de páginas"
+      ],
+      "palavras": [
+        "numera",
+        "numerar",
+        "numeração",
+        "página x de y",
+        "número da página"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "mudar_titulo",
+      "descricao": "Troca o título do relatório aberto (o texto da faixa Título).",
+      "parametros": {
+        "titulo": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Título novo"
+        }
+      },
+      "exemplos": [
+        "muda o título",
+        "troca o título",
+        "põe outro título"
+      ],
+      "palavras": [
+        "título",
+        "titulo"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "adicionar_parametro",
+      "descricao": "Cria um parâmetro no relatório aberto, para usar na consulta como $P{nome}.",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": true,
+          "descricao": "Nome do parâmetro"
+        },
+        "tipo": {
+          "tipo": "escolha",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "inteiro",
+            "decimal",
+            "data"
+          ],
+          "descricao": "Tipo do parâmetro"
+        }
+      },
+      "exemplos": [
+        "cria um parâmetro do tipo",
+        "adiciona um parâmetro novo",
+        "cria um filtro por parâmetro"
+      ],
+      "palavras": [
+        "parâmetro",
+        "parametro",
+        "filtro"
+      ],
+      "confirmar": false
+    },
+    {
+      "nome": "conferir_formulas",
+      "descricao": "Confere as fórmulas do relatório aberto sem compilar: erros de tipo, campos inexistentes e armadilhas.",
+      "parametros": {},
+      "exemplos": [
+        "confere as fórmulas do relatório",
+        "confere o relatório antes de compilar",
+        "tem erro nas fórmulas",
+        "verifica as expressões do relatório"
+      ],
+      "palavras": [
+        "confere",
+        "conferir",
+        "verifica",
+        "fórmulas",
+        "expressões"
+      ],
+      "confirmar": false
     }
   ]
 }

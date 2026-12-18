@@ -300,6 +300,46 @@
       [
         "compila",
         "compilar"
+      ],
+      [
+        "agrupa o relatório por cidade",
+        "agrupar_por"
+      ],
+      [
+        "agrupa por vendedor",
+        "agrupar_por"
+      ],
+      [
+        "adiciona o total de valor",
+        "adicionar_total"
+      ],
+      [
+        "põe o subtotal de valor por grupo",
+        "adicionar_total"
+      ],
+      [
+        "soma o valor no fim do relatório",
+        "adicionar_total"
+      ],
+      [
+        "numera as páginas",
+        "numerar_paginas"
+      ],
+      [
+        "põe página x de y no rodapé",
+        "numerar_paginas"
+      ],
+      [
+        "muda o título para Vendas do mês",
+        "mudar_titulo"
+      ],
+      [
+        "cria o parâmetro data_inicial do tipo data",
+        "adicionar_parametro"
+      ],
+      [
+        "confere as fórmulas do relatório",
+        "conferir_formulas"
       ]
     ],
     "duvidas": [
@@ -406,6 +446,26 @@
       [
         "qual a diferença entre campo e parâmetro?",
         ""
+      ],
+      [
+        "como numerar páginas no jasper?",
+        "no fim do relatório"
+      ],
+      [
+        "por que o total do grupo sai errado?",
+        "ORDER BY"
+      ],
+      [
+        "como criar um parâmetro para filtrar por data?",
+        "$P{"
+      ],
+      [
+        "como faço um total por grupo?",
+        ""
+      ],
+      [
+        "o que é um parâmetro?",
+        "$P{"
       ]
     ],
     "varios": [
@@ -426,6 +486,13 @@
       [
         "qual a diferença entre campo e parâmetro",
         null
+      ],
+      [
+        "agrupa por cliente e numera as páginas",
+        [
+          "agrupar_por",
+          "numerar_paginas"
+        ]
       ]
     ],
     "sequencias": [

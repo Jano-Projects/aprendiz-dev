@@ -42,7 +42,7 @@ Cada frase vem de um addon ou do dono. O motor escolhe, liga e ordena; não escr
 
 ## Como é medido
 
-`tests/dados/raciocinio/casos.json` tem 126 perguntas. Confere-se o **assunto** das fontes, e não palavras
+`tests/dados/raciocinio/casos.json` tem 170 perguntas. Confere-se o **assunto** das fontes, e não palavras
 da resposta: uma resposta trocada pode conter a palavra certa. Uma resposta só conta como certa com todos
 os assuntos pedidos e nenhum intruso.
 
@@ -52,8 +52,11 @@ os assuntos pedidos e nenhum intruso.
 | Calculadora, inéditas | 4 de 12 (3 trocadas) | 5 de 12 (2 trocadas) |
 | JasperLivre, perguntas usadas no ajuste | 3 de 13 (5 trocadas) | 9 de 13 (nenhuma trocada) |
 
+Na 2.26, com o addon do JasperLivre 2.0 (linhas `B:`, `E:`, `S:`, `D:` e `C:`), o lote do JasperLivre passou a 57
+perguntas: **51 certas, nenhuma trocada**.
+
 **Leia a segunda linha.** A primeira mostra que o conjunto conhecido não piora entre versões; as inéditas
-mostram o que esperar de uma pergunta com palavras que o addon ainda não tem. O addon do
+mostram o que esperar de uma pergunta com palavras que o addon ainda não tem. Na 2.24, o addon do
 JasperLivre não mudou: o ganho da terceira linha é só do motor. O motor não entende o que
 ninguém escreveu: o caminho para subir esse número é levar as perguntas reais que falharam para as linhas
 `P:` do addon. Uma pergunta inédita usada para ajustar passa para o lote `ajuste`, e outra entra no lugar.

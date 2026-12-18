@@ -12,6 +12,7 @@ palavras dela: uma resposta errada pode conter a palavra certa. Uma versão não
 """
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,7 @@ CASOS = {f: c for f, c in json.loads((DADOS / "raciocinio" / "casos.json").read_
 ESSENCIAIS = ["compreensao-portugues", "dialogo-portugues", "vetores-portugues", "portugues-brasil"]
 # (ferramenta, lote): (piso de respostas certas, teto de respostas trocadas)
 PISOS = {("calculadora-rtc", "ajuste"): (92, 1), ("calculadora-rtc", "inedito"): (5, 2),
-         ("jasperlivre", "ajuste"): (8, 1)}
+         ("jasperlivre", "ajuste"): (49, 1)}
 
 
 @pytest.fixture(scope="module")
@@ -65,10 +66,29 @@ def _avaliar(assistente, ferramenta: str, caso: dict) -> str:
     return "trocada" if intrusos and (falta or not pedidos) and meta["tipo"] == "conhecimento" else "incompleta"
 
 
+def _loja_atrasada(pasta_loja, ferramenta: str) -> str | None:
+    """
+    Na publicação, o app vai para a main antes da loja: a Homologação disparada por esse push vê o addon da
+    versão anterior da ferramenta. Com HOMOLOGACAO_LOJA_ATRASADA=1 (só no push, pelo workflow), esse caso é
+    pulado com o motivo; a Homologação disparada antes da tag, já com a loja nova, confere tudo (2.26).
+    """
+    if os.environ.get("HOMOLOGACAO_LOJA_ATRASADA") != "1":
+        return None
+    declarada = _versao_acompanhada(pasta_loja, ferramenta)
+    homologada = json.loads((DADOS / "ponte" / f"{ferramenta}.json").read_text(encoding="utf-8"))["versao"]
+    if not declarada or declarada.split(".")[:2] != homologada.split(".")[:2]:
+        return (f"a loja ainda tem o addon da {declarada or 'versão anterior'} e a homologação usa o manifesto da "
+                f"{homologada}: a Homologação antes da tag confere, com a loja nova")
+    return None
+
+
 @pytest.mark.parametrize("ferramenta,lote", list(PISOS))
 def test_perguntas_complexas(assistente, pasta_loja, ferramenta, lote):
     if ferramenta == "calculadora-rtc" and not _versao_acompanhada(pasta_loja, ferramenta):
         pytest.skip("a loja ainda tem o addon anterior ao raciocínio (o app é publicado antes dela)")
+    atrasada = _loja_atrasada(pasta_loja, ferramenta)
+    if atrasada:
+        pytest.skip(atrasada)
     resultado = {c["pergunta"]: _avaliar(assistente, ferramenta, c) for c in CASOS[ferramenta] if c["lote"] == lote}
     piso, teto = PISOS[ferramenta, lote]
     certas = [p for p, r in resultado.items() if r == "certa"]
@@ -85,6 +105,9 @@ def test_addon_acompanha_a_versao_da_ferramenta(pasta_loja, ferramenta):
     declarada = _versao_acompanhada(pasta_loja, ferramenta)
     if not declarada:
         pytest.skip("o addon ainda não diz que versão da ferramenta acompanha")
+    atrasada = _loja_atrasada(pasta_loja, ferramenta)
+    if atrasada:
+        pytest.skip(atrasada)
     homologada = json.loads((DADOS / "ponte" / f"{ferramenta}.json").read_text(encoding="utf-8"))["versao"]
     assert declarada.split(".")[:2] == homologada.split(".")[:2], \
         f"o addon trata da {declarada} e a homologação usa o manifesto da {homologada}"

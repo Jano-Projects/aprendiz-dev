@@ -50,6 +50,8 @@ _CONSULTA = (
     r"?(?:funciona|aceita|existe|faz|calcula|mostra|atualiza|avisa|entende)"
     r"|(?:tem|h[áa])\s+(?:como|jeito|(?:algum|outro)\s+jeito)|consigo|pago|recolho|cobro)")
 _COMECO = re.compile(rf"^(?:e\s+|mas\s+|ent[ãa]o\s+|agora\s+)?(?:{_INTERROGATIVO}|{_CONSULTA})\b", re.IGNORECASE)
+# Só as palavras de pergunta, sem "posso", "dá para"…: "como numerar páginas?" (2.26).
+_PERGUNTA = re.compile(rf"^(?:e\s+|mas\s+|ent[ãa]o\s+|agora\s+)?{_INTERROGATIVO}\b", re.IGNORECASE)
 _TEM_INTERROGATIVO = re.compile(rf"\b{_INTERROGATIVO}\b", re.IGNORECASE)
 _FRASE = re.compile(r"(?<=[.!?;:])\s+|\n+")
 _CORTE = re.compile(rf"(?:\s*,\s*(?:(?:e|mas)\s+)?|\s+(?:e|mas)\s+)(?=(?:{_INTERROGATIVO}|{_CONSULTA})\b)",
@@ -331,6 +333,10 @@ def valores_do_caso(mensagem: str, dados: dict[str, list[str]], ditos: dict[str,
     valores: dict[str, str] = {}
     if ditos.get("item"):                       # o produto como a pessoa disse ("cerveja"), das linhas D: item=…
         valores["produto"] = ditos["item"]
+    # Os outros dados valem pelo nome da chave, como a pessoa disse: D: campo=cliente → {campo} = "cliente" (2.26).
+    for chave, dito in ditos.items():
+        if chave not in ("item", "cliente", "finalidade", "quem"):
+            valores.setdefault(chave, dito)
     ufs = _distribuir_ufs(extrair_ufs(mensagem)[0], [("origem", "origem"), ("destino", "destino")])
     valores.update(ufs)
     anos = [int(a) for a in dados.get("ano") or [] if a.isdigit() and int(a) >= 2027]

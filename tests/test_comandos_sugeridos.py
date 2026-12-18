@@ -55,3 +55,10 @@ def test_opcao_dita_depois_da_virgula_nao_vira_produto():
     assert pedido.parametros["item"] == "cerveja"
     assert (pedido.parametros["origem"], pedido.parametros["destino"]) == ("SP", "BA")
     assert (pedido.parametros["cliente"], pedido.parametros["quem_vende"]) == ("consumidor final", "indústria")
+
+
+def test_qualquer_dado_do_caso_vira_lacuna():
+    valores = raciocinio.valores_do_caso("quero subtotal por vendedor", {"campo": ["vendedor"]},
+                                         {"campo": "vendedor", "cliente": "vendo para empresa"})
+    assert raciocinio.preencher_comando("agrupa o relatório por {campo}", valores) == "agrupa o relatório por vendedor"
+    assert "cliente" not in valores          # cliente, quem e item têm nome próprio, não o que a pessoa disse

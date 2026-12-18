@@ -115,7 +115,7 @@ class RaciocinioMixin:
             etapas.meta["caso"] = dados    # fica para as próximas perguntas da conversa
         if not leitura.com_papel("pergunta"):
             return None
-        if ferramenta and self._tem_comando(mensagem, leitura, ferramenta):
+        if ferramenta and self._tem_comando(mensagem, leitura, ferramenta, contexto):
             return None
         if ferramenta and leitura.complexa:
             contexto["duvida"] = True      # mesmo sem resposta, isto não é um comando para a Ponte
@@ -175,7 +175,8 @@ class RaciocinioMixin:
             texto += "\n\nTalvez você esteja procurando:\n" + "\n".join(f"- {self._titulo(d)}" for d in perto)
         return texto, "desconhecido", []
 
-    def _tem_comando(self, mensagem: str, leitura: Leitura, ferramenta: str) -> bool:
+    def _tem_comando(self, mensagem: str, leitura: Leitura, ferramenta: str,
+                     contexto: dict[str, Any] | None = None) -> bool:
         """
         A mensagem pede uma ação da ferramenta? Só se todas as perguntas dela
         são comandos completos, ditos quase como a ferramenta ensina: numa
@@ -190,7 +191,20 @@ class RaciocinioMixin:
                 return True
         if len(leitura.trechos) == 1:
             pedido = self.ponte.interpretar(mensagem, ferramenta)
-            return pedido is not None and not self._e_duvida(mensagem, pedido)
+            # Lida em pedaços pela Ponte ("por que o total sai errado e os clientes se repetem?" viraria dois
+            # comandos): uma pergunta que nenhum pedaço repete como exemplo é dúvida (2.26).
+            varios = self.ponte.dividir(mensagem, ferramenta)
+            if varios:
+                if raciocinio._PERGUNTA.match(mensagem) and not self._comeca_como_a_acao(mensagem, varios[0]):
+                    if contexto is not None:
+                        contexto["duvida"] = True
+                    return False
+                return pedido is not None
+            if pedido is not None and self._e_duvida(mensagem, pedido):
+                if contexto is not None:
+                    contexto["duvida"] = True      # a Ponte não pega depois: "como numerar páginas?" (2.26)
+                return False
+            return pedido is not None
         for trecho in leitura.com_papel("pergunta"):
             pedido = self.ponte.interpretar(trecho.texto, ferramenta)
             if pedido is None or pedido.falta or not self._dito_como_comando(trecho.texto, pedido):
@@ -217,8 +231,15 @@ class RaciocinioMixin:
         "comparar datas" sem as datas. Vale a dúvida quando falta informação
         para executar e o addon da ferramenta trata exatamente do assunto.
         """
-        if not pedido.falta or not raciocinio._COMECO.match(mensagem):
+        if not raciocinio._COMECO.match(mensagem) or self._ENSINAR_FRASE.match(mensagem):
             return False
+        # Completo, mas perguntado com "como", "por que", "o que é"… sem abrir e soar como um exemplo da ação:
+        # "como numerar páginas no jasper?" é dúvida; "por que a compilação falhou?" é o exemplo e fica comando (2.26).
+        if raciocinio._PERGUNTA.match(mensagem) and not self._comeca_como_a_acao(mensagem, pedido):
+            return True                    # "o que é um parâmetro?" não abre como "cria um parâmetro…"
+        if not pedido.falta:
+            return bool(raciocinio._PERGUNTA.match(mensagem)) and not (
+                self._comeca_como_a_acao(mensagem, pedido) and self._dito_como_comando(mensagem, pedido))
         _, aceitos, _ = self.buscar(self.linguagem.processar(mensagem), self.configuracoes.valor("busca.padrao"))
         return bool(aceitos) and aceitos[0].conhecimento.get("addon_id") == self._addon_prioritario and (
             aceitos[0].confianca >= 0.8 or self._mesmas_palavras(self.linguagem.processar(mensagem), aceitos[0]))

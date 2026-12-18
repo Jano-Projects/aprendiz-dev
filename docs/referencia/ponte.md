@@ -146,7 +146,11 @@ mesmo com um "quem" no meio.
 Desde a 2.24, uma mensagem com várias partes ou que conta um caso é lida antes da Ponte (veja
 [raciocínio](../estudo/raciocinio.md)). Ela só vira ação se todas as perguntas forem comandos completos, ditos
 quase como nos `exemplos`. Um comando reconhecido pela metade, quando o addon da ferramenta responde
-exatamente aquela pergunta, é tratado como dúvida.
+exatamente aquela pergunta, é tratado como dúvida. Desde a 2.26, também é dúvida uma pergunta que começa com "como", "por que", "o que"…
+e não abre nem soa como um exemplo da ação, mesmo que forme um comando completo: "como numerar páginas no
+jasper?" não numera as páginas, mas "por que a compilação falhou?", que é o exemplo de `explicar_compilacao`,
+continua comando. Por isso, os `exemplos` devem trazer as perguntas que são mesmo pedidos, e não devem trazer
+valores concretos (nomes de campo, produtos): as palavras dos exemplos não entram no parâmetro de texto.
 
 ### Homologação
 

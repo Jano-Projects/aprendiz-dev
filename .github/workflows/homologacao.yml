@@ -14,6 +14,10 @@ on:
 # A saída tem "→" e "·": no Windows, sem isto, o console em cp1252 quebra.
 env:
   PYTHONUTF8: "1"
+  # No push para a main, a loja pode ainda não ter o addon da versão nova da ferramenta (o app é publicado
+  # antes dela): tests/test_raciocinio_loja.py pula esse caso, com o motivo. Disparada à mão (como o roteiro
+  # de publicação faz antes da tag) ou num pull request, a Homologação confere tudo.
+  HOMOLOGACAO_LOJA_ATRASADA: ${{ github.event_name == 'push' && '1' || '' }}
 
 # Só leitura: os workflows não publicam nada no repositório.
 permissions:

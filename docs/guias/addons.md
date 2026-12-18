@@ -252,7 +252,8 @@ R: (o texto completo)
 - `C:` um **pedido pronto** para a ferramenta (2.25). O Aprendiz preenche com o caso da pessoa e mostra como
   botão abaixo da resposta; um clique envia o pedido. Lacunas: `{produto}` (como a pessoa disse, de um `D:
   item=…`), `{origem}` e `{destino}` (estados da frase), `{data}` (1º de julho do ano citado, a partir de 2027;
-  sem ano, 2027), `{cliente}` (dos dados `cliente`/`finalidade`) e `{quem}` (do dado `quem`). Um trecho entre
+  sem ano, 2027), `{cliente}` (dos dados `cliente`/`finalidade`), `{quem}` (do dado `quem`) e, desde a 2.26, qualquer outro
+  dado pelo nome da chave, do jeito que a pessoa disse (`D: campo=cliente | - | cliente, clientes` → `{campo}`). Um trecho entre
   colchetes some quando falta a lacuna de dentro; uma lacuna fora dos colchetes sem valor cancela o botão. O
   botão só aparece se a Ponte reconhecer o pedido pronto, e no máximo dois por resposta:
 
