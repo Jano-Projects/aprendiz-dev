@@ -30,7 +30,7 @@ Cada pasta do pacote responde a uma pergunta:
 
 | Pasta | Pergunta | Exemplos |
 |---|---|---|
-| `core/` | Como uma mensagem vira resposta? | `assistente.py` (o pipeline) e suas partes `assistente_*.py` (ensino, addons, cofre, busca, diálogo, ponte, ajuste), `comum.py` (constantes), `teia.py`, `padroes.py`, `monitor.py` |
+| `core/` | Como uma mensagem vira resposta? | `assistente.py` (o pipeline) e suas partes `assistente_*.py` (ensino, addons, cofre, busca, diálogo, raciocínio, ponte, ajuste), `comum.py` (constantes), `teia.py`, `proximidade.py`, `padroes.py`, `monitor.py` |
 | `linguagem/` | Como o texto é preparado e interpretado? | normalizador, stemmer, Naive Bayes, entidades, números |
 | `algoritmos/` | Como achar e montar a resposta? | as buscas e as respostas do seletor |
 | `capacidades/` | O que os addons de língua ligam? | compreensão, diálogo, dicionário, revisão de texto |
@@ -79,6 +79,9 @@ Todos os algoritmos de busca têm o mesmo método `buscar()`, e todos os de resp
       (`linguagem/numeros.py`: "dois mais dois" → `2 soma 2`)
    2. **Ensino explícito**: regex para "aprenda que…", "pergunta: … resposta: …", "anote: …"
       — e, com addon de norma, **revisão de texto** ("revise: …", "o certo é X ou Y?")
+      — e, dentro de uma ferramenta, o **raciocínio** (2.24, `core/assistente_raciocinio.py`): uma
+      pergunta com várias partes, ou que conta um caso, é lida antes da Ponte e respondida aqui
+      (veja [raciocinio.md](../estudo/raciocinio.md))
    3. **Diálogo** (com addon de diálogo): reações à resposta anterior ("não entendi" vai um nível
       mais fundo pela teia), continuações ("e o limit?") e atos de fala
    4. **Interpretação**: classificador Naive Bayes + extração de entidades

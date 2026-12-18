@@ -150,6 +150,7 @@ from aprendiz import __version__
 from aprendiz.aplicativo import configuracoes as cfg
 from aprendiz.addons import normas, recursos
 from aprendiz.algoritmos.busca import calibrado_pesos
+from aprendiz.capacidades import raciocinio
 from aprendiz.linguagem import normalizar
 from aprendiz.memoria.sementes import INTENCOES
 
@@ -176,6 +177,9 @@ RELACOES = ("porque", "consequencia", "parte-de", "exemplo-de", "diferente-de",
 PADRAO_LIGA = re.compile(r"^(?:[a-z0-9][a-z0-9-]{1,62}:)?[a-z0-9][a-z0-9-]{1,62}$")
 MAX_PORQUES = 10                         # os "10 porquês" são o teto
 MAX_ASSUNTOS = 20
+MAX_BREVE = 700                          # resposta breve, próximo passo e regra (2.24)
+MAX_REGRAS = 12                          # regras (S:) e dados (D:) por conhecimento
+MAX_FORMAS = 40                          # jeitos de dizer um dado do caso
 PADRAO_NOME_ALGORITMO = re.compile(r"^[a-z0-9_-]{1,30}$")
 PADRAO_VERSAO = re.compile(r"^\d+(\.\d+){0,3}$")
 _CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -541,7 +545,57 @@ def validar_teia(bruto: Any, i: int) -> dict[str, Any]:
         if not texto and not liga:
             raise ErroAddon(f"Um porquê do conhecimento nº {i} não tem texto nem ligação.")
         limpos.append({"relacao": porque["relacao"], "texto": texto, "liga": liga})
-    return {"ref": ref, "assuntos": assuntos, "porques": limpos, "raiz": bool(bruto.get("raiz"))}
+    teia = {"ref": ref, "assuntos": assuntos, "porques": limpos, "raiz": bool(bruto.get("raiz"))}
+    teia.update(_validar_raciocinio(bruto, i))
+    return teia
+
+
+def _validar_raciocinio(bruto: dict[str, Any], i: int) -> dict[str, Any]:
+    """
+    Os campos do raciocínio (2.24), todos opcionais: como o fragmento entra
+    numa resposta composta (veja capacidades/raciocinio.py).
+
+        "breve": "a resposta em uma ou duas frases"
+        "fazer": "o que fazer na ferramenta"
+        "regras": [{"se": "regime=simples; ano>=2027", "texto": "o que vale nesse caso"}]
+        "dados": [{"chave": "regime", "valor": "simples", "rotulo": "Simples Nacional",
+                   "formas": ["sou do simples", "optante do simples"]}]
+    """
+    novo: dict[str, Any] = {}
+    for campo in ("breve", "fazer"):
+        if bruto.get(campo):
+            novo[campo] = _limpar(bruto[campo], MAX_BREVE, f"{campo} (nº {i})")
+    for campo in ("regras", "dados"):
+        lista = bruto.get(campo) or []
+        if not isinstance(lista, list) or len(lista) > MAX_REGRAS or any(not isinstance(x, dict) for x in lista):
+            raise ErroAddon(f"'{campo}' do conhecimento nº {i} precisa ser uma lista de até {MAX_REGRAS} objetos.")
+    regras = []
+    for regra in bruto.get("regras") or []:
+        se = _limpar(regra.get("se", ""), MAX_PERGUNTA, f"condição (nº {i})")
+        try:
+            raciocinio.ler_condicoes(se)
+        except ValueError as erro:
+            raise ErroAddon(f"Regra do conhecimento nº {i}: {erro}.")
+        texto = _limpar(regra.get("texto", ""), MAX_BREVE, f"regra (nº {i})")
+        if not texto:
+            raise ErroAddon(f"Uma regra do conhecimento nº {i} não tem texto.")
+        regras.append({"se": se, "texto": texto})
+    dados = []
+    for dado in bruto.get("dados") or []:
+        chave, valor = dado.get("chave"), dado.get("valor")
+        if not all(isinstance(x, str) and PADRAO_ID.match(x) for x in (chave, valor)):
+            raise ErroAddon(f"Dado inválido no conhecimento nº {i}: {chave!r}={valor!r} "
+                            "(letras minúsculas, números e hífen).")
+        formas = _lista_de_textos(dado.get("formas"), MAX_FORMAS, 80, f"formas do dado (nº {i})")
+        if not formas:
+            raise ErroAddon(f"O dado {chave}={valor} (nº {i}) não diz como a pessoa fala dele.")
+        dados.append({"chave": chave, "valor": valor, "formas": formas,
+                      "rotulo": _limpar(dado.get("rotulo", ""), 80, f"rótulo (nº {i})") or valor})
+    if regras:
+        novo["regras"] = regras
+    if dados:
+        novo["dados"] = dados
+    return novo
 
 
 def _conferir_ligacoes(conhecimentos: list[dict[str, Any]]) -> None:

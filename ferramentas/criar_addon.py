@@ -127,6 +127,14 @@ def ler_perguntas(caminho: Path) -> list[dict]:
                     (a ligação é opcional; outro addon: "-> addon:ref")
         N: raiz     o fragmento é uma raiz (regra ou conceito de base)
 
+    Raciocínio (2.24), opcional, também com F: e antes do R::
+        B:          a resposta breve, para quando a pergunta tem várias partes
+        E:          o que fazer na ferramenta (o próximo passo)
+        S:          uma regra com condição: "regime=simples; ano>=2027 | texto"
+        D:          um dado do caso e como a pessoa o diz:
+                    "regime=simples | Simples Nacional | sou do simples, optante do simples"
+                    (* vale até três palavras: "vendo * para empresas")
+
     Dentro da resposta, um bloco de código entre linhas ``` é copiado como
     está: a indentação, as linhas em branco e as linhas com # (como
     #include ou um comentário do Python) são mantidas.
@@ -143,7 +151,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
     def fechar():
         nonlocal formas, traducoes, resposta, variedade, teia
         if teia and not teia.get("ref"):
-            raise SystemExit(f"{caminho.name}: bloco com A:/Q:/N: sem F: perto de {formas[:1]!r}")
+            raise SystemExit(f"{caminho.name}: bloco com A:/Q:/N:/B:/E:/S:/D: sem F: perto de {formas[:1]!r}")
         if formas and resposta:
             item = {"pergunta": formas[0], "conteudo": "\n".join(resposta).strip(), "tipo": tipo}
             if formas[1:]:
@@ -154,7 +162,8 @@ def ler_perguntas(caminho: Path) -> list[dict]:
                 item["variedade"] = variedade
             if teia:
                 item["teia"] = {"ref": teia["ref"], "assuntos": teia.get("assuntos", []),
-                                "porques": teia.get("porques", []), "raiz": teia.get("raiz", False)}
+                                "porques": teia.get("porques", []), "raiz": teia.get("raiz", False),
+                                **{c: teia[c] for c in ("breve", "fazer", "regras", "dados") if teia.get(c)}}
             pares.append(item)
         elif formas or resposta or traducoes:
             raise SystemExit(f"{caminho.name}: bloco incompleto perto de "
@@ -168,7 +177,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             em_codigo = linha.count("```") % 2 == 0
             continue
         prefixo = linha[:2].upper()
-        if prefixo in ("F:", "A:", "Q:", "N:") and resposta:
+        if prefixo in ("F:", "A:", "Q:", "N:", "B:", "E:", "S:", "D:") and resposta:
             prefixo = ""   # a teia vem ANTES do R:; depois dele, é texto da resposta
         if linha.lstrip().startswith("#"):
             continue
@@ -193,6 +202,19 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             teia["raiz"] = linha[2:].strip().lower() == "raiz"
         elif prefixo == "Q:":
             teia.setdefault("porques", []).append(ler_porque(linha[2:], caminho.name, numero))
+        elif prefixo in ("B:", "E:"):
+            teia["breve" if prefixo == "B:" else "fazer"] = linha[2:].strip()
+        elif prefixo == "S:":
+            se, _, texto = linha[2:].partition("|")
+            teia.setdefault("regras", []).append({"se": se.strip(), "texto": texto.strip()})
+        elif prefixo == "D:":
+            partes = [p.strip() for p in linha[2:].split("|")]
+            if len(partes) != 3 or "=" not in partes[0]:
+                raise SystemExit(f"{caminho.name}, linha {numero}: D: é \"chave=valor | rótulo | formas\".")
+            chave, valor = (x.strip() for x in partes[0].split("=", 1))
+            teia.setdefault("dados", []).append({
+                "chave": chave, "valor": valor, "rotulo": partes[1],
+                "formas": [f.strip() for f in partes[2].split(",") if f.strip()]})
         elif prefixo == "R:":
             resposta = [linha[2:].strip()]
             em_codigo = resposta[0].count("```") % 2 == 1
@@ -201,7 +223,7 @@ def ler_perguntas(caminho: Path) -> list[dict]:
             em_codigo = linha.count("```") % 2 == 1
         else:
             raise SystemExit(f"{caminho.name}, linha {numero}: esperava 'P:', 'V:', 'T:', "
-                             "'L:', 'F:', 'A:', 'Q:', 'N:' ou 'R:'.")
+                             "'L:', 'F:', 'A:', 'Q:', 'N:', 'B:', 'E:', 'S:', 'D:' ou 'R:'.")
     if em_codigo:
         raise SystemExit(f"{caminho.name}: bloco de código (```) aberto e não fechado.")
     fechar()

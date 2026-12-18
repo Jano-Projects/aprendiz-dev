@@ -217,7 +217,7 @@ jobs:
       - name: Instalar
         run: bash instalar.sh --dev
       - name: Conversas no modo ferramenta (Calculadora RTC Fácil e JasperLivre)
-        run: .venv/bin/python -m pytest -q tests/test_ponte_homologacao.py --loja loja
+        run: .venv/bin/python -m pytest -q tests/test_ponte_homologacao.py tests/test_raciocinio_loja.py --loja loja
 
   publicar:
     name: Publicar na página de Releases

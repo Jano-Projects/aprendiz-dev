@@ -49,6 +49,7 @@ A documentação está dividida em três pastas, pelo que você quer fazer:
 | [Algoritmos](estudo/algoritmos.md) | BM25, TF-IDF, Fuzzy, Híbrido e Calibrado; respostas Direta, Extrativa e Trabalhada; homologação e benchmark |
 | [Linguagem](estudo/linguagem.md) | O pipeline de PLN: normalização, correção, sinônimos, stopwords, radicais, intenções |
 | [Compreensão](estudo/compreensao.md) | Addons de compreensão e vetores: lemas, tipos de pergunta, padrões de frase, diálogo, recomendação |
+| [Raciocínio](estudo/raciocinio.md) | Perguntas complexas nas ferramentas: ler o caso, buscar cada parte, aplicar regras e montar a resposta |
 | [Revisão](estudo/revisao.md) | Addons de norma: vocabulário, grafias de cada país, regras de gramática |
 | [Monitor](estudo/monitor.md) | O painel técnico, os níveis Iniciante e Avançado, o fluxo ao vivo e o que conta como parâmetro |
 | [Testes](estudo/testes.md) | Testes metamórficos, fuzz, invariantes, propriedades dos modelos e homologação com a loja |

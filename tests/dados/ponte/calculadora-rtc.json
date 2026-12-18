@@ -3,7 +3,7 @@
   "papel": "ferramenta",
   "id": "calculadora-rtc",
   "nome": "Calculadora RTC Fácil",
-  "versao": "1.11.2",
+  "versao": "2.0.0",
   "descricao": "Calcula CBS, IBS e Imposto Seletivo da Reforma Tributária com o motor oficial da Receita.",
   "addon_recomendado": "aplicacao-calculadora-rtc",
   "acoes": [

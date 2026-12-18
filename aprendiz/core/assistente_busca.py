@@ -141,6 +141,8 @@ class BuscaMixin:
         limiar = self.contexto.limiar(busca)
         candidatos = self._filtrar_verbetes(
             consulta, BUSCAS[busca].buscar(consulta, self.contexto, limite=limite))
+        # Na Calculadora, o addon do JasperLivre não responde, a não ser que a pessoa o cite (2.24).
+        candidatos = [c for c in candidatos if not self._de_outra_ferramenta(c.conhecimento, consulta)]
         # Assunto declarado (2.0): quantas palavras informativas da pergunta
         # estão no que o conhecimento DECLARA tratar (pergunta, variações, A:).
         # É evidência mais forte do que a palavra solta no texto, então:

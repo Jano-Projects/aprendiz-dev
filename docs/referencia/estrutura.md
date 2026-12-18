@@ -78,6 +78,7 @@ aprendiz/
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
 │   │   ├── memoria_chat.py              # Esquecer e corrigir pelo chat (2.20).
 │   │   ├── ponte.py                     # Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
+│   │   ├── raciocinio.py                # Raciocínio (2.24): ler uma pergunta complexa antes de procurar a resposta.
 │   │   └── revisao.py                   # Revisão de texto pela NORMA de um país (Aprendiz 0.8+).
 │   ├── core/                            # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
 │   │   ├── __init__.py                  # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
@@ -89,10 +90,12 @@ aprendiz/
 │   │   ├── assistente_dialogo.py        # Juntar respostas (panorama e perguntas compostas, 1.0) e o diálogo: "não entendi", "não…
 │   │   ├── assistente_ensino.py         # Ensinar: gravar conhecimento, importar texto, reindexar e o ensino pelo chat ("aprenda…
 │   │   ├── assistente_ponte.py          # Revisão de texto (addons de norma) e a Ponte Jano: entender e executar pedidos nas…
+│   │   ├── assistente_raciocinio.py     # Raciocínio (2.24): responder uma pergunta complexa com uma resposta só.
 │   │   ├── comum.py                     # Constantes, expressões e funções que o Assistente e suas partes usam…
 │   │   ├── expressao.py                 # Expressão (2.0): COMO dizer cada parte de uma resposta, com frases que vêm dos addons de…
 │   │   ├── monitor.py                   # Monitor (2.4): a ficha técnica do "modelo" do Aprendiz e a memória do processo.
 │   │   ├── padroes.py                   # Padrões de frase (2.0): o SENTIDO que vem da estrutura da frase, não das palavras soltas.…
+│   │   ├── proximidade.py               # Proximidade (2.24): qual conhecimento da ferramenta é o mais perto de uma parte da…
 │   │   └── teia.py                      # Teia de porquês (2.0): a partir do conhecimento que a busca achou, desce pelos porquês…
 │   ├── linguagem/                       # Processamento de linguagem natural (PLN) clássico, sem redes neurais.
 │   │   ├── __init__.py                  # Processamento de linguagem natural (PLN) clássico, sem redes neurais.
@@ -153,6 +156,7 @@ aprendiz/
 │   │   ├── compreensao.md               # Addons de compreensão e vetores: lemas, tipos de pergunta, recomendação
 │   │   ├── linguagem.md                 # O pipeline de PLN, etapa por etapa
 │   │   ├── monitor.md                   # O Monitor: abas, níveis, fluxo ao vivo (NDJSON) e o que conta como parâmetro
+│   │   ├── raciocinio.md                # Perguntas complexas: ler o caso, buscar cada parte, aplicar regras e montar a resposta
 │   │   ├── revisao.md                   # Addons de norma e revisão de texto: vocabulário, grafias, regras de gramática
 │   │   └── testes.md                    # Como o Aprendiz é testado: metamórficos, fuzz, invariantes, modelos e homologação
 │   ├── guias/                           # Como fazer: criar addons, criar algoritmos, instalar e empacotar
@@ -204,10 +208,12 @@ aprendiz/
 │   └── treino.txt                       # Dependência só para treinar a busca Calibrada (scikit-learn)
 ├── tests/                               # Testes automatizados (pytest)
 │   ├── dados/                           # Dados dos testes
-│   │   └── ponte/                       # Homologação das conversas no modo ferramenta (Ponte Jano)
-│   │       ├── calculadora-rtc.json     # Cópia do manifesto da Calculadora RTC Fácil usada na homologação
-│   │       ├── casos.json               # Frases de teste: comandos, dúvidas, vários comandos e repetições, por ferramenta
-│   │       └── jasperlivre.json         # Cópia do manifesto do JasperLivre usada na homologação
+│   │   ├── ponte/                       # Homologação das conversas no modo ferramenta (Ponte Jano)
+│   │   │   ├── calculadora-rtc.json     # Cópia do manifesto da Calculadora RTC Fácil usada na homologação
+│   │   │   ├── casos.json               # Frases de teste: comandos, dúvidas, vários comandos e repetições, por ferramenta
+│   │   │   └── jasperlivre.json         # Cópia do manifesto do JasperLivre usada na homologação
+│   │   └── raciocinio/                  # Homologação das perguntas complexas (2.24)
+│   │       └── casos.json               # Perguntas complexas, com os assuntos que a resposta precisa e pode trazer, por ferramenta
 │   ├── conftest.py                      # Fixtures compartilhadas: cada teste ganha um banco novo, num arquivo temporário.
 │   ├── test_addons.py                   # Testes dos addons: formato, segurança, instalação, ativação e migração.
 │   ├── test_ajuste_pessoal.py           # Ajuste pessoal da busca Calibrada (2.6): avaliações do dono viram exemplos e um treino…
@@ -246,6 +252,8 @@ aprendiz/
 │   ├── test_padroes.py                  # Padrões de frase (2.0): a estrutura da frase diz o conceito; as lacunas são exemplos.
 │   ├── test_ponte.py                    # Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada…
 │   ├── test_ponte_homologacao.py        # Homologação das conversas no modo ferramenta (2.17), contra os addons REAIS da loja.
+│   ├── test_raciocinio.py               # Raciocínio (2.24): leitura da pergunta complexa, dados e regras dos addons, e a resposta…
+│   ├── test_raciocinio_loja.py          # Homologação das perguntas complexas (2.24), contra os addons REAIS da loja.
 │   ├── test_recomendacao.py             # Testes da 0.5: recomendação de algoritmos, grupos de addons e as opções ao instalar.
 │   ├── test_resolucao.py                # Testes da junção de abreviações e sinônimos de vários addons (1.0).
 │   ├── test_revisao.py                  # Testes das normas da língua e da revisão de texto (0.8).

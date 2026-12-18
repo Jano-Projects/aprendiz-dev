@@ -62,10 +62,12 @@ from aprendiz.core.assistente_cofre import CofreMixin
 from aprendiz.core.assistente_busca import BuscaMixin
 from aprendiz.core.assistente_dialogo import DialogoMixin
 from aprendiz.core.assistente_ponte import PonteMixin
+from aprendiz.core.assistente_raciocinio import RaciocinioMixin
 from aprendiz.core.assistente_ajuste import AjusteMixin
 
 
-class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, PonteMixin, AjusteMixin):
+class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
+                 PonteMixin, AjusteMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -75,6 +77,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - CofreMixin (core/assistente_cofre.py): Cofre (2.20) e esquecer pelo chat (2.20): itens sensíveis cifrados e o
     - BuscaMixin (core/assistente_busca.py): A etapa de busca do pipeline e as regras em volta dela: assunto declarado
     - DialogoMixin (core/assistente_dialogo.py): Juntar respostas (panorama e perguntas compostas, 1.0) e o diálogo: "não
+    - RaciocinioMixin (core/assistente_raciocinio.py): Perguntas complexas (2.24): ler o caso, buscar cada parte e montar
     - PonteMixin (core/assistente_ponte.py): Revisão de texto (addons de norma) e a Ponte Jano: entender e executar
     - AjusteMixin (core/assistente_ajuste.py): Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6)
     """
@@ -350,10 +353,19 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                 texto = f"Anotado! Guardei esta informação:\n\n{c['conteudo']}"
             return texto, "ensino", [self._fonte(c)]
 
+        # 2a-. Raciocínio (2.24) ---------------------------------------------
+        # Uma dúvida com várias partes, ou que conta um caso, é lida antes da
+        # Ponte: "qual a diferença entre comparar datas e antes e depois, e qual
+        # eu uso?" não é o comando "comparar datas" sem as datas.
+        if profundidade == 0:
+            respondido = self._raciocinar(mensagem, contexto, busca, etapas)
+            if respondido:
+                return respondido
+
         # 2a0. Ponte Jano (modo ferramenta) ---------------------------------
         # "quanto é 7 mais 8" dentro de uma ferramenta vira uma ação dela.
         # Fora do modo ferramenta, esta etapa não existe.
-        if profundidade == 0 and contexto.get("ferramenta"):
+        if profundidade == 0 and contexto.get("ferramenta") and not contexto.get("duvida"):
             respondido = self._ponte(mensagem, contexto, etapas)
             if respondido:
                 return respondido
@@ -593,6 +605,12 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if not aceitos and leitura and leitura.ato and leitura.ato["acao"] == "refletir":
             etapas.marcar("Diálogo · reflexão", {"ato": leitura.ato["id"]})
             return self.dialogo.texto(leitura.ato, mensagem, leitura.assunto), "dialogo", []
+
+        # Dentro de uma ferramenta, o mais perto do addon dela vem antes do "não sei" (2.24).
+        if not aceitos and contexto.get("ferramenta"):
+            perto = self._o_mais_perto(mensagem, busca, etapas, so_o_certo=True)
+            if perto:
+                return perto
 
         if not aceitos:
             texto = MSG_NAO_SEI

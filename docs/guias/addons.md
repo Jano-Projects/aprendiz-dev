@@ -223,6 +223,36 @@ R: **grana** (Brasil): dinheiro.
 - O app recusa refs repetidos, relações fora da lista e ligações internas para refs que não
   existem.
 
+## Raciocínio (2.24)
+
+Quatro linhas opcionais preparam um fragmento para [perguntas complexas](../estudo/raciocinio.md). Como as
+da teia, pedem um `F:` e vêm **antes do `R:`**:
+
+```
+F: simples-dentro-fora
+D: regime=simples | Simples Nacional | sou do simples, optante do simples
+D: cliente=empresa | vende para empresas | vendo * para empresas, cliente empresa
+S: regime=simples; cliente=empresa | Vendendo a empresas, recolher **por fora** tende a compensar.
+B: A opção é feita **por semestre**. Decida com o contador.
+E: Compare as duas opções na aba *Antes e depois*.
+P: recolho cbs e ibs dentro ou fora do das
+R: (o texto completo)
+```
+
+- `B:` a resposta **breve**, usada quando a pergunta tem várias partes. Uma a três frases, com as ressalvas
+  que não podem faltar. Sem ela, entra o começo do `R:`.
+- `E:` o que fazer **na ferramenta**; vira o *Próximo passo*.
+- `D:` um **dado do caso**: `chave=valor | rótulo | jeitos de dizer`. O `*` vale até três palavras. O rótulo
+  aparece em *Considerando: …*; use `-` para não mostrar. "Não" logo antes desfaz o dado.
+- `S:` uma **regra com condição**: `condições | texto`. Condições separadas por `;`, com `=`, `!=`, `>=` e
+  `<=`; todas precisam ter sido ditas. O motor já fornece `ano`, `uf` (sigla) e `estados` (quantos
+  estados diferentes foram citados).
+- Escreva muitas linhas `P:` do jeito que as pessoas falam, inclusive sem os termos da tela: é o que mais
+  ajuda a achar a resposta.
+- Um addon com essas linhas precisa de `"app": {"versao_minima": "2.24.0"}`.
+- No addon de uma ferramenta, o manifesto da fonte diz a versão que ele acompanha
+  (`"ferramenta": {"id": "calculadora-rtc", "versao": "2.0.0"}`), e a homologação acusa quando ela fica para trás.
+
 ## Pacote de addons (2.3)
 
 Um `.aprendiz-pacote` é um ZIP com vários `.aprendiz` e um `pacote.json`:

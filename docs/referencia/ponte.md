@@ -128,6 +128,12 @@ O assistente pode aprender frases de cada pessoa para uma ação (*quando eu dis
 nota*). Elas ficam no banco do assistente, junto dos `exemplos` do manifesto na hora de reconhecer o pedido,
 e não mudam o manifesto nem a ferramenta.
 
+### Dúvida ou comando
+Desde a 2.24, uma mensagem com várias partes ou que conta um caso é lida antes da Ponte (veja
+[raciocínio](../estudo/raciocinio.md)). Ela só vira ação se todas as perguntas forem comandos completos, ditos
+quase como nos `exemplos`. Um comando reconhecido pela metade, quando o addon da ferramenta responde
+exatamente aquela pergunta, é tratado como dúvida.
+
 ### Homologação
 
 Cada versão do assistente é homologada com as frases de `tests/dados/ponte/casos.json` e uma cópia do

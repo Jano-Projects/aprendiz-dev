@@ -6,6 +6,30 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.24.0] - 2026-12-17
+
+### Adicionado
+- **Perguntas complexas dentro das ferramentas.** O Aprendiz separa o caso das perguntas ("Sou do Simples, vendo
+  para empresas e quero saber se compensa recolher por fora, e o que muda na nota"), busca cada parte, aplica as
+  regras que valem para aquele caso e responde com uma mensagem só: conclusão, cada parte, próximo passo na tela
+  e o que ele não sabe. O caso contado vale para as próximas perguntas da conversa. Nada é inventado: cada frase
+  vem de um addon ou do dono. Veja `docs/estudo/raciocinio.md`.
+- **Linhas `B:`, `E:`, `S:` e `D:` nos addons**: resposta breve, próximo passo, regra com condição e dado do caso
+  (`docs/guias/addons.md`).
+- Homologação das perguntas complexas (`tests/test_raciocinio_loja.py`, 126 perguntas), que confere o assunto da
+  resposta e tem um teto para respostas trocadas. Um lote de perguntas inéditas mede o que esperar fora do
+  conjunto conhecido. O teste também acusa o addon que não acompanha a versão da ferramenta.
+
+### Mudado
+- **"Não sei" mais honesto dentro da ferramenta**: sem resposta segura, ele mostra o assunto mais perto como
+  dúvida, ou diz que prefere não chutar.
+
+### Corrigido
+- Dúvidas lidas como comando: "qual a diferença entre comparar datas e antes e depois, e qual eu uso?" pedia a
+  primeira data.
+- Na Calculadora, uma resposta do addon do JasperLivre (e o contrário) só aparece se a pessoa citar a outra ferramenta.
+- O manifesto da Calculadora usado na homologação era o da 1.11.2; agora é o da 2.0.0.
+
 ## [2.23.0] - 2026-12-15
 
 ### Adicionado
