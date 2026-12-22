@@ -244,14 +244,25 @@ join?"), quando um assunto declarado aparece inteiro nela, nem no que o dono ens
 não tem como atender ("qual a previsão do tempo?") vem antes de um fragmento que só divide uma
 palavra com a pergunta.
 
-**Quanto melhorou?** `homologar.py --novas` usa 128 perguntas escritas antes de ver as respostas,
-metade sem resposta na loja. Nas 64 da prova, que não foram usadas no ajuste, as respostas erradas
-dadas com certeza caíram de 21 para 9; das 21 certas, 17 continuam afirmadas e 4 vêm com aviso.
+**Outro programa ou linguagem.** "Tabela dinâmica no **excel**" e "regex em **javascript**" têm
+chance alta, porque quase tudo bate com o SQL e o Python. O que entrega o engano é a palavra que vem
+logo depois de *no, na, em, com, pelo*: se nem o conhecimento nem os títulos do addon falam dela, a
+resposta também sai como incerta: *O que eu sei não fala de **excel**. O mais perto que tenho é…*
+Olhar qualquer palavra que falta daria aviso demais ("como **tiro** os repetidos").
+
+**Quanto melhorou?** `homologar.py --novas` usa 200 perguntas escritas antes de ver as respostas,
+metade sem resposta na loja. Cada prova só foi usada no fim, depois dos ajustes:
+
+| | 2.28 | 2.29 |
+|---|---|---|
+| Prova 1 (64): erradas dadas com certeza | 21 | 9, só com as três faixas |
+| Prova 2 (72): erradas dadas com certeza | 26 | 10, com tudo |
+| Prova 2: certas afirmadas | 27 | 23, e mais 4 com aviso |
 
 **O que não funcionou:** treinar a Calibrada de novo, com perguntas de fora do assunto e um sinal
 de quanto da pergunta o conhecimento declara. Na mesma troca entre acertar e inventar, os pesos
-antigos com 50% foram iguais ou melhores. O que ainda escapa são perguntas vizinhas de um
-assunto que ele tem ("tabela dinâmica no **excel**", "regex em **javascript**").
+antigos com 50% foram iguais ou melhores. O que ainda escapa são
+perguntas em que a palavra que falta é outra ("**cancelar** nota fiscal", "**salário** de programador").
 
 ### Recomendação de addon
 

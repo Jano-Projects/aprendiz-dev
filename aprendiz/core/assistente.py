@@ -719,7 +719,11 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if faltou:
             etapas.marcar("Incerteza", {"faltou": faltou[1], "trecho": faltou[0],
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
-        duvida = not faltou and self._sem_certeza(consulta, aceitos[0], busca)
+        # "tabela dinâmica no EXCEL" com só SQL na base (2.29): é outro programa.
+        onde = None if faltou else self._onde_ausente(mensagem, consulta, aceitos[0])
+        if onde:
+            etapas.marcar("Incerteza", {"onde": onde, "conhecimento": self._titulo(aceitos[0].conhecimento)})
+        duvida = not faltou and not onde and self._sem_certeza(consulta, aceitos[0], busca)
         if duvida:
             etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
@@ -754,6 +758,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             aviso = (f"Não tenho nada sobre **{faltou[1]}**. O mais perto que tenho é sobre "
                      f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
             return aviso + gerada.texto, "incerto", fontes
+        if onde:
+            aviso = (f"O que eu sei não fala de **{onde}**. O mais perto que tenho é sobre "
+                     f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
+            return nota_sentido + aviso + gerada.texto, "incerto", fontes
         if duvida:
             aviso = ("Não tenho certeza de que é isto que você quer saber. O mais perto que tenho é sobre "
                      f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
@@ -813,8 +821,47 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     # Palavras que vêm depois da preposição mas não especificam nada.
     _NAO_ESPECIFICA = {"cada", "outro", "outra", "outros", "outras", "todo", "toda", "todos",
                        "todas", "mesmo", "mesma", "algum", "alguma", "qualquer", "nenhum", "nenhuma",
+                       "varios", "varias", "muitos", "muitas",
                        # tempo: "sábado DE MANHÃ" diz quando, não qual
                        "manha", "tarde", "noite", "madrugada", "hoje", "ontem", "amanha"}
+
+    # Preposições que dizem ONDE ou COM O QUÊ: "no excel", "em react", "com node", "pelo python".
+    _LIGA_ONDE = frozenset({"no", "na", "nos", "nas", "em", "num", "numa", "com", "pelo", "pela"})
+
+    def _onde_ausente(self, mensagem: str, consulta: Any, topo: Candidato) -> str | None:
+        """
+        O programa, a linguagem ou o lugar que a pergunta cita e de que o conhecimento
+        do addon não fala em parte nenhuma (2.29): "regex em JAVASCRIPT" contra as
+        expressões regulares do Python. Devolve a palavra, ou None.
+
+        Só olha o que vem depois de _LIGA_ONDE: qualquer palavra que falta ("como TIRO
+        os repetidos", "um TERRENO de 2 hectares") daria aviso demais. E a palavra que
+        está em outro título do MESMO addon é assunto dele: "salvar uma versão no git"
+        é respondido por "o que é commit", que não cita o git.
+        """
+        doc = topo.conhecimento
+        if not doc.get("addon_id") or topo.detalhes.get("verbete") or self._mesmas_palavras(consulta, topo):
+            return None
+        tokens, vazias = self.linguagem.processar(mensagem).tokens, self.linguagem.stopwords
+        fala = set(normalizar(doc.get("conteudo") or "").split()) | self._assunto_declarado(doc)
+        fala.update((doc.get("texto_busca") or "").split())
+        for i, (antes, onde) in enumerate(zip(tokens[1:], tokens[2:]), start=2):
+            if antes not in self._LIGA_ONDE or onde in vazias or onde in self._NAO_ESPECIFICA \
+                    or len(onde) < 3 or onde.isdigit() or self._parecida(onde, fala, self._tolera(onde)):
+                continue
+            if not self._parecida(onde, self._titulos_do_addon(doc["addon_id"]), self._tolera(onde)):
+                return self._palavra_original(mensagem, onde, i, len(tokens))
+        return None
+
+    def _titulos_do_addon(self, addon_id: str) -> set[str]:
+        """As palavras de todos os assuntos declarados de um addon. Refeito quando a base muda."""
+        if getattr(self, "_titulos_versao", None) != self.banco.versao_conhecimento:
+            self._titulos, self._titulos_versao = {}, self.banco.versao_conhecimento
+        if addon_id not in self._titulos:
+            self._titulos[addon_id] = set().union(*(
+                self._assunto_declarado(d) for d in self.banco.conhecimentos_ativos()
+                if d.get("addon_id") == addon_id))
+        return self._titulos[addon_id]
 
     def _especificador_ausente(self, mensagem: str, doc: dict[str, Any]) -> tuple[str, str] | None:
         """
@@ -855,16 +902,21 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             if titulo is not None and radicais[i - 1] not in titulo:
                 continue
             if radicais[i - 1] in do_doc and radicais[j] not in do_doc:
-                return (" ".join(tokens[i - 1:j + 1]), self._palavra_original(mensagem, esp))
+                return (" ".join(tokens[i - 1:j + 1]), self._palavra_original(mensagem, esp, j, len(tokens)))
         return None
 
     @staticmethod
-    def _palavra_original(mensagem: str, token: str) -> str:
-        """A palavra como o dono escreveu ("água"), a partir do token normalizado ("agua")."""
-        for palavra in re.findall(r"[\w-]+", mensagem):
+    def _palavra_original(mensagem: str, token: str, posicao: int, total: int) -> str:
+        """
+        A palavra como o dono escreveu ("água"), a partir do token normalizado ("agua").
+        Se a correção ou um sinônimo a trocou ("word" → "world", "celular" → "telefone"),
+        vale a que está na mesma posição da frase (2.29).
+        """
+        palavras = re.findall(r"[\w-]+", mensagem)
+        for palavra in palavras:
             if remover_acentos(palavra.lower()) == token:
                 return palavra
-        return token
+        return palavras[posicao] if len(palavras) == total else token
 
     def _atualizar_pelo_chat(self, aplicar: bool) -> str:
         """Verifica (e, se pedido, aplica) as atualizações do app e dos addons oficiais."""

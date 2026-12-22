@@ -29,8 +29,8 @@ PISOS = {"hibrido": 237, "bm25": 227, "calibrado": 246, "tfidf": 211, "fuzzy": 1
 # e o máximo de perguntas sem resposta em que pode inventar.
 PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}
 # Perguntas novas (2.29, homologar.py --novas): o máximo de respostas erradas dadas com
-# certeza e o mínimo de certas (afirmadas ou mostradas com aviso). Antes: 36 e 41.
-PISO_NOVAS = {"enganou": 16, "certas": 42}
+# certeza e o mínimo de certas (afirmadas ou mostradas com aviso). Na 2.28: 62 e 68.
+PISO_NOVAS = {"enganou": 22, "certas": 69}
 
 # Fração mínima de perguntas que continuam certas depois de cada transformação
 # (busca Híbrida). Medido na 2.5.1: 100% em quase todas; erros de digitação, 98%.
