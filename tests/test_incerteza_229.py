@@ -11,6 +11,7 @@ import pytest
 from aprendiz.addons.pacote import criar_pacote
 from aprendiz.algoritmos import BUSCAS
 from aprendiz.algoritmos.base import Candidato
+from aprendiz.core.comum import PADRAO_QUERO_FAZER
 
 
 @pytest.fixture
@@ -73,3 +74,11 @@ def test_mostra_a_palavra_da_pessoa_e_nao_a_corrigida(assistente):
     frase = "como criar uma tabela no word"
     assert assistente._palavra_original(frase, "world", 5, 6) == "word"
     assert assistente._palavra_original("e a água", "agua", 2, 3) == "água"
+
+
+# ---- "quero ver..." é pedido, não alguém ensinando
+def test_quero_ver_nao_e_ensinar():
+    for pedido in ("quero ver os clientes sem pedido", "preciso apagar uma linha", "eu queria listar tudo"):
+        assert PADRAO_QUERO_FAZER.match(pedido), pedido
+    for ensino in ("quero que voce saiba que hoje e feriado", "quero ensinar uma coisa", "quero te contar"):
+        assert not PADRAO_QUERO_FAZER.match(ensino), ensino

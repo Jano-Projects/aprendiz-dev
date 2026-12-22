@@ -250,14 +250,24 @@ logo depois de *no, na, em, com, pelo*: se nem o conhecimento nem os títulos do
 resposta também sai como incerta: *O que eu sei não fala de **excel**. O mais perto que tenho é…*
 Olhar qualquer palavra que falta daria aviso demais ("como **tiro** os repetidos").
 
-**Quanto melhorou?** `homologar.py --novas` usa 200 perguntas escritas antes de ver as respostas,
-metade sem resposta na loja. Cada prova só foi usada no fim, depois dos ajustes:
+**Quanto melhorou?** `homologar.py --novas` usa 290 perguntas escritas antes de ver as respostas,
+quase metade sem resposta na loja. Cada prova só foi usada no fim, depois dos ajustes:
 
 | | 2.28 | 2.29 |
 |---|---|---|
 | Prova 1 (64): erradas dadas com certeza | 21 | 9, só com as três faixas |
 | Prova 2 (72): erradas dadas com certeza | 26 | 10, com tudo |
 | Prova 2: certas afirmadas | 27 | 23, e mais 4 com aviso |
+| Prova 3 (90): erradas dadas com certeza | 33 | 8, com os addons novos |
+| Prova 3: certas afirmadas, de 60 | 34, e mais 2 com aviso | 27, e mais 10 com aviso |
+
+**O teto deste método.** Antes da prova 3, os addons ganharam 240 jeitos do dia a dia de perguntar. Nas
+perguntas de onde muitos saíram, o acerto foi de 70 para 96 em 100; na prova 3, que não os conhecia, só de
+36 para 37 em 60. Escrever mais frases ajuda quem pergunta daquele jeito, e quase não generaliza: a busca
+compara palavras, e "como sorteio um número" não tem nenhuma palavra de "gerar números aleatórios".
+
+**Achado pelo sentido** também é dúvida: quando a pergunta só encontra algo trocando palavras por
+outras de sentido próximo, a resposta de addon sai como incerta.
 
 **O que não funcionou:** treinar a Calibrada de novo, com perguntas de fora do assunto e um sinal
 de quanto da pergunta o conhecimento declara. Na mesma troca entre acertar e inventar, os pesos

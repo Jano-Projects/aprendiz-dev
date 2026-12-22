@@ -58,7 +58,7 @@ from aprendiz.memoria import Banco
 from aprendiz.memoria.cofre import Cofre, protegido
 from aprendiz.core.comum import (  # noqa: F401 (alguns são reexportados)
     Etapas, INTENCOES_SOCIAIS, MARGEM_MINIMA_SOCIAL, MAX_ELOS_VERBETE, MAX_PROFUNDIDADE,
-    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PROBABILIDADE_MINIMA_SOCIAL, _parecida,
+    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PADRAO_QUERO_FAZER, PROBABILIDADE_MINIMA_SOCIAL, _parecida,
     _pedido_atualizacao, sem_cortesia, texto_indexado,
 )
 from aprendiz.core.assistente_ensino import EnsinoMixin
@@ -540,7 +540,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             etapas.marcar("Resposta social", {"intencao": principal["intencao"]})
             return texto, "social", []
 
-        if principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6:
+        # "quero VER os clientes sem pedido" pede, não ensina (2.29): o classificador só
+        # conhece o "quero" de "quero que você saiba".
+        if principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6 \
+                and not PADRAO_QUERO_FAZER.match(consulta.normalizado):
             etapas.marcar("Resposta social", {"intencao": "ensinar (formato não reconhecido)"})
             return MSG_FORMATO_ENSINO, "social", []
 
@@ -723,7 +726,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         onde = None if faltou else self._onde_ausente(mensagem, consulta, aceitos[0])
         if onde:
             etapas.marcar("Incerteza", {"onde": onde, "conhecimento": self._titulo(aceitos[0].conhecimento)})
-        duvida = not faltou and not onde and self._sem_certeza(consulta, aceitos[0], busca)
+        # Achado só pelo sentido, a pergunta não tinha as palavras: também não é certeza (2.29).
+        duvida = not faltou and not onde and (
+            self._sem_certeza(consulta, aceitos[0], busca)
+            or bool(nota_sentido and aceitos[0].conhecimento.get("addon_id")))
         if duvida:
             etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})

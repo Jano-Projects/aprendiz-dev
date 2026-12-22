@@ -76,6 +76,9 @@ MSG_SEM_NORMA = (
     "e Príncipe e Timor-Leste) trazem o vocabulário e as regras de gramática. Eles estão "
     "na loja oficial."
 )
+# "quero ver...", "preciso apagar...": pedido. "quero te ensinar" e "quero que você saiba" não.
+PADRAO_QUERO_FAZER = re.compile(
+    r"^(?:eu )?(?:quero|queria|preciso|gostaria de) (?!ensinar|gravar|anotar|registrar)\w+[aeio]r\b")
 MSG_FORMATO_ENSINO = (
     "Entendi que você quer me ensinar algo, mas não consegui separar a "
     "informação. Tente um destes formatos:\n\n"

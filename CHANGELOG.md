@@ -8,8 +8,9 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 - **Ele avisa quando não tem certeza.** Na busca Calibrada (a padrão), uma resposta de addon com menos de 50% de
-  chance de estar certa sai com o aviso "Não tenho certeza de que é isto…", e não mais como afirmação. Em 72 perguntas
-  novas, as respostas erradas dadas com certeza caíram de 26 para 10.
+  chance de estar certa sai com o aviso "Não tenho certeza de que é isto…", e não mais como afirmação. Em 90 perguntas
+  novas, as respostas erradas dadas com certeza caíram de 33 para 8. Vale também para o que só foi achado pelo
+  sentido das palavras.
 - **E quando a pergunta é de outro programa ou linguagem**: "como criar tabela no excel?" avisa "O que eu sei não fala
   de **excel**" antes de mostrar o mais perto, em vez de responder com SQL.
   Veja [Compreensão](docs/estudo/compreensao.md#sem-certeza-quando-errar-é-mais-provável-229).
@@ -17,6 +18,7 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Corrigido
 - "Qual a previsão do tempo?" e outros pedidos que ele não atende respondiam com um fragmento que só tinha uma
   palavra em comum.
+- "Quero ver os clientes sem pedido" recebia "Entendi que você quer me ensinar algo". Agora é tratado como pergunta.
 - O aviso "Não tenho nada sobre…" mostrava a palavra corrigida ou o sinônimo ("telefone"), e não a que a pessoa
   escreveu ("celular").
 
