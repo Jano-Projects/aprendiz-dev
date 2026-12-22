@@ -310,6 +310,23 @@ de quanto da pergunta o conhecimento declara. Na mesma troca entre acertar e inv
 antigos com 50% foram iguais ou melhores. O que ainda escapa são
 perguntas em que a palavra que falta é outra ("**cancelar** nota fiscal", "**salário** de programador").
 
+
+### Quando a pessoa conta algo (2.30)
+
+"A conta de luz vence dia 10" não é pergunta. Até a 2.29, uma frase assim recebia "não sei" ou, pior, um trecho de
+documentação. Agora o Aprendiz pergunta *Quer que eu guarde isso?*, e só grava depois do "sim" ou do botão, pelo mesmo
+caminho do "aprenda que…". Se já houver um fato igual, mostra o antigo e oferece a troca; se ele estiver no cofre, o
+valor novo não fica escrito na conversa.
+
+- `capacidades/relato.py` lê a frase só com regras: "meu…", "a…", "moro em…" e um verbo do dia a dia (*é, vence, fica,
+  se chama*). Pergunta não é relato, nem problema contado ("a consulta está **lenta**", "sai em **branco**").
+- `core/assistente_relato.py` decide com a base: se um addon declara aquele assunto ("o vetor é passado por
+  referência"), é dúvida. Se houver algo parecido, a oferta traz também o "Ou você queria saber…".
+- Dentro de uma ferramenta, não há oferta: a frase é sobre ela.
+
+Em 40 frases escritas antes de ver o resultado, reconheceu 17 de 20 relatos e ofereceu guardar 3 de 20 dúvidas
+(`ferramentas/dados/relatos.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

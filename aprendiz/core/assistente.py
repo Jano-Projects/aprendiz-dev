@@ -63,6 +63,7 @@ from aprendiz.core.comum import (  # noqa: F401 (alguns são reexportados)
     _pedido_atualizacao, sem_cortesia, texto_indexado,
 )
 from aprendiz.core.assistente_ensino import EnsinoMixin
+from aprendiz.core.assistente_relato import RelatoMixin
 from aprendiz.core.assistente_addons import AddonsMixin
 from aprendiz.core.assistente_cofre import CofreMixin
 from aprendiz.core.assistente_busca import BuscaMixin
@@ -74,7 +75,7 @@ from aprendiz.core.assistente_escolha import EscolhaMixin
 
 
 class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
-                 PonteMixin, AjusteMixin, EscolhaMixin):
+                 PonteMixin, AjusteMixin, EscolhaMixin, RelatoMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -88,6 +89,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - PonteMixin (core/assistente_ponte.py): Revisão de texto (addons de norma) e a Ponte Jano: entender e executar
     - AjusteMixin (core/assistente_ajuste.py): Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6)
     - EscolhaMixin (core/assistente_escolha.py): "Você quis dizer…?": as opções na dúvida e a escolha lembrada (2.29)
+    - RelatoMixin (core/assistente_relato.py): a pessoa conta algo dela e o Aprendiz oferece para guardar (2.30)
     """
 
     def __init__(self, banco: Banco) -> None:
@@ -383,6 +385,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # 1c. Confirmação de um "esquece…" (2.20) --------------------------
         if profundidade == 0:
             respondido = (self._confirmar_esquecer(mensagem, contexto, etapas)
+                          or self._confirmar_guardar(mensagem, contexto, busca, resposta, etapas)
                           or self._escolha_pela_mensagem(mensagem, contexto, resposta, etapas))
             if respondido:
                 return respondido
@@ -490,6 +493,14 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if self.dialogo.ativo and profundidade < MAX_PROFUNDIDADE:
             respondido, leitura = self._dialogo(mensagem, consulta, busca, resposta, etapas,
                                                 contexto, profundidade)
+            if respondido:
+                return respondido
+
+        # 2d. Relato (2.30) ----------------------------------------------------
+        # "a conta de luz vence dia 10": conta algo, não pergunta. Oferece para guardar.
+        # Dentro de uma ferramenta, a frase é sobre ela.
+        if profundidade == 0 and not contexto.get("ferramenta"):
+            respondido = self._oferecer_guardar(mensagem, consulta, busca, etapas)
             if respondido:
                 return respondido
 

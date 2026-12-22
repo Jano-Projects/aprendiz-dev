@@ -37,7 +37,8 @@ PADRAO_FATO = re.compile(
 )
 
 # "anote: levar o carro na revisão em março"
-PADRAO_NOTA = re.compile(rf"^\s*{_VERBOS_ENSINO}\s*(?:que|isso|:)?\s*:?\s*(?P<n>.+)$",
+# O \b (2.30): "guardei o passaporte" não é "guarde" + "i o passaporte".
+PADRAO_NOTA = re.compile(rf"^\s*(?:{_VERBOS_ENSINO}|lembrete)\b\s*(?:(?:que|isso)\b|:)?\s*:?\s*(?P<n>.+)$",
                          re.I | re.S)
 
 INTENCOES_SOCIAIS = {"saudacao", "despedida", "agradecimento", "ajuda"}
