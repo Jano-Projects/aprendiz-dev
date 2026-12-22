@@ -85,6 +85,8 @@ _NOME_DE_CONSULTA = re.compile(r"^(?:descrever|explicar|resumir|mostrar|listar|c
 _PERGUNTA_ESTADO = re.compile(
     r"^(?:(?:o|a|os|as|esse|essa|esses|essas|este|esta|meu|minha)\s+[\w-]+\s+(?:(?:do|da|de|desse|deste|aberto|aberta)\s+)?"
     r"(?:[\w-]+\s+)?)?(?:esta|estao|tem|sao|ficou|usa|usam|possui)\b")
+# "o que é cbs?", "o que significa diverge?": pede o conceito, mesmo que a palavra também esteja na tela.
+_CONCEITO = re.compile(r"^(?:e )?o que (?:e|sao|significa|significam|quer dizer)\b")
 _VER = frozenset({"mostra", "mostre", "mostrar", "ver", "veja", "exibe", "exiba", "exibir", "lista", "liste", "listar"})
 _MUDAR = frozenset({"troca", "troque", "trocar", "muda", "mude", "mudar", "altera", "altere", "alterar", "define", "defina",
                     "definir", "usa", "use", "usar", "poe", "ponha", "coloca", "coloque", "adiciona", "adicione", "adicionar",
@@ -449,7 +451,8 @@ class Ponte:
         """
         A mensagem pergunta só o que estas ações de consulta mostram: "qual o slq do relatório aberto?". Toda
         palavra precisa ser da ação, vazia, um erro de digitação ou um nome do relatório (NOT_IN_SEQUENCIA):
-        "qual a diferença entre campo e parâmetro?" tem "diferença" e continua dúvida.
+        "qual a diferença entre campo e parâmetro?" tem "diferença" e continua dúvida. Um número curto é o do item
+        ("qual o ncm do item 2?"); um ano ou uma data ("a cbs em 2027") fala da regra, não da tela.
         """
         exemplos: list[list[str]] = []
         conhecidas: set[str] = set()
@@ -460,11 +463,13 @@ class Ponte:
             proprias = self.frases_do_dono.get(pedido.ferramenta, {}).get(pedido.acao, [])
             exemplos += [normalizar(e).split() for e in [*acao.get("exemplos", []), *proprias]]
             conhecidas |= {t for p in acao.get("palavras", []) for t in normalizar(str(p)).split()}
+        if _CONCEITO.match(normalizar(mensagem)) and not any(_CONCEITO.match(" ".join(e)) for e in exemplos):
+            return False
         conhecidas |= {t for e in exemplos for t in e}
         mensagem = re.sub(r"\$[FPV]\{\w+\}|\b\w*[A-Za-z]\w*_\w+\b|\b(?!SQL\b)[A-Z][A-Z\d]{2,}\b", " ", mensagem)
         palavras = _corrigir(normalizar(mensagem), conhecidas, conhecidas).split()
         return any(t in conhecidas for t in palavras) and all(
-            t in conhecidas or t in _VAZIAS or t in _DO_QUE_ESTA_ABERTO for t in palavras)
+            t in conhecidas or t in _VAZIAS or t in _DO_QUE_ESTA_ABERTO or (t.isdigit() and len(t) <= 3) for t in palavras)
 
     @staticmethod
     def _manda_mostrar(alvo: str, acao: dict[str, Any]) -> bool:
@@ -507,7 +512,12 @@ class Ponte:
             if alvo.split()[0] in _MUDAR if self.e_consulta(acao) else self._so_pergunta(alvo, acao):
                 continue
             proprias = ensinadas.get(acao.get("nome"), [])
-            for exemplo in [*acao.get("exemplos", []), *proprias]:
+            # Uma pergunta ou frase solta só chama a consulta se falar apenas do que ela mostra: "quais parâmetros
+            # devo criar?" e "os campos estão cortando" são dúvidas. Um pedido ("lista…", "confere…") não precisa
+            # disso. Fora dela, vale a segunda melhor: "qual o ncm do item café?" procura o NCM do café.
+            fora = acao.get("consulta") is True and not self._manda_mostrar(alvo, acao) \
+                and not self.pergunta_da_tela(mensagem, Pedido(ferramenta, acao["nome"]))
+            for exemplo in proprias if fora else [*acao.get("exemplos", []), *proprias]:
                 base = _sem_valores(exemplo)
                 n = fuzz.token_sort_ratio(alvo, base) if curta else max(
                     fuzz.token_set_ratio(alvo, base), fuzz.token_sort_ratio(alvo, base))
@@ -532,11 +542,6 @@ class Ponte:
                 self._tem_palavra_da_acao(mensagem, melhor) or self._tem_palavra_da_acao(alvo, melhor)):
             return None   # parecia o comando, mas é uma dúvida: segue para a base de conhecimento
         pedido = Pedido(ferramenta, melhor["nome"], nota=nota)
-        # Uma pergunta ou frase solta só chama a consulta se falar apenas do que ela mostra: "quais parâmetros devo
-        # criar?" e "os campos estão cortando" são dúvidas. Um pedido ("lista…", "confere…") não precisa disso.
-        if melhor.get("consulta") is True and not do_dono and not self._manda_mostrar(alvo, melhor) \
-                and not self.pergunta_da_tela(mensagem, pedido):
-            return None
         proprias = ensinadas.get(melhor.get("nome"), [])
         self._preencher(pedido, {**melhor, "exemplos": [*melhor.get("exemplos", []), *proprias]}, mensagem)
         return pedido
@@ -674,6 +679,9 @@ class Ponte:
                 chave = (sum(len(p.falta) for p in pedidos), -len(pedidos))
                 if melhores is None or chave < melhor_chave:
                     melhores, melhor_chave = pedidos, chave
+        # "de onde sai e para onde vai a nota?": as partes pedem a mesma coisa, então é um pedido só.
+        if melhores and all((p.acao, p.parametros) == (melhores[0].acao, melhores[0].parametros) for p in melhores):
+            return None
         return melhores
 
     def repetir(self, ultimo: Pedido, mensagem: str) -> Pedido | None:

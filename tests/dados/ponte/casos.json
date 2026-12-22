@@ -1,7 +1,7 @@
 {
   "_sobre": "Homologação das conversas no modo ferramenta (tests/test_ponte_homologacao.py). comandos: a frase tem de virar a ação; duvidas: a frase NÃO pode virar comando e a resposta tem de conter o trecho (com o addon da ferramenta, da loja); varios: a frase tem de virar estas ações, nesta ordem; sequencias: conversas em que a segunda frase repete ou corrige a primeira.",
   "calculadora-rtc": {
-    "piso_duvidas": 30,
+    "piso_duvidas": 41,
     "comandos": [
       [
         "qual a diferença de imposto do chocolate entre hoje e 01/03/2027",
@@ -66,6 +66,162 @@
       [
         "mostra o resultado da conferência",
         "resumir_conferencia"
+      ],
+      [
+        "quanto deu de imposto?",
+        "mostrar_resultado"
+      ],
+      [
+        "qual o total da nota?",
+        "mostrar_resultado"
+      ],
+      [
+        "qual o valor do ibs da nota?",
+        "mostrar_resultado"
+      ],
+      [
+        "quanto deu a cbs?",
+        "mostrar_resultado"
+      ],
+      [
+        "quais os tributos da nota?",
+        "mostrar_resultado"
+      ],
+      [
+        "qual o tirbuto da nota?",
+        "mostrar_resultado"
+      ],
+      [
+        "mostra o resultado",
+        "mostrar_resultado"
+      ],
+      [
+        "qual a carga tributária da nota?",
+        "mostrar_resultado"
+      ],
+      [
+        "quais itens deram erro?",
+        "mostrar_resultado"
+      ],
+      [
+        "a nota tem imposto seletivo?",
+        "mostrar_resultado"
+      ],
+      [
+        "quanto deu a cbs do item 2?",
+        "mostrar_resultado"
+      ],
+      [
+        "quais os itens da nota?",
+        "listar_itens"
+      ],
+      [
+        "quantos itens tem na nota?",
+        "listar_itens"
+      ],
+      [
+        "qual o ncm do item 1?",
+        "listar_itens"
+      ],
+      [
+        "qual a classificação do item 2?",
+        "listar_itens"
+      ],
+      [
+        "qual o cclasstrib dos itens?",
+        "listar_itens"
+      ],
+      [
+        "mostra o item 3",
+        "listar_itens"
+      ],
+      [
+        "mostra as alíquotas",
+        "mostrar_aliquotas"
+      ],
+      [
+        "quais alíquotas estão sendo usadas?",
+        "mostrar_aliquotas"
+      ],
+      [
+        "qual a alíquota da cbs na tela?",
+        "mostrar_aliquotas"
+      ],
+      [
+        "as alíquotas são oficiais ou estimativa?",
+        "mostrar_aliquotas"
+      ],
+      [
+        "qual a data da nota?",
+        "mostrar_operacao"
+      ],
+      [
+        "qual o município da nota?",
+        "mostrar_operacao"
+      ],
+      [
+        "qual a origem e o destino?",
+        "mostrar_operacao"
+      ],
+      [
+        "de onde sai e para onde vai a nota?",
+        "mostrar_operacao"
+      ],
+      [
+        "quem compra?",
+        "mostrar_operacao"
+      ],
+      [
+        "qual o regime da empresa?",
+        "mostrar_operacao"
+      ],
+      [
+        "qual foi o resultado da comparação?",
+        "mostrar_comparacao"
+      ],
+      [
+        "qual a diferença entre as duas datas?",
+        "mostrar_comparacao"
+      ],
+      [
+        "qual o número da nf-e aberta?",
+        "mostrar_nfe"
+      ],
+      [
+        "qual nota está aberta?",
+        "mostrar_nfe"
+      ],
+      [
+        "quem é o emitente da nota?",
+        "mostrar_nfe"
+      ],
+      [
+        "quem é o destinatário?",
+        "mostrar_nfe"
+      ],
+      [
+        "quais itens divergiram?",
+        "resumir_conferencia"
+      ],
+      [
+        "a nota confere?",
+        "resumir_conferencia"
+      ],
+      [
+        "o que deu errado na conferência?",
+        "resumir_conferencia"
+      ],
+      [
+        "descreve a nota",
+        "resumir_nota"
+      ],
+      [
+        "fala da nota aberta",
+        "resumir_nota"
+      ],
+      [
+        "qual o ncm do item café?",
+        "consultar_ncm"
       ]
     ],
     "duvidas": [
@@ -196,6 +352,50 @@
       [
         "o que a conferência não pega?",
         "conferência"
+      ],
+      [
+        "o que é a cbs da nota?",
+        ""
+      ],
+      [
+        "o que é ncm?",
+        "NBS"
+      ],
+      [
+        "quais itens devo colocar na nota?",
+        ""
+      ],
+      [
+        "qual a alíquota da cbs em 2027?",
+        "10,4%"
+      ],
+      [
+        "quem define a alíquota da cbs?",
+        "Senado"
+      ],
+      [
+        "por que a nota diverge?",
+        ""
+      ],
+      [
+        "como vejo as alíquotas usadas?",
+        "quadro de alíquotas"
+      ],
+      [
+        "como ver o total de imposto da nota?",
+        "cupom"
+      ],
+      [
+        "qual a classificação da cesta básica?",
+        ""
+      ],
+      [
+        "os itens estão sem classificação",
+        ""
+      ],
+      [
+        "qual a diferença entre icms e ibs?",
+        ""
       ]
     ],
     "varios": [
@@ -224,6 +424,13 @@
       [
         "qual a diferença de imposto do chocolate entre hoje e 01/03/2027",
         null
+      ],
+      [
+        "quais os itens e as alíquotas da nota?",
+        [
+          "listar_itens",
+          "mostrar_aliquotas"
+        ]
       ]
     ],
     "sequencias": [

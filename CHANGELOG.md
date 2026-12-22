@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.28.0] - 2026-12-22
+
+### Adicionado
+- **Perguntas sobre a nota aberta na Calculadora RTC Fácil** (2.2 ou mais nova): "quanto deu de imposto?", "qual o ncm do
+  item 2?", "quais alíquotas estão sendo usadas?" e "qual a data da nota?" respondem com o que está na tela.
+- O número do item faz parte da pergunta ("qual o imposto do item 2?"). Um ano ou uma data continua indicando uma
+  dúvida sobre a regra: "qual a alíquota da cbs em 2027?".
+- Homologação da Calculadora RTC Fácil 2.2, com as perguntas que as pessoas fazem sobre a nota.
+
+### Corrigido
+- "O que é…" pede sempre o conceito, mesmo que a palavra também esteja na tela.
+- "De onde sai e para onde vai a nota?" era partida em dois pedidos iguais e virava dúvida.
+- Uma consulta que não cobre a pergunta dá lugar à segunda melhor ação: "qual o ncm do item café?" procura o café.
+
 ## [2.27.0] - 2026-12-22
 
 ### Adicionado

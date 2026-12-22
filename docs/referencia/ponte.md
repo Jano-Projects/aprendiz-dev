@@ -169,7 +169,8 @@ o ignora). Com ele, a ação pode ter parâmetros opcionais (`nome`, para um ite
 
 - chama a consulta quando a pergunta fala só do que ela mostra: toda palavra precisa estar nos `exemplos` ou nas
   `palavras`, ser vazia ("o", "do", "aberto") ou ser um nome do documento (`V_LOGO`). *quais parâmetros tem o
-  relatório?* lista; *quais parâmetros devo criar?* é dúvida. Por isso, dê vários `exemplos` do jeito que se pergunta;
+  relatório?* lista; *quais parâmetros devo criar?* é dúvida. Um número de até três dígitos é o do item (2.28); um
+  ano ou uma data fala da regra, e *o que é…* pede o conceito: os dois são dúvida. Por isso, dê vários `exemplos` do jeito que se pergunta;
 - **nunca** usa uma pergunta para mudar algo: *o relatório está em paisagem ou retrato?* e *mostra a consulta* não
   chamam uma ação sem `consulta`, a não ser que um exemplo dela comece com a mesma palavra;
 - não mostra quando a frase manda mudar (*troca o sql*).

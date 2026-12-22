@@ -76,3 +76,27 @@ def test_ferramenta_anterior_ao_campo_consulta(tmp_path):
     pedido = ponte.interpretar("qual o slq do relatório?", "antiga")
     assert pedido.acao == "descrever_relatorio" and ponte.pergunta_da_tela("qual o slq do relatório?", pedido)
     assert acao(ponte, "o relatório está em paisagem ou retrato?", "antiga") != "mudar_orientacao"
+
+
+# ---- 2.28: Calculadora RTC Fácil 2.2
+def test_numero_do_item_faz_parte_da_pergunta(ponte):
+    pedido = ponte.interpretar("qual o ncm do item 2?", "calculadora-rtc")
+    assert pedido.acao == "listar_itens" and pedido.parametros == {"item": 2}
+    assert ponte.pergunta_da_tela("qual o ncm do item 2?", pedido)
+    assert not ponte.pergunta_da_tela("qual o ncm do item em 2027?", pedido)     # um ano fala da regra
+
+
+def test_consulta_que_nao_cobre_a_pergunta_da_lugar_a_outra_acao(ponte):
+    pedido = ponte.interpretar("qual o ncm do item café?", "calculadora-rtc")
+    assert pedido.acao == "consultar_ncm" and pedido.parametros == {"termo": "café"}
+
+
+@pytest.mark.parametrize("frase", ["o que é a cbs da nota?", "o que são itens?", "o que significa o total da nota?"])
+def test_o_que_e_pede_o_conceito(ponte, frase):
+    assert acao(ponte, frase, "calculadora-rtc") is None
+
+
+def test_partes_que_pedem_a_mesma_coisa_sao_um_pedido_so(ponte):
+    frase = "de onde sai e para onde vai a nota?"
+    assert ponte.dividir(frase, "calculadora-rtc") is None
+    assert acao(ponte, frase, "calculadora-rtc") == "mostrar_operacao"
