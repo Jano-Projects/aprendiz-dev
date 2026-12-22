@@ -108,6 +108,12 @@ class PedidoInstancia(BaseModel):
     ferramenta: str | None = None
 
 
+class Escolha(BaseModel):
+    """Clique numa opção de "Você quis dizer…?" (2.29)."""
+    mensagem_id: str = Field(min_length=1, max_length=64)
+    conhecimento_id: str = Field(min_length=1, max_length=64)
+
+
 class PedidoChat(BaseModel):
     mensagem: str = Field(min_length=1, max_length=5000)
     conversa_id: str | None = None
@@ -115,6 +121,7 @@ class PedidoChat(BaseModel):
     resposta: str | None = None
     # Modo ferramenta: id da ferramenta de onde o chat foi aberto (docs/referencia/ponte.md).
     ferramenta: str | None = Field(None, max_length=64, pattern=r"^[a-z0-9-]+$")
+    escolha: Escolha | None = None
 
 
 class PedidoRevisao(BaseModel):
@@ -383,7 +390,8 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
         try:
             return assistente.responder(pedido.mensagem, pedido.conversa_id,
                                         pedido.busca, pedido.resposta,
-                                        ferramenta=pedido.ferramenta)
+                                        ferramenta=pedido.ferramenta,
+                                        escolha=pedido.escolha and pedido.escolha.model_dump())
         except ValueError as erro:
             raise HTTPException(400, str(erro)) from erro
 
@@ -409,7 +417,8 @@ def criar_app(caminho_banco: str | Path | None = None) -> FastAPI:
                 r = assistente.responder(pedido.mensagem, pedido.conversa_id, pedido.busca,
                                          pedido.resposta,
                                          ouvinte=lambda e: fila.put({"evento": "etapa", **e}),
-                                         ferramenta=pedido.ferramenta)
+                                         ferramenta=pedido.ferramenta,
+                                         escolha=pedido.escolha and pedido.escolha.model_dump())
                 fila.put({"evento": "fim", "resposta": r})
             except ValueError as erro:
                 fila.put({"evento": "erro", "mensagem": str(erro)})

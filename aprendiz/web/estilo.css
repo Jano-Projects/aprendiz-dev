@@ -209,6 +209,16 @@ select:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-
 .balao.desconhecido { background: transparent; border: 1px dashed var(--aviso); }
 .balao.erro { background: var(--perigo-suave); color: var(--perigo); }
 
+/* "Você quis dizer…?" (2.29) */
+.quis-dizer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.quis-dizer[hidden] { display: none; }
+.escolher {
+  display: flex; gap: 8px; align-items: baseline; text-align: left; padding: 7px 12px; border-radius: 10px; cursor: pointer;
+  font: inherit; font-size: 13.5px; background: var(--fundo-suave); color: var(--texto); border: 1px solid var(--borda);
+}
+.escolher b { color: var(--primaria); }
+.escolher:hover, .escolher:focus-visible { border-color: var(--primaria); color: var(--primaria); }
+.escolher.nenhuma { background: none; border-style: dashed; }
 .fontes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* Recomendação de addon (compreensão): abaixo do balão "ainda não sei" */
 .recomendacao {

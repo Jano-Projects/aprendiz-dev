@@ -345,6 +345,7 @@
         <img class="avatar" src="/static/icone.svg" alt="">
         <div class="bloco">
           <div class="balao ${classeBalao}"></div>
+          <div class="quis-dizer" role="group" aria-label="Opções" hidden></div>
           <div class="recomendacao" hidden></div>
           <div class="fontes"></div>
           <div class="acoes-msg"></div>
@@ -353,8 +354,27 @@
     const balao = $(".balao", el);
     $("#mensagens").appendChild(el);
 
+    // "Você quis dizer…?" (2.29): um botão por opção. A escolhida fica lembrada.
+    const opcoes = meta.opcoes || [];
+    if (opcoes.length && msg.id) {
+      const caixa = $(".quis-dizer", el);
+      caixa.hidden = false;
+      opcoes.forEach((o, i) => {
+        const b = criar(`<button class="escolher"><b>${i + 1}</b><span></span></button>`);
+        $("span", b).textContent = o.titulo;
+        b.addEventListener("click", () => enviar(o.titulo, { mensagem_id: msg.id, conhecimento_id: o.id }));
+        caixa.appendChild(b);
+      });
+      if (meta.tipo === "incerto") {
+        const b = criar(`<button class="escolher nenhuma"><span>Nenhuma dessas: ensinar</span></button>`);
+        b.addEventListener("click", () => abrirEnsinar({ pergunta: meta.pergunta }));
+        caixa.appendChild(b);
+      }
+    }
+    const soOpcoes = opcoes.length > 0 && meta.tipo === "incerto";   // ainda não é uma resposta
+
     // Fontes (de onde veio a resposta)
-    (meta.fontes || []).forEach((f) => {
+    (soOpcoes ? [] : meta.fontes || []).forEach((f) => {
       const nomeIcone = f.addon ? "addon" : f.tipo === "trecho" ? "arquivo" : "base";
       const dica = f.addon ? `Do addon "${f.addon}"` : "Ensinado por você";
       const ficha = criar(`<span class="fonte ${f.addon ? "addon" : ""}" title="${esc(dica)}">${icone(nomeIcone)}<span></span></span>`);
@@ -403,7 +423,7 @@
     if (meta.tipo === "desconhecido") {
       acoes.appendChild(botaoAcao("ensinar", "Ensinar isso", () => abrirEnsinar({ pergunta: meta.pergunta }), "destaque"));
     }
-    if ((meta.tipo === "conhecimento" || meta.tipo === "incerto") && msg.id) {
+    if ((meta.tipo === "conhecimento" || meta.tipo === "incerto") && msg.id && !soOpcoes) {
       // 2.6: 👍/👎 viram exemplos para o ajuste pessoal da Calibrada.
       ["util", "nao_util"].forEach((valor) => {
         const b = botaoAcao(valor === "util" ? "util" : "nao-util", valor === "util" ? "Útil" : "Não ajudou",
@@ -422,7 +442,7 @@
         acoes.appendChild(b);
       });
     }
-    if ((meta.tipo === "conhecimento" || meta.tipo === "incerto")) {
+    if ((meta.tipo === "conhecimento" || meta.tipo === "incerto") && !soOpcoes) {
       acoes.appendChild(botaoAcao(meta.corrigida_por ? "check" : "corrigir",
         meta.corrigida_por ? "Corrigida" : "Corrigir", () => abrirCorrigir(msg.id, meta.pergunta)));
     }
@@ -443,8 +463,10 @@
       acoes.appendChild(selo);
     }
 
-    if (animar) digitar(balao, msg.texto);
-    else balao.innerHTML = window.Markdown.renderizar(msg.texto);
+    // As opções já são botões: a lista numerada do texto é para quem não tem a tela.
+    const texto = opcoes.length ? msg.texto.replace(/^[1-3]\. .*\n?/gm, "").replace(/\n{3,}/g, "\n\n") : msg.texto;
+    if (animar) digitar(balao, texto);
+    else balao.innerHTML = window.Markdown.renderizar(texto);
   }
 
   function botaoAcao(nomeIcone, texto, aoClicar, classe) {
@@ -479,7 +501,8 @@
     }, 16);
   }
 
-  async function enviar(texto) {
+  /** escolha: { mensagem_id, conhecimento_id } quando veio de um botão de "Você quis dizer…?". */
+  async function enviar(texto, escolha) {
     texto = (texto || "").trim();
     if (!texto || estado.enviando) return;
     estado.enviando = true;
@@ -496,6 +519,7 @@
       resposta: $("#sel-resposta").value,
     };
     if (FERRAMENTA) pedido.ferramenta = FERRAMENTA;
+    if (escolha) pedido.escolha = escolha;
     window.Monitor.comecar(texto);
 
     try {

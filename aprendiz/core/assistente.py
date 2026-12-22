@@ -58,7 +58,7 @@ from aprendiz.memoria import Banco
 from aprendiz.memoria.cofre import Cofre, protegido
 from aprendiz.core.comum import (  # noqa: F401 (alguns são reexportados)
     Etapas, INTENCOES_SOCIAIS, MARGEM_MINIMA_SOCIAL, MAX_ELOS_VERBETE, MAX_PROFUNDIDADE,
-    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PROBABILIDADE_MINIMA_SOCIAL, _parecida,
+    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PADRAO_QUERO_FAZER, PROBABILIDADE_MINIMA_SOCIAL, _parecida,
     _pedido_atualizacao, sem_cortesia, texto_indexado,
 )
 from aprendiz.core.assistente_ensino import EnsinoMixin
@@ -69,10 +69,11 @@ from aprendiz.core.assistente_dialogo import DialogoMixin
 from aprendiz.core.assistente_ponte import PonteMixin
 from aprendiz.core.assistente_raciocinio import RaciocinioMixin
 from aprendiz.core.assistente_ajuste import AjusteMixin
+from aprendiz.core.assistente_escolha import EscolhaMixin
 
 
 class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
-                 PonteMixin, AjusteMixin):
+                 PonteMixin, AjusteMixin, EscolhaMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -85,6 +86,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - RaciocinioMixin (core/assistente_raciocinio.py): Perguntas complexas (2.24): ler o caso, buscar cada parte e montar
     - PonteMixin (core/assistente_ponte.py): Revisão de texto (addons de norma) e a Ponte Jano: entender e executar
     - AjusteMixin (core/assistente_ajuste.py): Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6)
+    - EscolhaMixin (core/assistente_escolha.py): "Você quis dizer…?": as opções na dúvida e a escolha lembrada (2.29)
     """
 
     def __init__(self, banco: Banco) -> None:
@@ -170,8 +172,11 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     def responder(self, mensagem: str, conversa_id: str | None = None,
                   busca: str | None = None, resposta: str | None = None,
                   ouvinte: Callable[[dict[str, Any]], None] | None = None,
-                  ferramenta: str | None = None) -> dict[str, Any]:
+                  ferramenta: str | None = None,
+                  escolha: dict[str, str] | None = None) -> dict[str, Any]:
         """
+        `escolha`: {"mensagem_id", "conhecimento_id"} quando a pessoa clicou numa das
+        opções de "Você quis dizer…?" (2.29); `mensagem` é o título da opção.
         `ferramenta`: id da ferramenta de onde a conversa foi aberta (modo
         ferramenta). Só nesse modo o Aprendiz executa ações da Ponte Jano.
         """
@@ -203,8 +208,9 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         etapas = Etapas(ouvinte)
         self._segredos, self._precisa_cofre = set(), None
         try:
-            texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
-                                                          contexto)
+            texto_resposta, tipo, fontes = (
+                self._escolha_pelo_botao(escolha, resposta, etapas) if escolha
+                else self._pipeline(mensagem, busca, resposta, etapas, contexto))
         finally:
             self._assunto_anterior = None   # buscar() fora de uma conversa não herda nada
             self._mensagem_atual = None
@@ -375,7 +381,8 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
 
         # 1c. Confirmação de um "esquece…" (2.20) --------------------------
         if profundidade == 0:
-            respondido = self._confirmar_esquecer(mensagem, contexto, etapas)
+            respondido = (self._confirmar_esquecer(mensagem, contexto, etapas)
+                          or self._escolha_pela_mensagem(mensagem, contexto, resposta, etapas))
             if respondido:
                 return respondido
 
@@ -418,7 +425,8 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # Ponte: "qual a diferença entre comparar datas e antes e depois, e qual
         # eu uso?" não é o comando "comparar datas" sem as datas.
         if profundidade == 0:
-            respondido = self._raciocinar(mensagem, contexto, busca, etapas)
+            respondido = (self._escolha_lembrada(mensagem, consulta, resposta, etapas)
+                          or self._raciocinar(mensagem, contexto, busca, etapas))
             if respondido:
                 return respondido
 
@@ -540,7 +548,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             etapas.marcar("Resposta social", {"intencao": principal["intencao"]})
             return texto, "social", []
 
-        if principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6:
+        # "quero VER os clientes sem pedido" pede, não ensina (2.29): o classificador só
+        # conhece o "quero" de "quero que você saiba".
+        if principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6 \
+                and not PADRAO_QUERO_FAZER.match(consulta.normalizado):
             etapas.marcar("Resposta social", {"intencao": "ensinar (formato não reconhecido)"})
             return MSG_FORMATO_ENSINO, "social", []
 
@@ -622,6 +633,13 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                 if a2:
                     candidatos, aceitos, consulta = c2, a2, so_assunto
 
+        # 5c. Fora de alcance (2.29) --------------------------------------------
+        # "qual a previsão do tempo?" não pode virar "previsão" num fragmento de outro
+        # assunto. Só cede para o que o dono ensinou ou para quem declara a pergunta toda.
+        if aceitos and analise is not None and aceitos[0].conhecimento.get("addon_id") \
+                and not self._declara_tudo(consulta, aceitos[0]) and self.compreensao.fora_de_alcance(consulta):
+            aceitos = []
+
         # 6. Modo estrito -----------------------------------------------------
         nota_sentido = ""
         if not aceitos and analise is not None:
@@ -685,8 +703,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                          & set((c.conhecimento.get("texto_busca") or "").split())
                          and self._cobre_palavra_forte(consulta, c)]
             if parecidos:
-                sugestoes = "\n".join(f"- {self._titulo(c.conhecimento)}" for c in parecidos[:3])
-                texto += f"\n\nTalvez você esteja procurando algo parecido com:\n{sugestoes}"
+                opcoes = self._opcoes(parecidos) if profundidade == 0 else []
+                sugestoes = self._oferecer(opcoes, etapas) if opcoes else "\n".join(
+                    f"- {self._titulo(c.conhecimento)}" for c in parecidos[:3])
+                texto += f"\n\nTalvez você esteja procurando algo parecido com:\n\n{sugestoes}"
             # 6c. Algum addon da loja oficial trata disso?
             rec = self.compreensao.recomendar(consulta, analise) if analise is not None else None
             if rec:
@@ -712,6 +732,24 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if faltou:
             etapas.marcar("Incerteza", {"faltou": faltou[1], "trecho": faltou[0],
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
+        # "tabela dinâmica no EXCEL" com só SQL na base (2.29): é outro programa.
+        onde = None if faltou else self._onde_ausente(mensagem, consulta, aceitos[0])
+        if onde:
+            etapas.marcar("Incerteza", {"onde": onde, "conhecimento": self._titulo(aceitos[0].conhecimento)})
+        # Achado só pelo sentido, a pergunta não tinha as palavras: também não é certeza (2.29).
+        duvida = not faltou and not onde and (
+            self._sem_certeza(consulta, aceitos[0], busca)
+            or bool(nota_sentido and aceitos[0].conhecimento.get("addon_id")))
+        if duvida:
+            etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
+                                        "conhecimento": self._titulo(aceitos[0].conhecimento)})
+            # Em vez de apostar numa resposta, pergunta: "Você quis dizer…?" (2.29).
+            opcoes = self._opcoes([*aceitos[:1], *candidatos]) if profundidade == 0 else []
+            if len(opcoes) > 1:
+                return (nota_sentido + "Não tenho certeza do que você quer saber. Você quis dizer:\n\n"
+                        + self._oferecer(opcoes, etapas)
+                        + "\n\nEscolha uma opção ou responda com o número."), "incerto", [
+                            self._fonte(d) for d in opcoes]
 
         # 7. Resposta ----------------------------------------------------------
         # Dicionário: se a pergunta é exatamente uma palavra com verbete, a
@@ -743,7 +781,37 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             aviso = (f"Não tenho nada sobre **{faltou[1]}**. O mais perto que tenho é sobre "
                      f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
             return aviso + gerada.texto, "incerto", fontes
+        if onde:
+            aviso = (f"O que eu sei não fala de **{onde}**. O mais perto que tenho é sobre "
+                     f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
+            return nota_sentido + aviso + gerada.texto, "incerto", fontes
+        if duvida:
+            aviso = ("Não tenho certeza de que é isto que você quer saber. O mais perto que tenho é sobre "
+                     f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
+            return nota_sentido + aviso + gerada.texto, "incerto", fontes
         return nota_sentido + gerada.texto, "conhecimento", fontes
+
+    def _sem_certeza(self, consulta: Any, topo: Candidato, busca: str) -> bool:
+        """
+        A resposta passou do limiar, mas é mais provável que esteja errada (2.29)?
+        Só vale para a busca que dá uma chance de verdade (`limiar_seguro`, na
+        Calibrada). Quem declarou a pergunta ou o assunto exato não é dúvida, nem
+        o que o dono ensinou, que já tem o aviso do especificador que falta. Também
+        não é quando o conhecimento declara tratar de TODAS as palavras da pergunta
+        ("por que usar join?"): a nota é baixa só porque a pergunta é curta.
+        """
+        seguro = getattr(BUSCAS[busca], "limiar_seguro", None)
+        return (seguro is not None and topo.confianca < seguro
+                and bool(topo.conhecimento.get("addon_id"))
+                and "assunto exato" not in topo.detalhes and not self._declara_tudo(consulta, topo))
+
+    def _declara_tudo(self, consulta: Any, candidato: Candidato) -> bool:
+        """O conhecimento declara (pergunta, variações, assuntos) tratar de todas as palavras da pergunta?"""
+        if self._mesmas_palavras(consulta, candidato):
+            return True
+        declarado = self._assunto_declarado(candidato.conhecimento)
+        palavras = [t for t in consulta.conteudo if len(t) >= 3]
+        return bool(palavras) and all(self._parecida(t, declarado, self._tolera(t)) for t in palavras)
 
     def _original_vence(self, consulta: Any, achou_reescrita: list[Candidato],
                         busca: str) -> str | None:
@@ -776,8 +844,47 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     # Palavras que vêm depois da preposição mas não especificam nada.
     _NAO_ESPECIFICA = {"cada", "outro", "outra", "outros", "outras", "todo", "toda", "todos",
                        "todas", "mesmo", "mesma", "algum", "alguma", "qualquer", "nenhum", "nenhuma",
+                       "varios", "varias", "muitos", "muitas",
                        # tempo: "sábado DE MANHÃ" diz quando, não qual
                        "manha", "tarde", "noite", "madrugada", "hoje", "ontem", "amanha"}
+
+    # Preposições que dizem ONDE ou COM O QUÊ: "no excel", "em react", "com node", "pelo python".
+    _LIGA_ONDE = frozenset({"no", "na", "nos", "nas", "em", "num", "numa", "com", "pelo", "pela"})
+
+    def _onde_ausente(self, mensagem: str, consulta: Any, topo: Candidato) -> str | None:
+        """
+        O programa, a linguagem ou o lugar que a pergunta cita e de que o conhecimento
+        do addon não fala em parte nenhuma (2.29): "regex em JAVASCRIPT" contra as
+        expressões regulares do Python. Devolve a palavra, ou None.
+
+        Só olha o que vem depois de _LIGA_ONDE: qualquer palavra que falta ("como TIRO
+        os repetidos", "um TERRENO de 2 hectares") daria aviso demais. E a palavra que
+        está em outro título do MESMO addon é assunto dele: "salvar uma versão no git"
+        é respondido por "o que é commit", que não cita o git.
+        """
+        doc = topo.conhecimento
+        if not doc.get("addon_id") or topo.detalhes.get("verbete") or self._mesmas_palavras(consulta, topo):
+            return None
+        tokens, vazias = self.linguagem.processar(mensagem).tokens, self.linguagem.stopwords
+        fala = set(normalizar(doc.get("conteudo") or "").split()) | self._assunto_declarado(doc)
+        fala.update((doc.get("texto_busca") or "").split())
+        for i, (antes, onde) in enumerate(zip(tokens[1:], tokens[2:]), start=2):
+            if antes not in self._LIGA_ONDE or onde in vazias or onde in self._NAO_ESPECIFICA \
+                    or len(onde) < 3 or onde.isdigit() or self._parecida(onde, fala, self._tolera(onde)):
+                continue
+            if not self._parecida(onde, self._titulos_do_addon(doc["addon_id"]), self._tolera(onde)):
+                return self._palavra_original(mensagem, onde, i, len(tokens))
+        return None
+
+    def _titulos_do_addon(self, addon_id: str) -> set[str]:
+        """As palavras de todos os assuntos declarados de um addon. Refeito quando a base muda."""
+        if getattr(self, "_titulos_versao", None) != self.banco.versao_conhecimento:
+            self._titulos, self._titulos_versao = {}, self.banco.versao_conhecimento
+        if addon_id not in self._titulos:
+            self._titulos[addon_id] = set().union(*(
+                self._assunto_declarado(d) for d in self.banco.conhecimentos_ativos()
+                if d.get("addon_id") == addon_id))
+        return self._titulos[addon_id]
 
     def _especificador_ausente(self, mensagem: str, doc: dict[str, Any]) -> tuple[str, str] | None:
         """
@@ -818,16 +925,21 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             if titulo is not None and radicais[i - 1] not in titulo:
                 continue
             if radicais[i - 1] in do_doc and radicais[j] not in do_doc:
-                return (" ".join(tokens[i - 1:j + 1]), self._palavra_original(mensagem, esp))
+                return (" ".join(tokens[i - 1:j + 1]), self._palavra_original(mensagem, esp, j, len(tokens)))
         return None
 
     @staticmethod
-    def _palavra_original(mensagem: str, token: str) -> str:
-        """A palavra como o dono escreveu ("água"), a partir do token normalizado ("agua")."""
-        for palavra in re.findall(r"[\w-]+", mensagem):
+    def _palavra_original(mensagem: str, token: str, posicao: int, total: int) -> str:
+        """
+        A palavra como o dono escreveu ("água"), a partir do token normalizado ("agua").
+        Se a correção ou um sinônimo a trocou ("word" → "world", "celular" → "telefone"),
+        vale a que está na mesma posição da frase (2.29).
+        """
+        palavras = re.findall(r"[\w-]+", mensagem)
+        for palavra in palavras:
             if remover_acentos(palavra.lower()) == token:
                 return palavra
-        return token
+        return palavras[posicao] if len(palavras) == total else token
 
     def _atualizar_pelo_chat(self, aplicar: bool) -> str:
         """Verifica (e, se pedido, aplica) as atualizações do app e dos addons oficiais."""

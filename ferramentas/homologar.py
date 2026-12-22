@@ -376,6 +376,43 @@ def rodar(assistente: Assistente, casos: list, args) -> list[tuple[str, str]]:
     return falhas
 
 
+PERGUNTAS_NOVAS = Path(__file__).parent / "dados" / "perguntas_novas.json"
+# As perguntas novas também falam das ferramentas do Projeto Jano.
+ADDONS_DAS_NOVAS = ["aplicacao-jasperlivre", "aplicacao-calculadora-rtc"]
+
+
+def medir_novas(assistente: Assistente, busca: str = "calibrado", grupo: str | None = None,
+                mostrar: bool = False) -> dict[str, int]:
+    """
+    2.29: o Aprendiz sabe quando não sabe? Conta, nas perguntas novas:
+        certo      afirmou a resposta certa
+        enganou    AFIRMOU algo errado (o pior caso: tira a confiança no resto)
+        avisou     respondeu dizendo que não tem certeza
+        recusou    disse que não sabe
+        ajudou     dos avisos e recusas, quantos mostravam a resposta certa ou a davam como opção
+    """
+    conta = dict.fromkeys(("certo", "enganou", "avisou", "ajudou", "recusou"), 0)
+    for caso in json.loads(PERGUNTAS_NOVAS.read_text(encoding="utf-8"))["casos"]:
+        if grupo and caso["grupo"] != grupo:
+            continue
+        meta = assistente.responder(caso["pergunta"], busca=busca)["mensagem"]["meta"]
+        mostrados = meta.get("opcoes") or (meta.get("fontes") or [{}])[:1]
+        titulo = " | ".join((f.get("titulo") or "").lower() for f in mostrados)
+        bate = any(t in titulo for t in caso["certo"] or [])
+        if meta["tipo"] == "conhecimento":
+            saida = "certo" if bate else "enganou"
+        elif meta["tipo"] == "incerto":
+            saida = "avisou"
+        else:
+            saida = "recusou"
+        if meta["tipo"] in ("incerto", "desconhecido"):
+            conta["ajudou"] += bate
+        conta[saida] += 1
+        if mostrar:
+            print(f"  {saida:8} {caso['pergunta']!r:70} → {titulo or meta['tipo']}")
+    return conta
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("loja", type=Path)
@@ -390,6 +427,9 @@ def main() -> None:
     ap.add_argument("--pessoal", action="store_true",
                     help="2.7: roda a base PESSOAL (ferramentas/dados/base_pessoal.json): "
                          "fatos ensinados pelo dono e perguntas sobre eles, com os mesmos addons")
+    ap.add_argument("--novas", action="store_true",
+                    help="2.29: mede se ele sabe quando não sabe, com perguntas escritas antes de "
+                         "ver as respostas (ferramentas/dados/perguntas_novas.json)")
     args = ap.parse_args()
     if args.limiar is not None:
         BUSCAS[args.busca].limiar = args.limiar
@@ -397,6 +437,15 @@ def main() -> None:
     assistente = Assistente(Banco(str(Path(tempfile.mkdtemp()) / "homologacao.db")))
     for id_ in ADDONS:
         assistente.instalar_addon((args.loja / "addons" / f"{id_}.aprendiz").read_bytes())
+
+    if args.novas:
+        for id_ in ADDONS_DAS_NOVAS:
+            assistente.instalar_addon((args.loja / "addons" / f"{id_}.aprendiz").read_bytes())
+        for grupo in ("ajuste", "prova", "prova 2", "prova 3"):
+            print(f"\n[{grupo}]")
+            conta = medir_novas(assistente, args.busca, grupo, mostrar=args.verbose)
+            print("  " + "  ".join(f"{k} {v}" for k, v in conta.items()))
+        return
 
     casos = CASOS
     if args.pessoal:

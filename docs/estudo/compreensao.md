@@ -227,6 +227,75 @@ Uma resposta "incerto" tem 👍/👎 e **Corrigir**: é o melhor lugar para ensi
 avaliação entra no ajuste pessoal da busca. A etapa "Incerteza" do painel "Por que respondi
 isso?" mostra o trecho e a palavra que faltou.
 
+### Sem certeza: quando errar é mais provável (2.29)
+
+A busca Calibrada dá a **chance** de a resposta estar certa. Até a 2.28, bastava passar de 25%
+para o Aprendiz afirmar: "como trocar o pneu do carro?" virava, sem ressalva, quantos psi tem um
+bar. Agora há três faixas:
+
+| Chance de acerto | O que ele faz |
+|---|---|
+| menos de 25% | diz que não sabe |
+| de 25% a 50% | pergunta *Você quis dizer…?*, com até 3 opções (tipo `incerto`) |
+| 50% ou mais | responde |
+
+Não há aviso quando o conhecimento declara tratar de todas as palavras da pergunta ("por que usar
+join?"), quando um assunto declarado aparece inteiro nela, nem no que o dono ensinou. E o que ele
+não tem como atender ("qual a previsão do tempo?") vem antes de um fragmento que só divide uma
+palavra com a pergunta.
+
+**Outro programa ou linguagem.** "Tabela dinâmica no **excel**" e "regex em **javascript**" têm
+chance alta, porque quase tudo bate com o SQL e o Python. O que entrega o engano é a palavra que vem
+logo depois de *no, na, em, com, pelo*: se nem o conhecimento nem os títulos do addon falam dela, a
+resposta também sai como incerta: *O que eu sei não fala de **excel**. O mais perto que tenho é…*
+Olhar qualquer palavra que falta daria aviso demais ("como **tiro** os repetidos").
+
+**Quanto melhorou?** `homologar.py --novas` usa 290 perguntas escritas antes de ver as respostas,
+quase metade sem resposta na loja. Cada prova só foi usada no fim, depois dos ajustes:
+
+| | 2.28 | 2.29 |
+|---|---|---|
+| Prova 1 (64): erradas dadas com certeza | 21 | 9, só com as três faixas |
+| Prova 2 (72): erradas dadas com certeza | 26 | 10, com tudo |
+| Prova 2: certas afirmadas | 27 | 23, e mais 4 com aviso |
+| Prova 3 (90): erradas dadas com certeza | 33 | 8, com os addons novos |
+| Prova 3: certas afirmadas, de 60 | 34, e mais 2 com aviso | 27, e mais 10 com aviso |
+
+**O teto deste método.** Antes da prova 3, os addons ganharam 240 jeitos do dia a dia de perguntar. Nas
+perguntas de onde muitos saíram, o acerto foi de 70 para 96 em 100; na prova 3, que não os conhecia, só de
+36 para 37 em 60. Escrever mais frases ajuda quem pergunta daquele jeito, e quase não generaliza: a busca
+compara palavras, e "como sorteio um número" não tem nenhuma palavra de "gerar números aleatórios".
+
+**E um modelo de sentido?** Testado e deixado de fora. Somado à busca atual, um modelo multilíngue de 120 MB
+(e5-small, uns 550 MB de memória) pôs a resposta certa em 1º lugar em 44 das 60, contra 38; um de 280 MB, em 45.
+Mas as respostas que dava para afirmar com segurança continuaram 27. Olhar as 3 primeiras da busca atual já
+acha 47, sem baixar nada: daí as opções.
+
+### "Você quis dizer…?" (2.29)
+
+Na dúvida, o Aprendiz não aposta: mostra até 3 assuntos para escolher, com um botão para cada um. Quem só tem o
+teclado responde "2", "a segunda" ou "nenhuma dessas". Só um assunto tem a ver? Então ele mostra o texto, com aviso.
+
+A opção escolhida:
+
+- é respondida na hora, e **a mesma pergunta passa a ser respondida direto** (tabela `escolhas`). Vale também
+  depois de atualizar o addon, porque o título fica guardado junto;
+- vira um exemplo certo para o [ajuste pessoal](algoritmos.md) da busca (tabela `avaliacoes`);
+- é esquecida com um 👎 na resposta. O que o dono **ensinou** para a mesma pergunta vem sempre antes.
+
+Na API, as opções vêm em `meta.opcoes` (`[{"id", "titulo"}]`), e o clique é um `POST /api/chat` com o título na
+`mensagem` e `"escolha": {"mensagem_id", "conhecimento_id"}`. Nas 60 perguntas da prova 3 que têm resposta, a certa
+passou a aparecer em 42 (afirmada, com aviso ou como opção); antes das opções, em 37. O código está em
+`core/assistente_escolha.py`.
+
+**Achado pelo sentido** também é dúvida: quando a pergunta só encontra algo trocando palavras por
+outras de sentido próximo, a resposta de addon sai como incerta.
+
+**O que não funcionou:** treinar a Calibrada de novo, com perguntas de fora do assunto e um sinal
+de quanto da pergunta o conhecimento declara. Na mesma troca entre acertar e inventar, os pesos
+antigos com 50% foram iguais ou melhores. O que ainda escapa são
+perguntas em que a palavra que falta é outra ("**cancelar** nota fiscal", "**salário** de programador").
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

@@ -155,6 +155,9 @@ class BuscaCalibrada(AlgoritmoBusca):
     # sei" custa metade de uma resposta errada), compensa responder quando
     # 2p − 1 > −0,5, ou seja, p > 0,25. Quem quiser mais cautela sobe o limiar.
     limiar = 0.25
+    # Entre o limiar e isto, errar é mais provável do que acertar: o Assistente
+    # mostra o mais perto, mas avisa que não tem certeza (2.29).
+    limiar_seguro = 0.5
     # O Assistente não aplica as folgas fixas do assunto a este algoritmo:
     # os mesmos sinais já entram na conta, com o peso que o treino mediu.
     aprendido = True
