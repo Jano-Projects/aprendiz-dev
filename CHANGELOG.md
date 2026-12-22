@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+- **Ele avisa quando não tem certeza.** Na busca Calibrada (a padrão), uma resposta de addon com menos de 50% de
+  chance de estar certa sai com o aviso "Não tenho certeza de que é isto…", e não mais como afirmação. Em 64 perguntas
+  novas, as respostas erradas dadas com certeza caíram de 21 para 9.
+  Veja [Compreensão](docs/estudo/compreensao.md#sem-certeza-quando-errar-é-mais-provável-229).
+
+### Corrigido
+- "Qual a previsão do tempo?" e outros pedidos que ele não atende respondiam com um fragmento que só tinha uma
+  palavra em comum.
+
+### Adicionado
+- `ferramentas/homologar.py --novas`: mede, com perguntas escritas antes de ver as respostas, se ele sabe quando
+  não sabe. Entrou na homologação da loja, com piso.
+
 ## [2.28.0] - 2026-12-22
 
 ### Adicionado

@@ -28,6 +28,9 @@ PISOS = {"hibrido": 237, "bm25": 227, "calibrado": 246, "tfidf": 211, "fuzzy": 1
 # Base pessoal (2.7, homologar.py --pessoal), na busca padrão: acertos mínimos
 # e o máximo de perguntas sem resposta em que pode inventar.
 PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}
+# Perguntas novas (2.29, homologar.py --novas): o máximo de respostas erradas dadas com
+# certeza e o mínimo de certas (afirmadas ou mostradas com aviso). Antes: 36 e 41.
+PISO_NOVAS = {"enganou": 16, "certas": 42}
 
 # Fração mínima de perguntas que continuam certas depois de cada transformação
 # (busca Híbrida). Medido na 2.5.1: 100% em quase todas; erros de digitação, 98%.
@@ -160,3 +163,12 @@ def test_base_pessoal_nao_cai_abaixo_do_piso(homologar, com_loja):
         inventou += grupo == "sem resposta" and not ok
     assert certos >= PISO_PESSOAL["acertos"], f"base pessoal: {certos}/{len(base['casos'])}"
     assert inventou <= PISO_PESSOAL["inventou"], f"inventou em {inventou} perguntas sem resposta"
+
+
+def test_perguntas_novas_ele_sabe_quando_nao_sabe(homologar, com_loja, pasta_loja):
+    """Responder errado com certeza é pior do que dizer que não sabe (perguntas_novas.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    conta = homologar.medir_novas(com_loja)
+    assert conta["enganou"] <= PISO_NOVAS["enganou"], conta
+    assert conta["certo"] + conta["ajudou"] >= PISO_NOVAS["certas"], conta

@@ -622,6 +622,13 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                 if a2:
                     candidatos, aceitos, consulta = c2, a2, so_assunto
 
+        # 5c. Fora de alcance (2.29) --------------------------------------------
+        # "qual a previsão do tempo?" não pode virar "previsão" num fragmento de outro
+        # assunto. Só cede para o que o dono ensinou ou para quem declara a pergunta toda.
+        if aceitos and analise is not None and aceitos[0].conhecimento.get("addon_id") \
+                and not self._declara_tudo(consulta, aceitos[0]) and self.compreensao.fora_de_alcance(consulta):
+            aceitos = []
+
         # 6. Modo estrito -----------------------------------------------------
         nota_sentido = ""
         if not aceitos and analise is not None:
@@ -712,6 +719,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if faltou:
             etapas.marcar("Incerteza", {"faltou": faltou[1], "trecho": faltou[0],
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
+        duvida = not faltou and self._sem_certeza(consulta, aceitos[0], busca)
+        if duvida:
+            etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
+                                        "conhecimento": self._titulo(aceitos[0].conhecimento)})
 
         # 7. Resposta ----------------------------------------------------------
         # Dicionário: se a pergunta é exatamente uma palavra com verbete, a
@@ -743,7 +754,33 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             aviso = (f"Não tenho nada sobre **{faltou[1]}**. O mais perto que tenho é sobre "
                      f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
             return aviso + gerada.texto, "incerto", fontes
+        if duvida:
+            aviso = ("Não tenho certeza de que é isto que você quer saber. O mais perto que tenho é sobre "
+                     f"**{self._titulo(aceitos[0].conhecimento)}**:\n\n")
+            return nota_sentido + aviso + gerada.texto, "incerto", fontes
         return nota_sentido + gerada.texto, "conhecimento", fontes
+
+    def _sem_certeza(self, consulta: Any, topo: Candidato, busca: str) -> bool:
+        """
+        A resposta passou do limiar, mas é mais provável que esteja errada (2.29)?
+        Só vale para a busca que dá uma chance de verdade (`limiar_seguro`, na
+        Calibrada). Quem declarou a pergunta ou o assunto exato não é dúvida, nem
+        o que o dono ensinou, que já tem o aviso do especificador que falta. Também
+        não é quando o conhecimento declara tratar de TODAS as palavras da pergunta
+        ("por que usar join?"): a nota é baixa só porque a pergunta é curta.
+        """
+        seguro = getattr(BUSCAS[busca], "limiar_seguro", None)
+        return (seguro is not None and topo.confianca < seguro
+                and bool(topo.conhecimento.get("addon_id"))
+                and "assunto exato" not in topo.detalhes and not self._declara_tudo(consulta, topo))
+
+    def _declara_tudo(self, consulta: Any, candidato: Candidato) -> bool:
+        """O conhecimento declara (pergunta, variações, assuntos) tratar de todas as palavras da pergunta?"""
+        if self._mesmas_palavras(consulta, candidato):
+            return True
+        declarado = self._assunto_declarado(candidato.conhecimento)
+        palavras = [t for t in consulta.conteudo if len(t) >= 3]
+        return bool(palavras) and all(self._parecida(t, declarado, self._tolera(t)) for t in palavras)
 
     def _original_vence(self, consulta: Any, achou_reescrita: list[Candidato],
                         busca: str) -> str | None:

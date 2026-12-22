@@ -193,7 +193,8 @@ aprendiz/
 │   ├── dados/                           # Dados das ferramentas: base do benchmark e perguntas rotuladas da Calibrada
 │   │   ├── base_pessoal.json            # Base pessoal inventada e perguntas sobre ela (homologar.py --pessoal)
 │   │   ├── conjunto_calibrado.json      # Perguntas rotuladas (treino e teste) da busca Calibrada, geradas das variações dos addons
-│   │   └── dados_exemplo.json           # Base e perguntas usadas no benchmark
+│   │   ├── dados_exemplo.json           # Base e perguntas usadas no benchmark
+│   │   └── perguntas_novas.json         # Perguntas escritas antes de ver as respostas: ele sabe quando não sabe? (homologar.py --novas)
 │   ├── comparar.py                      # Benchmark: compara os algoritmos de busca num mesmo conjunto de perguntas.
 │   ├── conferir_addons.py               # Confere se vários addons convivem bem antes de publicá-los ou ativá-los juntos.
 │   ├── conferir_pendencias.py           # Conferir as perguntas sem resposta (2.25) contra a fonte de um addon.
@@ -240,6 +241,7 @@ aprendiz/
 │   ├── test_exportacao.py               # Testes da exportação: prévia com avisos de privacidade, escolha de itens e ida e volta.
 │   ├── test_formato2.py                 # Testes do formato 2: origem, classificação, versão do app, dependências e configurações.
 │   ├── test_girias.py                   # Testes da 0.4.1: verbetes (dicionário), stopwords e intenções vindas de addons de…
+│   ├── test_incerteza_229.py            # Sem certeza (2.29): quando errar é mais provável do que acertar, a resposta do addon sai…
 │   ├── test_incerto_27.py               # Especificador que falta (2.7): "senha do BANCO" com só "senha do wifi" na base vira…
 │   ├── test_instancia.py                # Uma só instância do Aprendiz (2.18): o segundo "aprendiz" pede a janela ao que já está…
 │   ├── test_intencoes_26.py             # Intenções com erro de escrita (2.6): uma palavra desconhecida vira a mais parecida dos…

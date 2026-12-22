@@ -140,6 +140,7 @@ DESCRICOES: dict[str, str] = {
     "docs/referencia/homologacao.md": "Homologação automática e manual por plataforma: roteiro e registro",
     "docs/estudo/linguagem.md": "O pipeline de PLN, etapa por etapa",
     # ---- exemplos e ferramentas
+    "ferramentas/dados/perguntas_novas.json": "Perguntas escritas antes de ver as respostas: ele sabe quando não sabe? (homologar.py --novas)",
     "ferramentas/dados/base_pessoal.json": "Base pessoal inventada e perguntas sobre ela (homologar.py --pessoal)",
     "ferramentas/dados/dados_exemplo.json": "Base e perguntas usadas no benchmark",
     "ferramentas/dados/conjunto_calibrado.json": "Perguntas rotuladas (treino e teste) da busca Calibrada, geradas das variações dos addons",

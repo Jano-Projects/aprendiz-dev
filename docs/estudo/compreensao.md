@@ -227,6 +227,32 @@ Uma resposta "incerto" tem 👍/👎 e **Corrigir**: é o melhor lugar para ensi
 avaliação entra no ajuste pessoal da busca. A etapa "Incerteza" do painel "Por que respondi
 isso?" mostra o trecho e a palavra que faltou.
 
+### Sem certeza: quando errar é mais provável (2.29)
+
+A busca Calibrada dá a **chance** de a resposta estar certa. Até a 2.28, bastava passar de 25%
+para o Aprendiz afirmar: "como trocar o pneu do carro?" virava, sem ressalva, quantos psi tem um
+bar. Agora há três faixas:
+
+| Chance de acerto | O que ele faz |
+|---|---|
+| menos de 25% | diz que não sabe |
+| de 25% a 50% | mostra o mais perto e avisa: *Não tenho certeza de que é isto…* (tipo `incerto`) |
+| 50% ou mais | responde |
+
+Não há aviso quando o conhecimento declara tratar de todas as palavras da pergunta ("por que usar
+join?"), quando um assunto declarado aparece inteiro nela, nem no que o dono ensinou. E o que ele
+não tem como atender ("qual a previsão do tempo?") vem antes de um fragmento que só divide uma
+palavra com a pergunta.
+
+**Quanto melhorou?** `homologar.py --novas` usa 128 perguntas escritas antes de ver as respostas,
+metade sem resposta na loja. Nas 64 da prova, que não foram usadas no ajuste, as respostas erradas
+dadas com certeza caíram de 21 para 9; das 21 certas, 17 continuam afirmadas e 4 vêm com aviso.
+
+**O que não funcionou:** treinar a Calibrada de novo, com perguntas de fora do assunto e um sinal
+de quanto da pergunta o conhecimento declara. Na mesma troca entre acertar e inventar, os pesos
+antigos com 50% foram iguais ou melhores. O que ainda escapa são perguntas vizinhas de um
+assunto que ele tem ("tabela dinâmica no **excel**", "regex em **javascript**").
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,
