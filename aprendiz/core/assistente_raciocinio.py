@@ -195,7 +195,11 @@ class RaciocinioMixin:
             # comandos): uma pergunta que nenhum pedaço repete como exemplo é dúvida (2.26).
             varios = self.ponte.dividir(mensagem, ferramenta)
             if varios:
-                if raciocinio._PERGUNTA.match(mensagem) and not self._comeca_como_a_acao(mensagem, varios[0]):
+                consultas = [p for p in varios if self.ponte.e_consulta(self.ponte.acao(ferramenta, p.acao) or {})]
+                if raciocinio._PERGUNTA.match(mensagem) and (
+                        not self._comeca_como_a_acao(mensagem, varios[0])
+                        # "quais os campos e os parâmetros?" lê os dois; "qual a diferença entre eles?" é dúvida (2.27).
+                        or (len(consultas) == len(varios) and not self.ponte.pergunta_da_tela(mensagem, *varios))):
                     if contexto is not None:
                         contexto["duvida"] = True
                     return False
@@ -232,6 +236,9 @@ class RaciocinioMixin:
         para executar e o addon da ferramenta trata exatamente do assunto.
         """
         if not raciocinio._COMECO.match(mensagem) or self._ENSINAR_FRASE.match(mensagem):
+            return False
+        # Pergunta o que está na tela, e a ação só lê: "qual o slq do relatório aberto?" (2.27).
+        if not pedido.falta and self.ponte.pergunta_da_tela(mensagem, pedido):
             return False
         # Completo, mas perguntado com "como", "por que", "o que é"… sem abrir e soar como um exemplo da ação:
         # "como numerar páginas no jasper?" é dúvida; "por que a compilação falhou?" é o exemplo e fica comando (2.26).

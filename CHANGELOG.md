@@ -6,6 +6,22 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Perguntas sobre o que está aberto na ferramenta.** "Qual o sql do relatório aberto?", "quais são os campos?" e
+  "qual a expressão da variável V_LOGO?" mostram o que está na tela do JasperLivre (0.21 ou mais novo). A ferramenta
+  declara as ações que só leem com `"consulta": true`. Veja `docs/referencia/ponte.md`.
+- **Erros de digitação nos comandos**: "qual o slq do relatório?" é entendido como "sql".
+- No pull request, a Homologação usa o ramo de mesmo nome da loja, quando existe: uma versão que muda o app e um addon
+  é conferida com os dois juntos.
+- Homologação do JasperLivre 0.21, com as perguntas que as pessoas fazem sobre o relatório aberto.
+
+### Corrigido
+- Uma pergunta sobre o relatório aberto era reconhecida e depois descartada como dúvida, e a resposta vinha da base
+  de conhecimento, sem relação com o que foi perguntado.
+- **Uma pergunta não muda mais nada na ferramenta.** "O relatório está em paisagem ou retrato?" punha a página em
+  retrato, e "mostra a consulta" pedia uma consulta nova.
+- "Quais são os campos?" respondia com a lista de comandos.
+
 ## [2.26.0] - 2026-12-18
 
 ### Adicionado
