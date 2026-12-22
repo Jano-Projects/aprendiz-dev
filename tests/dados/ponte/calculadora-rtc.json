@@ -3,7 +3,7 @@
   "papel": "ferramenta",
   "id": "calculadora-rtc",
   "nome": "Calculadora RTC Fácil",
-  "versao": "2.1.0",
+  "versao": "2.2.0",
   "descricao": "Calcula CBS, IBS e Imposto Seletivo da Reforma Tributária com o motor oficial da Receita.",
   "addon_recomendado": "aplicacao-calculadora-rtc",
   "acoes": [
@@ -161,7 +161,9 @@
         "resume a nota",
         "o que tem na nota",
         "quais itens estão na nota",
-        "mostra o resumo da nota"
+        "mostra o resumo da nota",
+        "descreve a nota",
+        "fala da nota aberta"
       ],
       "palavras": [
         "nota",
@@ -169,6 +171,195 @@
         "resume",
         "itens"
       ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_resultado",
+      "descricao": "Mostra o resultado do último cálculo da nota: tributos novos, por item e no total, e os itens com erro.",
+      "parametros": {
+        "item": {
+          "tipo": "inteiro",
+          "obrigatorio": false,
+          "descricao": "Número do item na nota; sem ele, todos"
+        }
+      },
+      "exemplos": [
+        "mostra o resultado",
+        "mostra o resultado do cálculo da nota",
+        "qual o total da nota",
+        "qual o valor total da nota",
+        "quanto deu de imposto",
+        "quanto deu a cbs da nota",
+        "quanto deu o ibs da nota",
+        "qual o valor do ibs da nota",
+        "qual o imposto seletivo da nota",
+        "quais os tributos da nota",
+        "qual o tributo da nota",
+        "quais tributos incidem na nota",
+        "qual a carga tributária da nota",
+        "quanto de imposto tem na nota",
+        "qual o imposto do item",
+        "quais itens deram erro no cálculo",
+        "tem algum item com erro",
+        "a nota tem imposto seletivo",
+        "quanto de imposto pago no item",
+        "a nota foi calculada"
+      ],
+      "palavras": [
+        "nota",
+        "deu",
+        "deram",
+        "total",
+        "resultado",
+        "cálculo",
+        "item",
+        "itens",
+        "erro"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "listar_itens",
+      "descricao": "Mostra os itens da nota com NCM ou NBS, classificação tributária, quantidade e valor.",
+      "parametros": {
+        "item": {
+          "tipo": "inteiro",
+          "obrigatorio": false,
+          "descricao": "Número do item na nota; sem ele, todos"
+        }
+      },
+      "exemplos": [
+        "lista os itens da nota",
+        "quais são os itens",
+        "quais os itens da nota",
+        "quantos itens tem na nota",
+        "qual o ncm do item",
+        "quais os ncms da nota",
+        "quais os códigos dos itens",
+        "qual a classificação do item",
+        "qual o cclasstrib dos itens",
+        "quais as classificações tributárias da nota",
+        "qual o cst do item",
+        "qual o valor do item",
+        "qual a quantidade do item",
+        "mostra o item"
+      ],
+      "palavras": [
+        "item",
+        "itens",
+        "nota"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_aliquotas",
+      "descricao": "Mostra as alíquotas de CBS, IBS e Imposto Seletivo que a nota da tela está usando, e de onde elas vêm.",
+      "parametros": {},
+      "exemplos": [
+        "mostra as alíquotas",
+        "mostra as alíquotas da nota",
+        "quais alíquotas estão sendo usadas",
+        "quais alíquotas a nota está usando",
+        "qual a alíquota da cbs na tela",
+        "qual a alíquota do ibs da nota",
+        "qual a alíquota do imposto seletivo da nota",
+        "as alíquotas da tela são oficiais ou estimativa",
+        "de onde vêm as alíquotas da tela"
+      ],
+      "palavras": [
+        "mostra",
+        "mostre",
+        "lista",
+        "nota",
+        "tela",
+        "usada",
+        "usadas",
+        "usando",
+        "oficiais"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_operacao",
+      "descricao": "Mostra a data, a origem, o destino, quem vende, quem compra e o regime de quem emite a nota.",
+      "parametros": {},
+      "exemplos": [
+        "mostra a operação da nota",
+        "qual a data da nota",
+        "qual o município da nota",
+        "qual a cidade da nota",
+        "qual o estado da nota",
+        "qual a origem e o destino da nota",
+        "de onde sai e para onde vai a nota",
+        "de onde sai a nota",
+        "para onde vai a nota",
+        "quem compra",
+        "quem vende",
+        "quem vende e quem compra na nota",
+        "qual o regime da empresa",
+        "qual o regime de quem emite a nota",
+        "qual o local da operação"
+      ],
+      "palavras": [
+        "nota",
+        "operação",
+        "origem",
+        "destino",
+        "compra",
+        "vende",
+        "regime"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_comparacao",
+      "descricao": "Mostra o resultado da última comparação entre duas datas que está na tela.",
+      "parametros": {},
+      "exemplos": [
+        "mostra a comparação",
+        "qual foi o resultado da comparação",
+        "mostra o resultado da comparação das datas",
+        "qual a diferença entre as duas datas",
+        "qual a diferença na comparação",
+        "quais datas estão na comparação"
+      ],
+      "palavras": [
+        "comparação",
+        "comparacao",
+        "duas datas"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_nfe",
+      "descricao": "Mostra os dados da NF-e aberta: número, emissão, emitente, destinatário e totais.",
+      "parametros": {},
+      "exemplos": [
+        "mostra a nf-e aberta",
+        "qual nota está aberta",
+        "qual nf-e está aberta",
+        "qual o número da nf-e aberta",
+        "qual o número da nota",
+        "quem é o emitente da nota",
+        "quem é o destinatário da nota",
+        "quem emitiu a nota",
+        "qual a data de emissão da nota",
+        "qual a chave da nota"
+      ],
+      "palavras": [
+        "nf",
+        "nfe",
+        "nota",
+        "emitente",
+        "destinatário"
+      ],
+      "consulta": true,
       "confirmar": false
     },
     {
@@ -232,15 +423,26 @@
         "resume a conferência da nota",
         "mostra o resultado da conferência",
         "resume o resultado da conferência da nf-e",
-        "lista os itens que divergiram na conferência"
+        "lista os itens que divergiram na conferência",
+        "qual o resultado da conferência",
+        "quais itens divergiram",
+        "tem algum item que diverge",
+        "a nota confere",
+        "a nota já foi conferida",
+        "o que deu errado na conferência",
+        "quais pontos corrigir na nota"
       ],
       "palavras": [
-        "resume",
-        "resumo",
-        "resultado",
-        "lista",
-        "mostra"
+        "conferência",
+        "conferencia",
+        "confere",
+        "divergiram",
+        "divergem",
+        "diverge",
+        "corrigir",
+        "conferida"
       ],
+      "consulta": true,
       "confirmar": false
     },
     {

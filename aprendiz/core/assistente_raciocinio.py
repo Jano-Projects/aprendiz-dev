@@ -185,10 +185,12 @@ class RaciocinioMixin:
         self.ponte.frases_do_dono = self._frases_da_ponte()
         # Comando completo, sem interrogação: "compara a cerveja de SP para BA entre hoje e 01/03/2027, quem vende é
         # a indústria" tem um "quem" no meio, mas não pergunta nada (2.25).
-        if "?" not in mensagem:
-            inteiro = self.ponte.interpretar(mensagem, ferramenta)
-            if inteiro is not None and not inteiro.falta and self._comeca_como_a_acao(mensagem, inteiro):
-                return True
+        inteiro = self.ponte.interpretar(mensagem, ferramenta)
+        if inteiro is not None and not inteiro.falta and (
+                ("?" not in mensagem and self._comeca_como_a_acao(mensagem, inteiro))
+                # Uma consulta só responde a mensagem toda: "de onde sai e para onde vai a nota?" (2.28).
+                or self.ponte.pergunta_da_tela(mensagem, inteiro)):
+            return True
         if len(leitura.trechos) == 1:
             pedido = self.ponte.interpretar(mensagem, ferramenta)
             # Lida em pedaços pela Ponte ("por que o total sai errado e os clientes se repetem?" viraria dois
