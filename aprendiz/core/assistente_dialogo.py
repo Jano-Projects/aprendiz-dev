@@ -209,7 +209,7 @@ class DialogoMixin:
         if acao == "outras_opcoes" and anterior:
             # 2.6: "não era isso" também é uma avaliação (👎) da resposta anterior.
             if meta.get("tipo") in ("conhecimento", "incerto") and meta.get("fontes") \
-                    and contexto.get("pergunta"):
+                    and contexto.get("pergunta") and not meta.get("opcoes"):
                 self._avaliar_fonte(contexto["pergunta"], meta["fontes"][0]["id"], False,
                                     "nao_era_isso")
             usados = {f["id"] for f in meta.get("fontes") or []}

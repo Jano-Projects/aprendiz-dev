@@ -69,10 +69,11 @@ from aprendiz.core.assistente_dialogo import DialogoMixin
 from aprendiz.core.assistente_ponte import PonteMixin
 from aprendiz.core.assistente_raciocinio import RaciocinioMixin
 from aprendiz.core.assistente_ajuste import AjusteMixin
+from aprendiz.core.assistente_escolha import EscolhaMixin
 
 
 class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
-                 PonteMixin, AjusteMixin):
+                 PonteMixin, AjusteMixin, EscolhaMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -85,6 +86,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - RaciocinioMixin (core/assistente_raciocinio.py): Perguntas complexas (2.24): ler o caso, buscar cada parte e montar
     - PonteMixin (core/assistente_ponte.py): Revisão de texto (addons de norma) e a Ponte Jano: entender e executar
     - AjusteMixin (core/assistente_ajuste.py): Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6)
+    - EscolhaMixin (core/assistente_escolha.py): "Você quis dizer…?": as opções na dúvida e a escolha lembrada (2.29)
     """
 
     def __init__(self, banco: Banco) -> None:
@@ -170,8 +172,11 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     def responder(self, mensagem: str, conversa_id: str | None = None,
                   busca: str | None = None, resposta: str | None = None,
                   ouvinte: Callable[[dict[str, Any]], None] | None = None,
-                  ferramenta: str | None = None) -> dict[str, Any]:
+                  ferramenta: str | None = None,
+                  escolha: dict[str, str] | None = None) -> dict[str, Any]:
         """
+        `escolha`: {"mensagem_id", "conhecimento_id"} quando a pessoa clicou numa das
+        opções de "Você quis dizer…?" (2.29); `mensagem` é o título da opção.
         `ferramenta`: id da ferramenta de onde a conversa foi aberta (modo
         ferramenta). Só nesse modo o Aprendiz executa ações da Ponte Jano.
         """
@@ -203,8 +208,9 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         etapas = Etapas(ouvinte)
         self._segredos, self._precisa_cofre = set(), None
         try:
-            texto_resposta, tipo, fontes = self._pipeline(mensagem, busca, resposta, etapas,
-                                                          contexto)
+            texto_resposta, tipo, fontes = (
+                self._escolha_pelo_botao(escolha, resposta, etapas) if escolha
+                else self._pipeline(mensagem, busca, resposta, etapas, contexto))
         finally:
             self._assunto_anterior = None   # buscar() fora de uma conversa não herda nada
             self._mensagem_atual = None
@@ -375,7 +381,8 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
 
         # 1c. Confirmação de um "esquece…" (2.20) --------------------------
         if profundidade == 0:
-            respondido = self._confirmar_esquecer(mensagem, contexto, etapas)
+            respondido = (self._confirmar_esquecer(mensagem, contexto, etapas)
+                          or self._escolha_pela_mensagem(mensagem, contexto, resposta, etapas))
             if respondido:
                 return respondido
 
@@ -418,7 +425,8 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # Ponte: "qual a diferença entre comparar datas e antes e depois, e qual
         # eu uso?" não é o comando "comparar datas" sem as datas.
         if profundidade == 0:
-            respondido = self._raciocinar(mensagem, contexto, busca, etapas)
+            respondido = (self._escolha_lembrada(mensagem, consulta, resposta, etapas)
+                          or self._raciocinar(mensagem, contexto, busca, etapas))
             if respondido:
                 return respondido
 
@@ -695,8 +703,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                          & set((c.conhecimento.get("texto_busca") or "").split())
                          and self._cobre_palavra_forte(consulta, c)]
             if parecidos:
-                sugestoes = "\n".join(f"- {self._titulo(c.conhecimento)}" for c in parecidos[:3])
-                texto += f"\n\nTalvez você esteja procurando algo parecido com:\n{sugestoes}"
+                opcoes = self._opcoes(parecidos) if profundidade == 0 else []
+                sugestoes = self._oferecer(opcoes, etapas) if opcoes else "\n".join(
+                    f"- {self._titulo(c.conhecimento)}" for c in parecidos[:3])
+                texto += f"\n\nTalvez você esteja procurando algo parecido com:\n\n{sugestoes}"
             # 6c. Algum addon da loja oficial trata disso?
             rec = self.compreensao.recomendar(consulta, analise) if analise is not None else None
             if rec:
@@ -733,6 +743,13 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if duvida:
             etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
+            # Em vez de apostar numa resposta, pergunta: "Você quis dizer…?" (2.29).
+            opcoes = self._opcoes([*aceitos[:1], *candidatos]) if profundidade == 0 else []
+            if len(opcoes) > 1:
+                return (nota_sentido + "Não tenho certeza do que você quer saber. Você quis dizer:\n\n"
+                        + self._oferecer(opcoes, etapas)
+                        + "\n\nEscolha uma opção ou responda com o número."), "incerto", [
+                            self._fonte(d) for d in opcoes]
 
         # 7. Resposta ----------------------------------------------------------
         # Dicionário: se a pergunta é exatamente uma palavra com verbete, a

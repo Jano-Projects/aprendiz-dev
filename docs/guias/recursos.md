@@ -30,7 +30,7 @@ Tudo o que o Aprendiz faz, com o link para a explicação de cada recurso.
 | 🖥️ **Monitor** | O pipeline ao vivo, a conta da busca, os parâmetros do modelo, o desempenho e um glossário, em nível Iniciante ou Avançado ([docs](../estudo/monitor.md)) |
 | 🛡️ **Modo estrito** | Se não sabe, diz que não sabe |
 | ❔ **Resposta "incerto"** | "Senha do **banco**" com só a senha do wifi na base: avisa que não tem e mostra o mais perto, em vez de responder como se fosse a mesma coisa ([docs](../estudo/compreensao.md#especificador-que-falta-a-resposta-incerto-27)) |
-| ❔ **Sem certeza** | Se errar é mais provável do que acertar, ele mostra o mais perto e avisa que não tem certeza, em vez de afirmar ([docs](../estudo/compreensao.md#sem-certeza-quando-errar-é-mais-provável-229)) |
+| ❔ **Você quis dizer…?** | Se errar é mais provável do que acertar, ele mostra até 3 opções em vez de apostar. A escolhida fica lembrada para a próxima vez ([docs](../estudo/compreensao.md#você-quis-dizer-229)) |
 | 👍 **Aprende com você** | 👍/👎, "não era isso" e Corrigir ajustam a busca Calibrada no próprio aparelho; o ajuste pode ir para outra máquina como addon ([docs](../estudo/algoritmos.md#ajuste-pessoal-a-calibrada-aprende-com-você-26)) |
 | 🗣️ **Banco de linguagem** | Abreviações, sinônimos e intenções editáveis pela interface |
 | 📄 **Importa arquivos** | `.txt` e `.md`, divididos automaticamente em trechos |

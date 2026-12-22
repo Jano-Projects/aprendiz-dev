@@ -236,7 +236,7 @@ bar. Agora há três faixas:
 | Chance de acerto | O que ele faz |
 |---|---|
 | menos de 25% | diz que não sabe |
-| de 25% a 50% | mostra o mais perto e avisa: *Não tenho certeza de que é isto…* (tipo `incerto`) |
+| de 25% a 50% | pergunta *Você quis dizer…?*, com até 3 opções (tipo `incerto`) |
 | 50% ou mais | responde |
 
 Não há aviso quando o conhecimento declara tratar de todas as palavras da pergunta ("por que usar
@@ -265,6 +265,28 @@ quase metade sem resposta na loja. Cada prova só foi usada no fim, depois dos a
 perguntas de onde muitos saíram, o acerto foi de 70 para 96 em 100; na prova 3, que não os conhecia, só de
 36 para 37 em 60. Escrever mais frases ajuda quem pergunta daquele jeito, e quase não generaliza: a busca
 compara palavras, e "como sorteio um número" não tem nenhuma palavra de "gerar números aleatórios".
+
+**E um modelo de sentido?** Testado e deixado de fora. Somado à busca atual, um modelo multilíngue de 120 MB
+(e5-small, uns 550 MB de memória) pôs a resposta certa em 1º lugar em 44 das 60, contra 38; um de 280 MB, em 45.
+Mas as respostas que dava para afirmar com segurança continuaram 27. Olhar as 3 primeiras da busca atual já
+acha 47, sem baixar nada: daí as opções.
+
+### "Você quis dizer…?" (2.29)
+
+Na dúvida, o Aprendiz não aposta: mostra até 3 assuntos para escolher, com um botão para cada um. Quem só tem o
+teclado responde "2", "a segunda" ou "nenhuma dessas". Só um assunto tem a ver? Então ele mostra o texto, com aviso.
+
+A opção escolhida:
+
+- é respondida na hora, e **a mesma pergunta passa a ser respondida direto** (tabela `escolhas`). Vale também
+  depois de atualizar o addon, porque o título fica guardado junto;
+- vira um exemplo certo para o [ajuste pessoal](algoritmos.md) da busca (tabela `avaliacoes`);
+- é esquecida com um 👎 na resposta. O que o dono **ensinou** para a mesma pergunta vem sempre antes.
+
+Na API, as opções vêm em `meta.opcoes` (`[{"id", "titulo"}]`), e o clique é um `POST /api/chat` com o título na
+`mensagem` e `"escolha": {"mensagem_id", "conhecimento_id"}`. Nas 60 perguntas da prova 3 que têm resposta, a certa
+passou a aparecer em 42 (afirmada, com aviso ou como opção); antes das opções, em 37. O código está em
+`core/assistente_escolha.py`.
 
 **Achado pelo sentido** também é dúvida: quando a pergunta só encontra algo trocando palavras por
 outras de sentido próximo, a resposta de addon sai como incerta.

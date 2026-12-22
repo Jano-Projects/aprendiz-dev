@@ -192,6 +192,16 @@ CREATE TABLE IF NOT EXISTS avaliacoes (
     criada_em       TEXT NOT NULL
 );
 
+-- "Você quis dizer…?" (2.29): a opção que a pessoa escolheu para cada pergunta.
+-- O título e o addon ficam junto porque atualizar um addon dá ids novos aos fragmentos.
+CREATE TABLE IF NOT EXISTS escolhas (
+    pergunta        TEXT PRIMARY KEY,  -- normalizada
+    conhecimento_id TEXT NOT NULL,
+    titulo          TEXT,
+    addon_id        TEXT,
+    criada_em       TEXT NOT NULL
+);
+
 -- Perguntas sem resposta (2.25): o que o Aprendiz não soube responder no modo
 -- ferramenta, para o dono exportar e melhorar o addon (core/pendencias.py).
 CREATE TABLE IF NOT EXISTS pendencias (
@@ -386,7 +396,31 @@ class Banco:
         return {"total": linha["total"], "certos": linha["certos"],
                 "errados": linha["total"] - linha["certos"], "ultima": linha["ultima"]}
 
+    # ------------------------------------------------------------------ escolhas (2.29)
+    def guardar_escolha(self, pergunta: str, doc: dict[str, Any]) -> None:
+        if pergunta:
+            self._executar("INSERT OR REPLACE INTO escolhas (pergunta, conhecimento_id, titulo, addon_id, criada_em) "
+                           "VALUES (?, ?, ?, ?, ?)",
+                           (pergunta, doc["id"], doc.get("pergunta"), doc.get("addon_id"), agora()))
+
+    def obter_escolha(self, pergunta: str) -> dict[str, Any] | None:
+        """O conhecimento escolhido para a pergunta, se ainda existir e estiver ativo."""
+        linhas = self._consultar("SELECT * FROM escolhas WHERE pergunta = ?", (pergunta,))
+        if not linhas:
+            return None
+        e = linhas[0]
+        achados = self._consultar(
+            "SELECT c.* FROM conhecimentos c LEFT JOIN addons a ON a.id = c.addon_id "
+            "WHERE (c.addon_id IS NULL OR a.ativo = 1) AND (c.id = ? OR (c.addon_id = ? AND c.pergunta = ?)) "
+            "ORDER BY c.id = ? DESC LIMIT 1",
+            (e["conhecimento_id"], e["addon_id"], e["titulo"], e["conhecimento_id"]))
+        return achados[0] if achados else None
+
+    def esquecer_escolha(self, pergunta: str) -> None:
+        self._executar("DELETE FROM escolhas WHERE pergunta = ?", (pergunta,))
+
     def apagar_avaliacoes(self) -> int:
+        self._executar("DELETE FROM escolhas")
         return self._executar("DELETE FROM avaliacoes").rowcount
 
     # ------------------------------------------------------------------ perguntas sem resposta (2.25)
@@ -498,6 +532,7 @@ class Banco:
                     "DELETE FROM configuracoes WHERE addon_id = ''").rowcount
             if conhecimentos:
                 c.execute("DELETE FROM avaliacoes")
+                c.execute("DELETE FROM escolhas")
                 c.execute("DELETE FROM meta WHERE chave = 'calibrado.pessoal'")
             if conversas:
                 c.execute("DELETE FROM pendencias")   # são trechos das conversas

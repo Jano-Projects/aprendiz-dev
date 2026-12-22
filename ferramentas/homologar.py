@@ -388,23 +388,25 @@ def medir_novas(assistente: Assistente, busca: str = "calibrado", grupo: str | N
         certo      afirmou a resposta certa
         enganou    AFIRMOU algo errado (o pior caso: tira a confiança no resto)
         avisou     respondeu dizendo que não tem certeza
-        ajudou     dos avisos, quantos mostravam a resposta certa
         recusou    disse que não sabe
+        ajudou     dos avisos e recusas, quantos mostravam a resposta certa ou a davam como opção
     """
     conta = dict.fromkeys(("certo", "enganou", "avisou", "ajudou", "recusou"), 0)
     for caso in json.loads(PERGUNTAS_NOVAS.read_text(encoding="utf-8"))["casos"]:
         if grupo and caso["grupo"] != grupo:
             continue
         meta = assistente.responder(caso["pergunta"], busca=busca)["mensagem"]["meta"]
-        titulo = ((meta.get("fontes") or [{}])[0].get("titulo") or "").lower()
+        mostrados = meta.get("opcoes") or (meta.get("fontes") or [{}])[:1]
+        titulo = " | ".join((f.get("titulo") or "").lower() for f in mostrados)
         bate = any(t in titulo for t in caso["certo"] or [])
         if meta["tipo"] == "conhecimento":
             saida = "certo" if bate else "enganou"
         elif meta["tipo"] == "incerto":
             saida = "avisou"
-            conta["ajudou"] += bate
         else:
             saida = "recusou"
+        if meta["tipo"] in ("incerto", "desconhecido"):
+            conta["ajudou"] += bate
         conta[saida] += 1
         if mostrar:
             print(f"  {saida:8} {caso['pergunta']!r:70} → {titulo or meta['tipo']}")

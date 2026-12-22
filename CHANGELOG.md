@@ -6,9 +6,17 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **"Você quis dizer…?"**: na dúvida, o Aprendiz mostra até 3 opções para clicar (ou responder "2", "a segunda",
+  "nenhuma dessas") em vez de apostar numa resposta. A escolha fica lembrada: a mesma pergunta é respondida direto na
+  próxima vez, até depois de atualizar o addon. Um 👎 desfaz. As sugestões do "não sei" também viraram botões.
+  Veja [Compreensão](docs/estudo/compreensao.md#você-quis-dizer-229).
+- `ferramentas/homologar.py --novas`: mede, com perguntas escritas antes de ver as respostas, se ele sabe quando
+  não sabe. Entrou na homologação da loja, com piso.
+
 ### Alterado
 - **Ele avisa quando não tem certeza.** Na busca Calibrada (a padrão), uma resposta de addon com menos de 50% de
-  chance de estar certa sai com o aviso "Não tenho certeza de que é isto…", e não mais como afirmação. Em 90 perguntas
+  chance de estar certa não sai mais como afirmação. Em 90 perguntas
   novas, as respostas erradas dadas com certeza caíram de 33 para 8. Vale também para o que só foi achado pelo
   sentido das palavras.
 - **E quando a pergunta é de outro programa ou linguagem**: "como criar tabela no excel?" avisa "O que eu sei não fala
@@ -21,10 +29,6 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - "Quero ver os clientes sem pedido" recebia "Entendi que você quer me ensinar algo". Agora é tratado como pergunta.
 - O aviso "Não tenho nada sobre…" mostrava a palavra corrigida ou o sinônimo ("telefone"), e não a que a pessoa
   escreveu ("celular").
-
-### Adicionado
-- `ferramentas/homologar.py --novas`: mede, com perguntas escritas antes de ver as respostas, se ele sabe quando
-  não sabe. Entrou na homologação da loja, com piso.
 
 ## [2.28.0] - 2026-12-22
 

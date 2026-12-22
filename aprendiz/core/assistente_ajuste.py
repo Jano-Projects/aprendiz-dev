@@ -12,6 +12,7 @@ import json
 from typing import Any
 from aprendiz.algoritmos import BUSCAS
 from aprendiz.algoritmos.busca import ajuste_pessoal, calibrado_pesos
+from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.banco import agora as agora_iso
 from aprendiz.memoria.cofre import protegido
 
@@ -70,6 +71,8 @@ class AjusteMixin:
         if meta.get("tipo") not in ("conhecimento", "incerto") or not meta.get("fontes") \
                 or not meta.get("pergunta"):
             raise ValueError("Só dá para avaliar respostas que vieram de um conhecimento.")
+        if meta["tipo"] == "incerto" and meta.get("opcoes"):
+            raise ValueError("Escolha uma das opções: a escolha já me ensina.")
         self._avaliar_fonte(meta["pergunta"], meta["fontes"][0]["id"], util,
                             "util" if util else "nao_util", treinar=False)
         meta["avaliacao"] = "util" if util else "nao_util"
@@ -85,6 +88,8 @@ class AjusteMixin:
     def _avaliar_fonte(self, pergunta: str, conhecimento_id: str, certo: bool, origem: str,
                        treinar: bool = True) -> None:
         self.banco.registrar_avaliacao(pergunta, conhecimento_id, certo, origem)
+        if not certo:     # a opção escolhida antes não serviu: não insiste nela (2.29)
+            self.banco.esquecer_escolha(normalizar(pergunta))
         if treinar:
             self.ajustar_pessoal()
 
