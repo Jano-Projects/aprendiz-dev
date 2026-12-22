@@ -79,6 +79,10 @@ MSG_SEM_NORMA = (
 # "quero ver...", "preciso apagar...": pedido. "quero te ensinar" e "quero que você saiba" não.
 PADRAO_QUERO_FAZER = re.compile(
     r"^(?:eu )?(?:quero|queria|preciso|gostaria de) (?!ensinar|gravar|anotar|registrar)\w+[aeio]r\b")
+# "quero te ensinar uma coisa": quer ensinar, mas ainda não disse o quê (2.30).
+PADRAO_QUERO_ENSINAR = re.compile(
+    r"^(?:eu )?(?:quero|queria|vou|preciso|posso|gostaria de) (?:te |lhe )?ensinar"
+    r"(?: (?:algo|isso|uma coisa|umas coisas|alguma coisa|uma informacao)(?: nov[ao]s?)?)?(?: (?:a|pra|para) voce)?$")
 MSG_FORMATO_ENSINO = (
     "Entendi que você quer me ensinar algo, mas não consegui separar a "
     "informação. Tente um destes formatos:\n\n"

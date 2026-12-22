@@ -6,6 +6,19 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+- **Menos dúvida passando por certeza.** Ele agora pergunta "Você quis dizer…?" também quando só parte da pergunta
+  achou a resposta, quando o assunto que casou é um detalhe dela ("casas decimais" em "por que a divisão em c perde
+  as casas decimais") e quando a frase leva a dois assuntos bons ("tirar uma coluna da minha tabela"). Em 90
+  perguntas novas, as respostas erradas dadas com certeza caíram de 10 para 8.
+  Veja [Compreensão](docs/estudo/compreensao.md#sem-certeza-quando-errar-é-mais-provável-229).
+
+### Corrigido
+- "O que garante que ou grava tudo ou não grava nada" e outras perguntas que ele sabe responder recebiam "Entendi que
+  você quer me ensinar algo".
+- "Quero ensinar algo novo" respondia com um trecho da documentação, em vez de explicar como ensinar.
+- A resposta mais indicada podia ficar de fora das opções do "Você quis dizer…?".
+
 ## [2.29.0] - 2026-12-22
 
 ### Adicionado

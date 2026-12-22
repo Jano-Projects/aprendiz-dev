@@ -58,7 +58,8 @@ from aprendiz.memoria import Banco
 from aprendiz.memoria.cofre import Cofre, protegido
 from aprendiz.core.comum import (  # noqa: F401 (alguns são reexportados)
     Etapas, INTENCOES_SOCIAIS, MARGEM_MINIMA_SOCIAL, MAX_ELOS_VERBETE, MAX_PROFUNDIDADE,
-    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PADRAO_QUERO_FAZER, PROBABILIDADE_MINIMA_SOCIAL, _parecida,
+    MAX_TOKENS_SOCIAL, MSG_FORMATO_ENSINO, MSG_NAO_SEI, PADRAO_QUERO_ENSINAR, PADRAO_QUERO_FAZER,
+    PROBABILIDADE_MINIMA_SOCIAL, _parecida,
     _pedido_atualizacao, sem_cortesia, texto_indexado,
 )
 from aprendiz.core.assistente_ensino import EnsinoMixin
@@ -549,9 +550,12 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             return texto, "social", []
 
         # "quero VER os clientes sem pedido" pede, não ensina (2.29): o classificador só
-        # conhece o "quero" de "quero que você saiba".
-        if principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6 \
-                and not PADRAO_QUERO_FAZER.match(consulta.normalizado):
+        # conhece o "quero" de "quero que você saiba". E o que a base sabe responder é
+        # pergunta (2.30): "o que garante que ou grava tudo ou nada".
+        if PADRAO_QUERO_ENSINAR.match(consulta.normalizado) or (
+                principal["intencao"] == "ensinar" and principal["probabilidade"] >= 0.6
+                and not PADRAO_QUERO_FAZER.match(consulta.normalizado)
+                and not self.buscar(consulta, busca)[1]):
             etapas.marcar("Resposta social", {"intencao": "ensinar (formato não reconhecido)"})
             return MSG_FORMATO_ENSINO, "social", []
 
@@ -583,6 +587,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # "cliente" são o exemplo, não o assunto (core/padroes.py). Só troca a
         # pergunta se a reescrita achar resposta.
         # 2.5.1: a frase já corrigida ("quanots pedidos cada" → "quantos pedidos cada").
+        rival: Candidato | None = None   # o que a pergunta original achava, se for outro e bom (2.30)
         frase = self.padroes.ler(consulta.reescrito or consulta.normalizado)
         if frase is not None:
             reescrita = self.linguagem.processar(frase.texto)
@@ -595,6 +600,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             etapas.marcar("Padrão de frase", {**frase.como_dict(), "encontrou": len(achou),
                                               **({"ficou a original por": fica} if fica else {})})
             if achou and not fica:
+                rival = self._rival(consulta, achou[0], busca)
                 consulta = reescrita
 
         # 5. Busca -------------------------------------------------------------
@@ -621,6 +627,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
             junto = self._panorama(analise.assunto, etapas)
             if junto:
                 return junto
+        inteira = consulta   # a pergunta antes de ser reduzida ao assunto
         composto = self._composto(mensagem, busca, etapas)
         if composto:
             return composto
@@ -737,14 +744,16 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if onde:
             etapas.marcar("Incerteza", {"onde": onde, "conhecimento": self._titulo(aceitos[0].conhecimento)})
         # Achado só pelo sentido, a pergunta não tinha as palavras: também não é certeza (2.29).
-        duvida = not faltou and not onde and (
-            self._sem_certeza(consulta, aceitos[0], busca)
-            or bool(nota_sentido and aceitos[0].conhecimento.get("addon_id")))
+        # Nem o achado só com parte da pergunta, nem quando a frase original levava a outro (2.30).
+        duvida = not faltou and not onde and bool(aceitos[0].conhecimento.get("addon_id")) and (
+            self._sem_certeza(consulta, aceitos[0], busca) or bool(nota_sentido) or rival is not None
+            or (consulta is not inteira and not self._declara_tudo(inteira, aceitos[0])))
         if duvida:
             etapas.marcar("Incerteza", {"chance": aceitos[0].confianca,
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
             # Em vez de apostar numa resposta, pergunta: "Você quis dizer…?" (2.29).
-            opcoes = self._opcoes([*aceitos[:1], *candidatos]) if profundidade == 0 else []
+            escolhidos = [aceitos[0], *([rival] if rival else [])]
+            opcoes = self._opcoes(candidatos, escolhidos) if profundidade == 0 else []
             if len(opcoes) > 1:
                 return (nota_sentido + "Não tenho certeza do que você quer saber. Você quis dizer:\n\n"
                         + self._oferecer(opcoes, etapas)
@@ -803,7 +812,29 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         seguro = getattr(BUSCAS[busca], "limiar_seguro", None)
         return (seguro is not None and topo.confianca < seguro
                 and bool(topo.conhecimento.get("addon_id"))
-                and "assunto exato" not in topo.detalhes and not self._declara_tudo(consulta, topo))
+                and not self._assunto_exato_basta(consulta, topo) and not self._declara_tudo(consulta, topo))
+
+    @staticmethod
+    def _assunto_exato_basta(consulta: Any, topo: Candidato) -> bool:
+        """
+        O assunto exato que trouxe este conhecimento é pelo menos metade da pergunta
+        (2.30)? "casas decimais" é pouco de "por que a divisão em c perde as casas
+        decimais": pode ser só um detalhe dela.
+        """
+        assunto = topo.detalhes.get("assunto exato")
+        return bool(assunto) and 2 * len(assunto.split()) >= len(set(consulta.conteudo))
+
+    def _rival(self, consulta: Any, topo: Candidato, busca: str) -> Candidato | None:
+        """
+        O 1º lugar da pergunta ORIGINAL, quando o padrão de frase levou a outro
+        conhecimento e os dois são bons (2.30): "tirar uma coluna da minha tabela" vira
+        "apagar da tabela" (DELETE), mas a original achava o ALTER TABLE. Aí pergunta.
+        """
+        seguro = getattr(BUSCAS[busca], "limiar_seguro", None)
+        if seguro is None or self._declara_tudo(consulta, topo):
+            return None
+        _, achou, _ = self.buscar(consulta, busca)
+        return achou[0] if achou and achou[0].id != topo.id and achou[0].confianca >= seguro else None
 
     def _declara_tudo(self, consulta: Any, candidato: Candidato) -> bool:
         """O conhecimento declara (pergunta, variações, assuntos) tratar de todas as palavras da pergunta?"""

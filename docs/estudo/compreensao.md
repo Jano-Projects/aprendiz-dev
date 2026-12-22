@@ -240,9 +240,16 @@ bar. Agora há três faixas:
 | 50% ou mais | responde |
 
 Não há aviso quando o conhecimento declara tratar de todas as palavras da pergunta ("por que usar
-join?"), quando um assunto declarado aparece inteiro nela, nem no que o dono ensinou. E o que ele
+join?"), quando um assunto declarado aparece inteiro nela e é pelo menos metade dela, nem no que o dono ensinou. E o que ele
 não tem como atender ("qual a previsão do tempo?") vem antes de um fragmento que só divide uma
 palavra com a pergunta.
+
+**Dúvida que passava por certeza (2.30).** Também pergunta, em vez de afirmar, quando:
+
+- o assunto declarado é só um detalhe: "casas decimais" em "por que a divisão em c perde as casas decimais";
+- a resposta só apareceu depois de reduzir a pergunta a parte das palavras;
+- um padrão de frase levou a um conhecimento e a frase original levava a outro, os dois bons: "tirar uma coluna da
+  minha tabela" vira "apagar" (DELETE), e a original achava como alterar a tabela.
 
 **Outro programa ou linguagem.** "Tabela dinâmica no **excel**" e "regex em **javascript**" têm
 chance alta, porque quase tudo bate com o SQL e o Python. O que entrega o engano é a palavra que vem
@@ -250,7 +257,7 @@ logo depois de *no, na, em, com, pelo*: se nem o conhecimento nem os títulos do
 resposta também sai como incerta: *O que eu sei não fala de **excel**. O mais perto que tenho é…*
 Olhar qualquer palavra que falta daria aviso demais ("como **tiro** os repetidos").
 
-**Quanto melhorou?** `homologar.py --novas` usa 290 perguntas escritas antes de ver as respostas,
+**Quanto melhorou?** `homologar.py --novas` usa 380 perguntas escritas antes de ver as respostas,
 quase metade sem resposta na loja. Cada prova só foi usada no fim, depois dos ajustes:
 
 | | 2.28 | 2.29 |
@@ -260,6 +267,13 @@ quase metade sem resposta na loja. Cada prova só foi usada no fim, depois dos a
 | Prova 2: certas afirmadas | 27 | 23, e mais 4 com aviso |
 | Prova 3 (90): erradas dadas com certeza | 33 | 8, com os addons novos |
 | Prova 3: certas afirmadas, de 60 | 34, e mais 2 com aviso | 27, e mais 10 com aviso |
+
+E a 2.30, com a prova 4 (90 perguntas, 60 com resposta na loja):
+
+| | 2.29 | 2.30 |
+|---|---|---|
+| Erradas dadas com certeza | 10 | 8 |
+| Certas: afirmadas, com aviso ou como opção | 39 | 39 |
 
 **O teto deste método.** Antes da prova 3, os addons ganharam 240 jeitos do dia a dia de perguntar. Nas
 perguntas de onde muitos saíram, o acerto foi de 70 para 96 em 100; na prova 3, que não os conhecia, só de
