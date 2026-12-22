@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.29.0] - 2026-12-22
+
 ### Adicionado
 - **"Você quis dizer…?"**: na dúvida, o Aprendiz mostra até 3 opções para clicar (ou responder "2", "a segunda",
   "nenhuma dessas") em vez de apostar numa resposta. A escolha fica lembrada: a mesma pergunta é respondida direto na
@@ -16,9 +18,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 - **Ele avisa quando não tem certeza.** Na busca Calibrada (a padrão), uma resposta de addon com menos de 50% de
-  chance de estar certa não sai mais como afirmação. Em 90 perguntas
-  novas, as respostas erradas dadas com certeza caíram de 33 para 8. Vale também para o que só foi achado pelo
-  sentido das palavras.
+  chance de estar certa não sai mais como afirmação. Em 90 perguntas novas, as
+  respostas erradas dadas com certeza caíram de 33 para 8. Vale também para o que só foi achado pelo sentido das palavras.
 - **E quando a pergunta é de outro programa ou linguagem**: "como criar tabela no excel?" avisa "O que eu sei não fala
   de **excel**" antes de mostrar o mais perto, em vez de responder com SQL.
   Veja [Compreensão](docs/estudo/compreensao.md#sem-certeza-quando-errar-é-mais-provável-229).
