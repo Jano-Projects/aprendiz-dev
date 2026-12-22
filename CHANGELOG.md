@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.27.0] - 2026-12-22
+
 ### Adicionado
 - **Perguntas sobre o que está aberto na ferramenta.** "Qual o sql do relatório aberto?", "quais são os campos?" e
   "qual a expressão da variável V_LOGO?" mostram o que está na tela do JasperLivre (0.21 ou mais novo). A ferramenta
