@@ -162,7 +162,27 @@ de uma ferramenta, atualize essa cópia e acrescente as frases novas ao arquivo 
 
 Uma ação sem parâmetros e com `confirmar: false` que só **lê** o que está na tela é uma ação de consulta:
 *descreve o relatório aberto*, *resume a nota*. É o jeito de o Aprendiz responder sobre o caso do usuário (os
-campos deste relatório, os itens desta nota), e não sobre um caso genérico. Não muda nada no protocolo.
+campos deste relatório, os itens desta nota), e não sobre um caso genérico.
+
+Desde o Aprendiz 2.27, a ferramenta declara essas ações com `"consulta": true` (opcional; quem não conhece o campo
+o ignora). Com ele, a ação pode ter parâmetros opcionais (`nome`, para um item só), e o Aprendiz:
+
+- chama a consulta quando a pergunta fala só do que ela mostra: toda palavra precisa estar nos `exemplos` ou nas
+  `palavras`, ser vazia ("o", "do", "aberto") ou ser um nome do documento (`V_LOGO`). *quais parâmetros tem o
+  relatório?* lista; *quais parâmetros devo criar?* é dúvida. Por isso, dê vários `exemplos` do jeito que se pergunta;
+- **nunca** usa uma pergunta para mudar algo: *o relatório está em paisagem ou retrato?* e *mostra a consulta* não
+  chamam uma ação sem `consulta`, a não ser que um exemplo dela comece com a mesma palavra;
+- não mostra quando a frase manda mudar (*troca o sql*).
+
+Uma ação que muda a tela, mesmo sem parâmetros (*numera as páginas*), **não** é consulta. Nas ferramentas que não
+declaram o campo, contam como consulta as ações sem parâmetros e sem confirmação cujo nome começa com `descrever_`,
+`explicar_`, `resumir_`, `mostrar_`, `listar_` ou `conferir_`. A ferramenta não deve trazer a janela para a frente
+numa consulta: ela cobriria a resposta.
+
+### Erros de digitação
+
+Desde a 2.27, letras trocadas numa das `palavras` das ações não atrapalham: "slq" vale "sql", "conulta" vale
+"consulta". Isso só escolhe a ação; os valores dos parâmetros vão como a pessoa escreveu.
 
 ### Modo ferramenta
 

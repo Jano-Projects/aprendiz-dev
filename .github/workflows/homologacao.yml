@@ -24,8 +24,27 @@ permissions:
   contents: read
 
 jobs:
+  par:
+    # Uma versão que muda o app e a loja junta tem o mesmo nome de ramo nos dois repositórios: no pull request, um é
+    # conferido com o ramo do outro. Sem ramo de mesmo nome (ou fora de um pull request), vale a main.
+    name: Ramo da loja
+    runs-on: ubuntu-latest
+    outputs:
+      ramo: ${{ steps.ramo.outputs.ramo }}
+    steps:
+      - id: ramo
+        env:
+          RAMO: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+        run: |
+          if [ -n "$RAMO" ] && git ls-remote --exit-code https://github.com/Jano-Projects/aprendiz-addons "refs/heads/$RAMO" >/dev/null; then
+            echo "ramo=$RAMO" >> "$GITHUB_OUTPUT"; echo "aprendiz-addons: ramo $RAMO"
+          else
+            echo "ramo=main" >> "$GITHUB_OUTPUT"; echo "aprendiz-addons: main"
+          fi
+
   linux:
     name: ${{ matrix.nome }}
+    needs: par
     runs-on: ubuntu-latest
     container: ${{ matrix.imagem }}
     strategy:
@@ -47,6 +66,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Jano-Projects/aprendiz-addons
+          ref: ${{ needs.par.outputs.ramo }}
           path: loja
       - name: Instalar
         run: bash instalar.sh --dev
@@ -61,12 +81,14 @@ jobs:
 
   windows:
     name: Windows
+    needs: par
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: Jano-Projects/aprendiz-addons
+          ref: ${{ needs.par.outputs.ramo }}
           path: loja
       - uses: actions/setup-python@v5
         with:

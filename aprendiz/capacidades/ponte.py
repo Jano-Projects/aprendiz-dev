@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from rapidfuzz import fuzz
+from rapidfuzz.distance import OSA
 
 from aprendiz.linguagem.normalizador import normalizar
 
@@ -76,6 +77,25 @@ _VAZIAS = {
     "item", "produto", "mercadoria", "dia", "data", "favor", "aprendiz", "me", "mim", "eu", "voce",
     "hoje", "amanha", "ontem", "ai", "aqui", "agora", "isso", "esse", "essa", "este", "esta",
 }
+
+# Ações que só leem a tela (2.27). O manifesto diz com `"consulta": true`; numa ferramenta anterior a esse
+# campo, vale o começo do nome da ação.
+_NOME_DE_CONSULTA = re.compile(r"^(?:descrever|explicar|resumir|mostrar|listar|conferir)_")
+# "o relatório está em paisagem ou retrato?", "tem grupo?": pergunta como a coisa ESTÁ, não pede para mudar.
+_PERGUNTA_ESTADO = re.compile(
+    r"^(?:(?:o|a|os|as|esse|essa|esses|essas|este|esta|meu|minha)\s+[\w-]+\s+(?:(?:do|da|de|desse|deste|aberto|aberta)\s+)?"
+    r"(?:[\w-]+\s+)?)?(?:esta|estao|tem|sao|ficou|usa|usam|possui)\b")
+_VER = frozenset({"mostra", "mostre", "mostrar", "ver", "veja", "exibe", "exiba", "exibir", "lista", "liste", "listar"})
+_MUDAR = frozenset({"troca", "troque", "trocar", "muda", "mude", "mudar", "altera", "altere", "alterar", "define", "defina",
+                    "definir", "usa", "use", "usar", "poe", "ponha", "coloca", "coloque", "adiciona", "adicione", "adicionar",
+                    "inclui", "inclua", "remove", "remova", "remover", "apaga", "apague", "apagar", "tira", "tire", "tirar",
+                    "exclui", "exclua", "excluir", "cria", "crie", "criar", "edita", "edite", "editar", "substitui",
+                    "substitua", "corrige", "corrija", "limpa", "limpe", "renomeia", "renomeie", "acrescenta"})
+# Palavras que cabem numa pergunta sobre o que está aberto sem mudar o assunto dela.
+_DO_QUE_ESTA_ABERTO = frozenset({"aberto", "aberta", "atual", "sao", "tem", "ha", "existe", "existem", "esta", "estao",
+                                 "quantos", "quantas", "quanto", "usa", "ele", "ela", "nele", "nela", "nesse", "nessa",
+                                 "neste", "nesta", "desse", "dessa", "deste", "desta", "todos", "todas", "mostra",
+                                 "relatorio", "ou", "foi", "deu"})
 
 # Estados (tipo "uf", 2.25): pelo nome ou pela sigla.
 _ESTADOS = {
@@ -319,6 +339,30 @@ def _sem_valores(texto: str) -> str:
     return " ".join(t for t in normalizar(texto).split() if not t.isdigit())
 
 
+def _e_troca_de_letras(palavra: str, certa: str) -> bool:
+    """
+    Erro de digitação claro: letras vizinhas trocadas ("slq" → "sql"), ou uma letra a mais, a menos ou
+    diferente numa palavra de 5 letras ou mais ("conulta" → "consulta"). Singular e plural não são erro.
+    """
+    if palavra == certa or palavra + "s" == certa or certa + "s" == palavra or palavra[:1] != certa[:1]:
+        return False
+    if len(palavra) == len(certa) and len(palavra) >= 3:
+        dif = [i for i, (a, b) in enumerate(zip(palavra, certa)) if a != b]
+        if len(dif) == 2 and dif[1] == dif[0] + 1 and palavra[dif[0]] == certa[dif[1]] and palavra[dif[1]] == certa[dif[0]]:
+            return True
+    return min(len(palavra), len(certa)) >= 5 and OSA.distance(palavra, certa, score_cutoff=1) <= 1
+
+
+def _corrigir(texto: str, vocabulario: set[str], corretas: set[str]) -> str:
+    """O texto (já normalizado) com os erros de digitação das palavras em `corretas` consertados."""
+    saida = []
+    for t in texto.split():
+        if t not in vocabulario and t not in _VAZIAS and not t.isdigit():
+            t = next((c for c in sorted(corretas) if _e_troca_de_letras(t, c)), t)
+        saida.append(t)
+    return " ".join(saida)
+
+
 def _resposta_curta(mensagem: str) -> set[str]:
     return set(normalizar(mensagem).split()[:3])
 
@@ -394,6 +438,52 @@ class Ponte:
                 return acao
         return None
 
+    @staticmethod
+    def e_consulta(acao: dict[str, Any]) -> bool:
+        """A ação só lê o que está na tela (2.27)? Uma pergunta pode chamá-la; as outras, só um pedido."""
+        if "consulta" in acao:
+            return acao["consulta"] is True and not acao.get("confirmar")
+        return bool(_NOME_DE_CONSULTA.match(str(acao.get("nome", "")))) and not acao.get("confirmar") and not acao.get("parametros")
+
+    def pergunta_da_tela(self, mensagem: str, *pedidos: Pedido) -> bool:
+        """
+        A mensagem pergunta só o que estas ações de consulta mostram: "qual o slq do relatório aberto?". Toda
+        palavra precisa ser da ação, vazia, um erro de digitação ou um nome do relatório (NOT_IN_SEQUENCIA):
+        "qual a diferença entre campo e parâmetro?" tem "diferença" e continua dúvida.
+        """
+        exemplos: list[list[str]] = []
+        conhecidas: set[str] = set()
+        for pedido in pedidos:
+            acao = self.acao(pedido.ferramenta, pedido.acao) or {}
+            if not self.e_consulta(acao):
+                return False
+            proprias = self.frases_do_dono.get(pedido.ferramenta, {}).get(pedido.acao, [])
+            exemplos += [normalizar(e).split() for e in [*acao.get("exemplos", []), *proprias]]
+            conhecidas |= {t for p in acao.get("palavras", []) for t in normalizar(str(p)).split()}
+        conhecidas |= {t for e in exemplos for t in e}
+        mensagem = re.sub(r"\$[FPV]\{\w+\}|\b\w*[A-Za-z]\w*_\w+\b|\b(?!SQL\b)[A-Z][A-Z\d]{2,}\b", " ", mensagem)
+        palavras = _corrigir(normalizar(mensagem), conhecidas, conhecidas).split()
+        return any(t in conhecidas for t in palavras) and all(
+            t in conhecidas or t in _VAZIAS or t in _DO_QUE_ESTA_ABERTO for t in palavras)
+
+    @staticmethod
+    def _manda_mostrar(alvo: str, acao: dict[str, Any]) -> bool:
+        """A frase abre com um verbo de pedido: "mostra", "lista", ou o de um exemplo ("resume", "confere")."""
+        palavras = alvo.split()[1:] if alvo.startswith("me ") else alvo.split()
+        if not palavras or palavras[0] in (_VAZIAS | _DO_QUE_ESTA_ABERTO) - _VER or _PERGUNTA.match(alvo):
+            return False
+        return palavras[0] in _VER or any(normalizar(e).split()[:1] == palavras[:1] for e in acao.get("exemplos", []))
+
+    @staticmethod
+    def _so_pergunta(alvo: str, acao: dict[str, Any]) -> bool:
+        """
+        A frase quer ver ou saber, e a ação muda alguma coisa: "o relatório está em retrato?" não põe em
+        retrato, "mostra a consulta" não troca a consulta. Vale o comando se um exemplo dele começa igual.
+        """
+        primeira = alvo.split()[0]
+        abre_igual = any(normalizar(e).split()[:1] == [primeira] for e in acao.get("exemplos", []))
+        return not abre_igual and (primeira in _VER or bool(_PERGUNTA_ESTADO.match(alvo)))
+
     # ---- interpretação
     def interpretar(self, mensagem: str, ferramenta: str) -> Pedido | None:
         """Pedido para a ferramenta ativa, ou None se a mensagem não é um comando dela."""
@@ -403,10 +493,19 @@ class Ponte:
         alvo = _sem_valores(mensagem)
         if not alvo:
             return None
+        # Erro de digitação numa palavra que a ferramenta conhece: "qual o slq do relatório?" (2.27). Só para
+        # escolher a ação: os valores (nome de campo, produto) saem da frase como a pessoa escreveu.
+        acoes = manifesto.get("acoes", [])
+        chaves = {t for a in acoes for p in a.get("palavras", []) for t in normalizar(str(p)).split() if len(t) >= 3}
+        vocabulario = chaves | {t for a in acoes for e in a.get("exemplos", []) for t in normalizar(e).split()}
+        alvo = _corrigir(alvo, vocabulario, chaves)
         curta = len(alvo.split()) < 3   # "soma" casaria com tudo no token_set
         melhor, nota, do_dono, inteira = None, 0, False, 0
         ensinadas = self.frases_do_dono.get(ferramenta, {})
-        for acao in manifesto.get("acoes", []):
+        for acao in acoes:
+            # Quem pergunta não muda nada, e quem manda mudar não quer só ver ("troca o sql" não mostra o sql).
+            if alvo.split()[0] in _MUDAR if self.e_consulta(acao) else self._so_pergunta(alvo, acao):
+                continue
             proprias = ensinadas.get(acao.get("nome"), [])
             for exemplo in [*acao.get("exemplos", []), *proprias]:
                 base = _sem_valores(exemplo)
@@ -429,9 +528,15 @@ class Ponte:
         if melhor is None or nota < LIMIAR_ACAO:
             return None
         # Uma frase que o próprio dono ensinou dispensa as `palavras` da ação ("fecha a conta" → calcular_nota).
-        if not (do_dono and nota >= LIMIAR_FRASE_DO_DONO) and not self._tem_palavra_da_acao(mensagem, melhor):
+        if not (do_dono and nota >= LIMIAR_FRASE_DO_DONO) and not (
+                self._tem_palavra_da_acao(mensagem, melhor) or self._tem_palavra_da_acao(alvo, melhor)):
             return None   # parecia o comando, mas é uma dúvida: segue para a base de conhecimento
         pedido = Pedido(ferramenta, melhor["nome"], nota=nota)
+        # Uma pergunta ou frase solta só chama a consulta se falar apenas do que ela mostra: "quais parâmetros devo
+        # criar?" e "os campos estão cortando" são dúvidas. Um pedido ("lista…", "confere…") não precisa disso.
+        if melhor.get("consulta") is True and not do_dono and not self._manda_mostrar(alvo, melhor) \
+                and not self.pergunta_da_tela(mensagem, pedido):
+            return None
         proprias = ensinadas.get(melhor.get("nome"), [])
         self._preencher(pedido, {**melhor, "exemplos": [*melhor.get("exemplos", []), *proprias]}, mensagem)
         return pedido
@@ -684,6 +789,10 @@ class Ponte:
         if not manifesto or not texto:
             return None
         if max(fuzz.ratio(texto, normalizar(p)) for p in _O_QUE_POSSO) < 85:
+            return None
+        # "quais são os campos?" só parece "quais são os comandos?": é uma pergunta sobre a tela (2.27).
+        pedido = self.interpretar(mensagem, ferramenta)
+        if pedido and self.pergunta_da_tela(mensagem, pedido):
             return None
         linhas = [f"Aqui na **{manifesto.get('nome', ferramenta)}** eu posso:"]
         for acao in manifesto.get("acoes", []):

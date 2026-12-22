@@ -3,7 +3,7 @@
   "papel": "ferramenta",
   "id": "jasperlivre",
   "nome": "JasperLivre",
-  "versao": "0.19.0",
+  "versao": "0.21.0",
   "descricao": "Editor livre de relatórios JasperReports: cria, ajusta e compila .jrxml.",
   "addon_recomendado": "aplicacao-jasperlivre",
   "acoes": [
@@ -183,19 +183,132 @@
       "descricao": "Mostra o que tem no relatório aberto: página, consulta SQL, campos, parâmetros, grupos e a última compilação.",
       "parametros": {},
       "exemplos": [
-        "quais campos tem esse relatório",
         "descreve o relatório aberto",
         "o que tem nesse relatório",
-        "qual a consulta sql do relatório"
+        "resume o relatório",
+        "fala do relatório aberto",
+        "do que se trata esse relatório",
+        "qual o nome do relatório aberto",
+        "qual relatório está aberto",
+        "o relatório está em paisagem ou retrato",
+        "qual a orientação da página",
+        "qual a margem do relatório",
+        "qual o tamanho da página do relatório",
+        "quais grupos tem o relatório",
+        "o relatório tem grupos",
+        "quais sub-relatórios ele usa",
+        "qual a versão do jasper do relatório"
       ],
       "palavras": [
         "relatório",
-        "campos",
-        "consulta",
-        "sql",
-        "parâmetros",
-        "grupos"
+        "página",
+        "folha",
+        "margem",
+        "margens",
+        "grupos",
+        "sub-relatórios"
       ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "mostrar_consulta",
+      "descricao": "Mostra a consulta SQL completa do relatório aberto.",
+      "parametros": {},
+      "exemplos": [
+        "mostra o sql do relatório",
+        "qual a consulta sql do relatório",
+        "qual o sql do relatório aberto",
+        "mostra a consulta",
+        "mostra a query do relatório",
+        "qual o select do relatório",
+        "ver o sql",
+        "o que tem na consulta",
+        "quais tabelas o sql usa"
+      ],
+      "palavras": [
+        "sql",
+        "consulta",
+        "query",
+        "select"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "listar_campos",
+      "descricao": "Lista os campos do relatório aberto, com os tipos.",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": false,
+          "descricao": "Só o campo com este nome"
+        }
+      },
+      "exemplos": [
+        "quais campos tem esse relatório",
+        "quais são os campos do relatório aberto",
+        "quantos campos tem o relatório",
+        "lista os campos",
+        "mostra os campos do relatório",
+        "qual o tipo do campo"
+      ],
+      "palavras": [
+        "campo",
+        "campos"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "listar_parametros",
+      "descricao": "Lista os parâmetros do relatório aberto, com o tipo e o valor padrão.",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": false,
+          "descricao": "Só o parâmetro com este nome"
+        }
+      },
+      "exemplos": [
+        "quais parâmetros tem esse relatório",
+        "quais são os parâmetros do relatório aberto",
+        "quais os parâmetros do relatório",
+        "quantos parâmetros tem o relatório",
+        "lista os parâmetros",
+        "mostra os parâmetros do relatório",
+        "qual o valor padrão do parâmetro"
+      ],
+      "palavras": [
+        "parâmetro",
+        "parâmetros"
+      ],
+      "consulta": true,
+      "confirmar": false
+    },
+    {
+      "nome": "listar_variaveis",
+      "descricao": "Lista as variáveis do relatório aberto, com o cálculo e a expressão de cada uma.",
+      "parametros": {
+        "nome": {
+          "tipo": "texto",
+          "obrigatorio": false,
+          "descricao": "Só a variável com este nome"
+        }
+      },
+      "exemplos": [
+        "quais variáveis tem o relatório",
+        "quais são as variáveis do relatório aberto",
+        "quantas variáveis tem o relatório",
+        "lista as variáveis",
+        "mostra as variáveis do relatório",
+        "qual a expressão da variável"
+      ],
+      "palavras": [
+        "variável",
+        "variáveis"
+      ],
+      "consulta": true,
       "confirmar": false
     },
     {
@@ -215,6 +328,7 @@
         "problema",
         "deu errado"
       ],
+      "consulta": true,
       "confirmar": false
     },
     {
@@ -386,6 +500,7 @@
         "fórmulas",
         "expressões"
       ],
+      "consulta": true,
       "confirmar": false
     }
   ]

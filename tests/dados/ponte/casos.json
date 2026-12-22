@@ -263,7 +263,7 @@
     ]
   },
   "jasperlivre": {
-    "piso_duvidas": 25,
+    "piso_duvidas": 36,
     "comandos": [
       [
         "cria um relatório novo com grupos em paisagem",
@@ -284,10 +284,6 @@
       [
         "usa esta consulta: select nome, total from vendas",
         "definir_consulta"
-      ],
-      [
-        "quais campos tem esse relatório?",
-        "descrever_relatorio"
       ],
       [
         "por que a compilação falhou?",
@@ -340,6 +336,150 @@
       [
         "confere as fórmulas do relatório",
         "conferir_formulas"
+      ],
+      [
+        "qual o slq do relatório aberto?",
+        "mostrar_consulta"
+      ],
+      [
+        "qual o sql do relatório aberto?",
+        "mostrar_consulta"
+      ],
+      [
+        "qual o sql?",
+        "mostrar_consulta"
+      ],
+      [
+        "me mostra o sql",
+        "mostrar_consulta"
+      ],
+      [
+        "mostra a consulta",
+        "mostrar_consulta"
+      ],
+      [
+        "mostra a query do relatório",
+        "mostrar_consulta"
+      ],
+      [
+        "qual a query?",
+        "mostrar_consulta"
+      ],
+      [
+        "qual é a consulta sql do relatório aberto?",
+        "mostrar_consulta"
+      ],
+      [
+        "qual o select desse relatório?",
+        "mostrar_consulta"
+      ],
+      [
+        "ver o sql do relatório aberto",
+        "mostrar_consulta"
+      ],
+      [
+        "o que tem na consulta?",
+        "mostrar_consulta"
+      ],
+      [
+        "quais tabelas o sql usa?",
+        "mostrar_consulta"
+      ],
+      [
+        "mostra a conulta do relatorio",
+        "mostrar_consulta"
+      ],
+      [
+        "quais campos tem esse relatório?",
+        "listar_campos"
+      ],
+      [
+        "quais são os campos?",
+        "listar_campos"
+      ],
+      [
+        "quais são os campos do relatório aberto?",
+        "listar_campos"
+      ],
+      [
+        "quantos campos tem o relatório?",
+        "listar_campos"
+      ],
+      [
+        "qual o tipo do campo NOT_IN_SEQUENCIA?",
+        "listar_campos"
+      ],
+      [
+        "quais os parâmetros do relatório?",
+        "listar_parametros"
+      ],
+      [
+        "quais parametros tem esse relatório?",
+        "listar_parametros"
+      ],
+      [
+        "quais variáveis tem o relatório?",
+        "listar_variaveis"
+      ],
+      [
+        "qual a expressão da variável V_LOGO?",
+        "listar_variaveis"
+      ],
+      [
+        "qual o nome do relatório aberto?",
+        "descrever_relatorio"
+      ],
+      [
+        "qual relatório está aberto?",
+        "descrever_relatorio"
+      ],
+      [
+        "quais grupos tem?",
+        "descrever_relatorio"
+      ],
+      [
+        "o relatório tem grupos?",
+        "descrever_relatorio"
+      ],
+      [
+        "quais sub-relatórios ele usa?",
+        "descrever_relatorio"
+      ],
+      [
+        "o relatório está em paisagem ou retrato?",
+        "descrever_relatorio"
+      ],
+      [
+        "qual a margem do relatório?",
+        "descrever_relatorio"
+      ],
+      [
+        "resume o relatório",
+        "descrever_relatorio"
+      ],
+      [
+        "me fala do relatório aberto",
+        "descrever_relatorio"
+      ],
+      [
+        "do que se trata esse relatório?",
+        "descrever_relatorio"
+      ],
+      [
+        "descreve o relatório aberto",
+        "descrever_relatorio"
+      ],
+      [
+        "troca o sql do relatório",
+        "definir_consulta"
+      ],
+      [
+        "altera o sql do relatório",
+        "definir_consulta"
+      ],
+      [
+        "por que a compilação do DANFE falhou?",
+        "explicar_compilacao"
       ]
     ],
     "duvidas": [
@@ -466,6 +606,50 @@
       [
         "o que é um parâmetro?",
         "$P{"
+      ],
+      [
+        "como ver o sql do relatório?",
+        "Consulta SQL"
+      ],
+      [
+        "como mudar o sql do relatório?",
+        "Dados"
+      ],
+      [
+        "onde coloco a consulta sql do relatório?",
+        "Dados"
+      ],
+      [
+        "qual a diferença entre os campos e parâmetros do relatório?",
+        "$P{"
+      ],
+      [
+        "quais parâmetros devo criar no relatório?",
+        ""
+      ],
+      [
+        "o relatório tem que ter grupos?",
+        ""
+      ],
+      [
+        "os campos estão cortando",
+        ""
+      ],
+      [
+        "por que o relatório tem campos nulos?",
+        "null"
+      ],
+      [
+        "qual o erro do relatório?",
+        ""
+      ],
+      [
+        "qual o melhor tipo de campo para valor?",
+        ""
+      ],
+      [
+        "o que mudou no relatório?",
+        "Comparar com"
       ]
     ],
     "varios": [
@@ -492,6 +676,13 @@
         [
           "agrupar_por",
           "numerar_paginas"
+        ]
+      ],
+      [
+        "quais os campos e os parâmetros do relatório?",
+        [
+          "listar_campos",
+          "listar_parametros"
         ]
       ]
     ],
