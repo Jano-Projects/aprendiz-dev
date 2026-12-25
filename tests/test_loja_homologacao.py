@@ -12,6 +12,7 @@ tem um PISO: o número de acertos da 2.5.1. Uma mudança que derrube o piso
 """
 
 import importlib.util
+import json
 import random
 import shutil
 import unicodedata
@@ -30,7 +31,10 @@ PISOS = {"hibrido": 237, "bm25": 227, "calibrado": 246, "tfidf": 211, "fuzzy": 1
 PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}
 # Perguntas novas (2.29, homologar.py --novas): o máximo de respostas erradas dadas com
 # certeza e o mínimo de certas (afirmadas ou mostradas com aviso). Só a prova 3, na 2.28: 33 e 36.
-PISO_NOVAS = {"enganou": 22, "certas": 138}
+# Eram 22 e 138 com 290 perguntas; com a prova 4 (2.30) são 380.
+PISO_NOVAS = {"enganou": 26, "certas": 182}
+# Relatos (2.30): de 75 contos, os que ficam sem a oferta de guardar; de 75 dúvidas, as que a recebem.
+PISO_RELATOS = {"perdeu": 8, "demais": 4}
 
 # Fração mínima de perguntas que continuam certas depois de cada transformação
 # (busca Híbrida). Medido na 2.5.1: 100% em quase todas; erros de digitação, 98%.
@@ -172,3 +176,17 @@ def test_perguntas_novas_ele_sabe_quando_nao_sabe(homologar, com_loja, pasta_loj
     conta = homologar.medir_novas(com_loja)
     assert conta["enganou"] <= PISO_NOVAS["enganou"], conta
     assert conta["certo"] + conta["ajudou"] >= PISO_NOVAS["certas"], conta
+
+
+def test_relatos_oferece_guardar_so_o_que_e_da_pessoa(homologar, com_loja, pasta_loja):
+    """Contar algo dela recebe a oferta de guardar; contar uma dúvida, a resposta (relatos.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    frases = json.loads((homologar.PERGUNTAS_NOVAS.parent / "relatos.json").read_text(encoding="utf-8"))["frases"]
+    perdeu, demais = [], []
+    for f in frases:
+        ofereceu = com_loja.responder(f["frase"])["mensagem"]["meta"]["tipo"] == "relato"
+        if ofereceu != f["conta"]:
+            (perdeu if f["conta"] else demais).append(f["frase"])
+    assert len(perdeu) <= PISO_RELATOS["perdeu"], perdeu
+    assert len(demais) <= PISO_RELATOS["demais"], demais

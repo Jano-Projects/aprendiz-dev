@@ -441,7 +441,7 @@ def main() -> None:
     if args.novas:
         for id_ in ADDONS_DAS_NOVAS:
             assistente.instalar_addon((args.loja / "addons" / f"{id_}.aprendiz").read_bytes())
-        for grupo in ("ajuste", "prova", "prova 2", "prova 3"):
+        for grupo in ("ajuste", "prova", "prova 2", "prova 3", "prova 4"):
             print(f"\n[{grupo}]")
             conta = medir_novas(assistente, args.busca, grupo, mostrar=args.verbose)
             print("  " + "  ".join(f"{k} {v}" for k, v in conta.items()))

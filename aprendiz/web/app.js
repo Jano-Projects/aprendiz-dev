@@ -354,6 +354,16 @@
     const balao = $(".balao", el);
     $("#mensagens").appendChild(el);
 
+    // Relato (2.30): a pessoa contou algo; um clique guarda.
+    if (meta.guardar) {
+      const caixa = $(".quis-dizer", el);
+      caixa.hidden = false;
+      const b = criar(`<button class="escolher"><b>✓</b><span></span></button>`);
+      $("span", b).textContent = meta.guardar.troca ? "Trocar pelo novo" : "Guardar isso";
+      b.addEventListener("click", () => enviar("Guardar isso"));
+      caixa.appendChild(b);
+    }
+
     // "Você quis dizer…?" (2.29): um botão por opção. A escolhida fica lembrada.
     const opcoes = meta.opcoes || [];
     if (opcoes.length && msg.id) {

@@ -39,13 +39,18 @@ _ORDEM = {"primeir": 1, "segund": 2, "terceir": 3}
 class EscolhaMixin:
     """Parte do Assistente (veja core/assistente.py). Usa os atributos criados no __init__ dele."""
 
-    def _opcoes(self, candidatos: list[Candidato]) -> list[dict[str, Any]]:
-        """Os conhecimentos que valem como opção, do mais provável para o menos."""
+    def _opcoes(self, candidatos: list[Candidato], escolhidos: list[Candidato] = ()) -> list[dict[str, Any]]:
+        """
+        Os conhecimentos que valem como opção, do mais provável para o menos. Os
+        `escolhidos` (a resposta que seria dada) vêm antes e valem com qualquer chance:
+        o assunto exato pode ter trazido um que a busca dava como improvável (2.30).
+        """
         saida, titulos = [], set()
-        for c in candidatos:
+        for i, c in enumerate([*escolhidos, *candidatos]):
             doc = c.conhecimento
             titulo = self._titulo(doc)
-            if (c.confianca < CHANCE_MINIMA or not doc.get("pergunta") or protegido(doc["conteudo"])
+            improvavel = i >= len(escolhidos) and c.confianca < CHANCE_MINIMA
+            if (improvavel or not doc.get("pergunta") or protegido(doc["conteudo"])
                     or c.detalhes.get("verbete") or titulo.lower() in titulos):
                 continue
             titulos.add(titulo.lower())
