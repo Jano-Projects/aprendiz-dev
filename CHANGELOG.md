@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.30.0] - 2026-12-25
+
 ### Adicionado
 - **Ele percebe quando você conta algo.** "A conta de luz vence dia 10" ou "moro em Curitiba" agora recebe *Quer que eu
   guarde isso?*, com um botão. Nada é gravado sem o seu "sim". Se já havia outro valor, ele mostra o antigo e oferece a
