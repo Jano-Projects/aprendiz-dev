@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 from aprendiz.addons import pacote as pacotes
 from aprendiz.memoria.banco import lista_json, teia_de
-from aprendiz.capacidades import memoria_chat
+from aprendiz.capacidades import memoria_chat, perguntas
 from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.cofre import ErroCofre, protegido
 from aprendiz.core.comum import PADRAO_FATO, PADRAO_NOTA, PADRAO_PAR, _MUDANCA, _capitalizar, texto_indexado
@@ -40,10 +40,12 @@ class EnsinoMixin:
             if not pergunta:
                 raise ValueError("Para ir ao cofre, o item precisa de uma pergunta (ex.: senha do banco).")
             conteudo, texto = self.cofre.cifrar(conteudo), pergunta
-        texto_busca = self.linguagem.processar(texto, corrigir=False).texto_busca
+        # Outras formas de perguntar (2.31). No cofre, nada do conteúdo é lido.
+        variacoes = [] if sensivel or tipo == "trecho" else perguntas.gerar(conteudo)
+        texto_busca = self._indexar_fato(texto, variacoes)
         return self.banco.salvar_conhecimento(
             conteudo=conteudo, tipo=tipo, pergunta=pergunta, origem=origem,
-            texto_busca=texto_busca, id=id,
+            texto_busca=texto_busca, id=id, variacoes=variacoes,
         )
 
     def importar_texto(self, nome_arquivo: str, texto: str,
@@ -54,6 +56,17 @@ class EnsinoMixin:
             self.ensinar(trecho, tipo="trecho", origem=f"arquivo:{nome_arquivo}")
         return len(trechos)
 
+    def _indexar_fato(self, texto: str, variacoes: list[str]) -> str:
+        """
+        O texto de busca do que o dono ensinou. Das perguntas geradas (2.31) entra só o
+        que falta, uma vez: "pedidos" repetido em cada uma daria ao fato um peso que ele não tem.
+        """
+        base = self.linguagem.processar(texto, corrigir=False).texto_busca.split()
+        # "cadê" fica fora do índice: tem o mesmo radical de "cada" ("quantos pedidos CADA cliente fez").
+        formas = " ".join(p for v in variacoes for p in v.split() if p != "cadê")
+        extra = self.linguagem.processar(formas, corrigir=False).texto_busca.split() if formas else []
+        return " ".join([*base, *dict.fromkeys(r for r in extra if r not in base)])
+
     def reindexar(self) -> int:
         """
         Recalcula o texto de busca de toda a base (inclusive de addons).
@@ -62,6 +75,9 @@ class EnsinoMixin:
         """
         docs = self.banco.todos_conhecimentos()
         self.banco.atualizar_textos_busca([
+            (doc["id"], self._indexar_fato(texto_indexado(doc["pergunta"], doc["conteudo"]),
+                                           lista_json(doc, "variacoes")))
+            if not doc.get("addon_id") else
             (doc["id"], self.linguagem.processar(
                 texto_indexado(doc["pergunta"], doc["conteudo"],
                                lista_json(doc, "variacoes") + ((teia_de(doc) or {}).get("assuntos") or [])),
@@ -70,6 +86,27 @@ class EnsinoMixin:
         ])
         self.banco.definir_meta("assinatura_indice", self._assinatura_indice())
         return len(docs)
+
+    CHAVE_PERGUNTAS = "perguntas_geradas"
+    VERSAO_PERGUNTAS = "1"
+
+    def _gerar_perguntas_do_que_ja_sabe(self) -> None:
+        """
+        O que o dono ensinou antes da 2.31 ganha as outras formas de perguntar, uma
+        vez só. A pergunta e o conteúdo dele não mudam; o que está no cofre não é lido.
+        """
+        if self.banco.obter_meta(self.CHAVE_PERGUNTAS) == self.VERSAO_PERGUNTAS:
+            return
+        novas = {}
+        for c in self.banco.todos_conhecimentos():
+            if not c.get("addon_id") and not protegido(c["conteudo"]) and c.get("tipo") != "trecho":
+                formas = perguntas.gerar(c["conteudo"])
+                if formas:
+                    novas[c["id"]] = (formas, self._indexar_fato(texto_indexado(c["pergunta"], c["conteudo"]), formas))
+        if novas:
+            self.banco.definir_variacoes({i: f for i, (f, _) in novas.items()})
+            self.banco.atualizar_textos_busca([(i, t) for i, (_, t) in novas.items()])
+        self.banco.definir_meta(self.CHAVE_PERGUNTAS, self.VERSAO_PERGUNTAS)
 
     def _ensino_explicito(self, mensagem: str) -> dict[str, Any] | None:
         """

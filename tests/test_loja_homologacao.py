@@ -34,6 +34,8 @@ PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}
 # Eram 22 e 138 com 290 perguntas; com a prova 4 (2.30) são 380.
 PISO_NOVAS = {"enganou": 26, "certas": 182}
 # Relatos (2.30): de 75 contos, os que ficam sem a oferta de guardar; de 75 dúvidas, as que a recebem.
+# Memória pessoal (2.31): de umas 30 perguntas por grupo sobre o que a pessoa contou, as que ficam sem resposta certa.
+MEMORIA_ERROS = 2
 PISO_RELATOS = {"perdeu": 8, "demais": 4}
 
 # Fração mínima de perguntas que continuam certas depois de cada transformação
@@ -190,3 +192,23 @@ def test_relatos_oferece_guardar_so_o_que_e_da_pessoa(homologar, com_loja, pasta
             (perdeu if f["conta"] else demais).append(f["frase"])
     assert len(perdeu) <= PISO_RELATOS["perdeu"], perdeu
     assert len(demais) <= PISO_RELATOS["demais"], demais
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_memoria_pessoal_acha_o_que_a_pessoa_contou(homologar, com_loja, pasta_loja, grupo):
+    """Conta, confirma com "sim" e pergunta com outras palavras (memoria_pessoal.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "memoria_pessoal.json").read_text(encoding="utf-8"))
+    fatos = [f for f in dados["fatos"] if f["grupo"] == grupo]
+    for f in fatos:
+        com_loja.responder("sim", com_loja.responder(f["conta"])["conversa_id"])
+    errou = []
+    for p in (p for f in fatos for p in f["perguntas"]):
+        m = com_loja.responder(p["pergunta"])["mensagem"]
+        if m["meta"]["tipo"] != "conhecimento" or p["certo"].lower() not in m["texto"].lower():
+            errou.append(p["pergunta"])
+    assert len(errou) <= MEMORIA_ERROS, errou
+    inventou = [p for p in dados["sem resposta"]
+                if com_loja.responder(p)["mensagem"]["meta"]["tipo"] == "conhecimento"]
+    assert not inventou, inventou

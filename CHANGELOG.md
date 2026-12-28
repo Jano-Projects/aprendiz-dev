@@ -6,6 +6,20 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Ele acha o que você ensinou mesmo com outras palavras.** "A conta de luz vence dia 10" agora responde "que dia pago
+  a luz?" e "qual o vencimento da luz?". Em 29 perguntas de teste, as respondidas foram de 15 para 27. O que você já
+  tinha guardado também ganha isso ao abrir esta versão, sem mudar o texto.
+  Veja [Compreensão](docs/estudo/compreensao.md#outras-formas-de-perguntar-231).
+- Contar um valor novo oferece a troca com qualquer verbo ("a conta de luz vence dia 15"), e não só com "é", "fica" e
+  "custa".
+
+### Corrigido
+- "Onde minha mãe mora?" respondia onde **você** mora. Se o fato não fala da pessoa ou da coisa da pergunta, ele avisa.
+- "Qual a senha do cartão?" respondia com um trecho da documentação.
+- "A que eu tenho alergia?" recebia o texto de ajuda, mesmo com a alergia ensinada.
+- "Os remédios ficam na prateleira" era lido pela metade ("fica" + "m na prateleira"): plurais agora são lidos inteiros.
+
 ## [2.30.0] - 2026-12-25
 
 ### Adicionado

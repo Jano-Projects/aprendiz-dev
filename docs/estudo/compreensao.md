@@ -327,6 +327,32 @@ valor novo não fica escrito na conversa.
 Em 40 frases escritas antes de ver o resultado, reconheceu 17 de 20 relatos e ofereceu guardar 3 de 20 dúvidas
 (`ferramentas/dados/relatos.json`).
 
+### Outras formas de perguntar (2.31)
+
+Quem conta escreve "a conta de luz vence dia 10"; quem pergunta escreve "que dia pago a luz?". Os addons trazem várias
+perguntas para cada resposta; o que a pessoa ensinava entrava só com a frase dela, e metade das perguntas ficava logo
+abaixo do limiar. Agora `capacidades/perguntas.py` escreve essas perguntas pelo verbo da frase:
+
+| A frase tem | Ganha |
+|---|---|
+| vence | quando vence, vencimento de, que dia pago |
+| mora, moro | onde mora, endereço, cidade |
+| se chama | nome de, quem é |
+| fica, está, guardei | onde está, onde guardei, cadê |
+| abre, fecha, passa | que horas, que dia, horário de |
+
+- Elas ficam na coluna `variacoes`, que os addons já usavam. No índice entram só as palavras que faltam.
+- O **valor** não entra nas perguntas, e o que está no cofre não é lido.
+- O que já estava guardado ganha as perguntas ao abrir a 2.31, uma vez, sem mudar o texto.
+- A primeira pergunta identifica o fato: contar "a conta de luz vence dia 15" oferece trocar o dia 10.
+
+**Sem falar de outra coisa.** Com mais perguntas, "que dia passa **o lixo**" acharia o caminhão do gás. Se a coisa ou a
+pessoa da pergunta (depois de *o, a, meu, minha*) não está no fato, a resposta sai como "Não tenho nada sobre **lixo**".
+E "qual a senha do cartão?" nunca é respondida por um addon: só a pessoa pode ter ensinado.
+
+Em 29 perguntas abertas depois das regras prontas, com os addons instalados: 15 respondidas na 2.30, 27 na 2.31. Nas 10
+sobre o que não foi contado, as respostas inventadas foram de 4 para nenhuma (`ferramentas/dados/memoria_pessoal.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

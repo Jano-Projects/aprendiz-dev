@@ -149,6 +149,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         return "|".join([str(VERSAO_NORMALIZACAO), *recursos])
 
     def _garantir_indice(self, forcar: bool = False) -> None:
+        self._gerar_perguntas_do_que_ja_sabe()
         if forcar or self.banco.obter_meta("assinatura_indice") != self._assinatura_indice():
             self.reindexar()
 
@@ -548,10 +549,11 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # de dados" pede o banco de dados, mesmo que o classificador ache que é
         # um pedido de ajuda. Vale para qualquer jeito de pedir, não só para os
         # gatilhos da compreensão.
-        if principal["intencao"] in INTENCOES_SOCIAIS and curta and clara \
-                and len(consulta.conteudo) >= 2 and any(
-                    self._bate_no_assunto(consulta, c.conhecimento)
-                    for c in self.buscar(consulta, busca)[1]):
+        # O que o dono ensinou, basta uma palavra: "a que eu tenho alergia?" (2.31).
+        if principal["intencao"] in INTENCOES_SOCIAIS and curta and clara and consulta.conteudo and any(
+                (len(consulta.conteudo) >= 2 or not c.conhecimento.get("addon_id") and not principal.get("exata"))
+                and self._bate_no_assunto(consulta, c.conhecimento)
+                for c in self.buscar(consulta, busca)[1]):
             clara = False
             etapas.marcar("Assunto conhecido", {"palavras": ", ".join(consulta.conteudo),
                                                 "intencao ignorada": principal["intencao"]})
@@ -657,6 +659,10 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if aceitos and analise is not None and aceitos[0].conhecimento.get("addon_id") \
                 and not self._declara_tudo(consulta, aceitos[0]) and self.compreensao.fora_de_alcance(consulta):
             aceitos = []
+        # "qual a senha do cartão?" pergunta algo da pessoa: um addon não tem como saber (2.31).
+        if aceitos and memoria_chat.pergunta_dado_pessoal(mensagem) \
+                and aceitos[0].conhecimento.get("addon_id") and not self._declara_tudo(consulta, aceitos[0]):
+            aceitos = [c for c in aceitos if not c.conhecimento.get("addon_id")]
 
         # 6. Modo estrito -----------------------------------------------------
         nota_sentido = ""
@@ -746,7 +752,8 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         # está no conhecimento, mas o que diferencia a pergunta ("banco") não.
         # Em vez de responder como se fosse a mesma coisa, avisa e mostra o
         # mais perto, marcado como "incerto" (o 👍/👎 nele ensina a busca).
-        faltou = self._especificador_ausente(mensagem, aceitos[0].conhecimento)
+        faltou = (self._especificador_ausente(mensagem, aceitos[0].conhecimento)
+                  or self._outra_coisa(mensagem, aceitos[0].conhecimento))
         if faltou:
             etapas.marcar("Incerteza", {"faltou": faltou[1], "trecho": faltou[0],
                                         "conhecimento": self._titulo(aceitos[0].conhecimento)})
@@ -968,6 +975,37 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
                 continue
             if radicais[i - 1] in do_doc and radicais[j] not in do_doc:
                 return (" ".join(tokens[i - 1:j + 1]), self._palavra_original(mensagem, esp, j, len(tokens)))
+        return None
+
+    # O que vem logo depois destas palavras é a coisa ou a pessoa da pergunta.
+    _ANTES_DA_COISA = frozenset({"o", "a", "os", "as", "meu", "minha", "meus", "minhas", "nosso", "nossa"})
+    # Perguntam o valor, não são a coisa: "qual O HORÁRIO da farmácia".
+    _PEDE_VALOR = frozenset({"horario", "hora", "horas", "dia", "data", "valor", "preco", "nome", "numero", "tamanho",
+                             "endereco", "lugar", "local", "cidade", "vencimento", "idade", "aniversario", "codigo",
+                             "telefone", "senha", "que", "qual", "quem"})
+
+    def _outra_coisa(self, mensagem: str, doc: dict[str, Any]) -> tuple[str, str] | None:
+        """
+        A pergunta é sobre uma coisa ou pessoa de que o fato do dono não fala (2.31)?
+        "onde MINHA MÃE mora" contra "moro em Curitiba"; "que dia passa O LIXO" contra
+        "o caminhão do gás passa na quarta". Devolve (trecho, palavra) ou None. Só para
+        fatos com perguntas geradas (capacidades/perguntas.py): nelas, "dia" e "passa"
+        já bastavam para parecer a mesma pergunta.
+        """
+        if doc.get("addon_id") or not lista_json(doc, "variacoes"):
+            return None
+        proc = self.linguagem.processar(mensagem)
+        tokens = proc.tokens
+        if len(tokens) != len(proc.radicais_todos):
+            return None
+        do_doc = set((doc.get("texto_busca") or "").split())
+        palavras = set(normalizar(" ".join([doc.get("pergunta") or "", doc["conteudo"],
+                                            *lista_json(doc, "variacoes")])).split())
+        for i, (antes, t) in enumerate(zip(tokens, tokens[1:]), start=1):
+            if antes not in self._ANTES_DA_COISA or t in self._PEDE_VALOR or len(t) < 3 or t in self.linguagem.stopwords:
+                continue
+            if proc.radicais_todos[i] not in do_doc and not self._parecida(t, palavras, self._tolera(t)):
+                return f"{antes} {t}", self._palavra_original(mensagem, t, i, len(tokens))
         return None
 
     @staticmethod

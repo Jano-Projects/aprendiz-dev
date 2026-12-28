@@ -77,6 +77,7 @@ aprendiz/
 │   │   ├── dialogo.py                   # Diálogo: o motor que usa a seção "dialogo" dos addons de compreensão (0.9+).
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
 │   │   ├── memoria_chat.py              # Esquecer e corrigir pelo chat (2.20).
+│   │   ├── perguntas.py                 # Formas de perguntar (2.31): "a conta de luz vence dia 10" responde "quando vence a conta…
 │   │   ├── ponte.py                     # Ponte Jano: o Aprendiz chamando ações das ferramentas instaladas.
 │   │   ├── raciocinio.py                # Raciocínio (2.24): ler uma pergunta complexa antes de procurar a resposta.
 │   │   ├── relato.py                    # Relato (2.30): a pessoa CONTA algo dela ("a conta de luz vence dia 10", "moro em…
@@ -197,6 +198,7 @@ aprendiz/
 │   │   ├── base_pessoal.json            # Base pessoal inventada e perguntas sobre ela (homologar.py --pessoal)
 │   │   ├── conjunto_calibrado.json      # Perguntas rotuladas (treino e teste) da busca Calibrada, geradas das variações dos addons
 │   │   ├── dados_exemplo.json           # Base e perguntas usadas no benchmark
+│   │   ├── memoria_pessoal.json         # Fatos contados no chat e perguntas sobre eles com outras palavras (2.31)
 │   │   ├── perguntas_novas.json         # Perguntas escritas antes de ver as respostas: ele sabe quando não sabe? (homologar.py --novas)
 │   │   └── relatos.json                 # Frases em que a pessoa conta algo dela, e outras parecidas que são dúvida (2.30)
 │   ├── comparar.py                      # Benchmark: compara os algoritmos de busca num mesmo conjunto de perguntas.
@@ -263,6 +265,7 @@ aprendiz/
 │   ├── test_numeros.py                  # Números e contas escritos de jeitos diferentes viram uma forma só (fase 1 da 2.0).
 │   ├── test_padroes.py                  # Padrões de frase (2.0): a estrutura da frase diz o conceito; as lacunas são exemplos.
 │   ├── test_pendencias.py               # Perguntas sem resposta (2.25): o que é anotado, o que nunca é, e a exportação para o…
+│   ├── test_perguntas_231.py            # Formas de perguntar (2.31): o que a pessoa ensina ganha outras perguntas, geradas pelo…
 │   ├── test_ponte.py                    # Ponte Jano: descoberta de ferramentas, interpretação de comandos e chamada…
 │   ├── test_ponte_homologacao.py        # Homologação das conversas no modo ferramenta (2.17), contra os addons REAIS da loja.
 │   ├── test_raciocinio.py               # Raciocínio (2.24): leitura da pergunta complexa, dados e regras dos addons, e a resposta…

@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from aprendiz.capacidades import memoria_chat, relato
-from aprendiz.core.comum import PADRAO_FATO
+from aprendiz.capacidades import memoria_chat, perguntas, relato
+from aprendiz.core.comum import PADRAO_FATO, _capitalizar
 from aprendiz.linguagem.normalizador import normalizar
+from aprendiz.memoria.banco import lista_json
 from aprendiz.memoria.cofre import protegido
 
 GUARDAR = "Guardar isso"      # o que o botão da tela envia
@@ -33,7 +34,7 @@ class RelatoMixin:
         contado = relato.ler(mensagem)
         if contado is None:
             return None
-        antigo = self._mesmo_fato(contado.sujeito) if contado.sujeito else None
+        antigo = self._mesmo_relato(contado)
         candidatos, aceitos, _ = self.buscar(consulta, busca)
         if antigo is None and self._e_do_addon(contado, consulta, aceitos):
             return None
@@ -55,8 +56,8 @@ class RelatoMixin:
         if antigo and " ".join(normalizar(antigo["conteudo"]).split()) == normalizar(contado.frase):
             return f"Isso eu já tenho guardado: {antigo['conteudo']}", "relato", [self._fonte(antigo)]
 
-        troca = bool(antigo and PADRAO_FATO.match(f"aprenda que {contado.frase}"))
-        etapas.meta["guardar"] = {"frase": contado.frase, "troca": troca}
+        troca = antigo is not None
+        etapas.meta["guardar"] = {"frase": contado.frase, "troca": troca, **({"id": antigo["id"]} if antigo else {})}
         if troca:
             return (f"Sobre **{self._titulo(antigo)}**, eu tenho guardado: {antigo['conteudo']}\n\n"
                     f"Quer que eu troque por *{contado.frase}*? Responda **sim** ou **não**."), "relato", []
@@ -66,6 +67,25 @@ class RelatoMixin:
         if opcoes:
             texto += "\n\nOu você queria saber:\n\n" + self._oferecer(opcoes, etapas)
         return texto, "relato", [self._fonte(d) for d in opcoes]
+
+    def _mesmo_relato(self, contado: relato.Relato) -> dict[str, Any] | None:
+        """
+        O fato guardado que este relato atualiza: o que responde à mesma pergunta
+        principal ("quando vence a conta de luz", 2.31) ou, em "X é Y", o de mesmo
+        sujeito. "Minha moto está na oficina" não troca "minha moto custou 9 mil".
+        """
+        if contado.sujeito and (not contado.valor or PADRAO_FATO.match(f"aprenda que {contado.frase}")):
+            fato = self._mesmo_fato(contado.sujeito)
+            if fato and (not contado.valor or not lista_json(fato, "variacoes")):   # inclui o que está no cofre
+                return fato
+        principal = perguntas.gerar(contado.frase)[:1]
+        if not principal:
+            return None
+        alvo = normalizar(principal[0])
+        for c in self.banco.todos_conhecimentos():
+            if not c.get("addon_id") and [normalizar(p) for p in lista_json(c, "variacoes")[:1]] == [alvo]:
+                return c
+        return None
 
     def _e_do_addon(self, contado: relato.Relato, consulta: Any, aceitos: list) -> bool:
         """
@@ -110,5 +130,10 @@ class RelatoMixin:
         if texto not in _SIM:
             return None
         etapas.marcar("Relato", {"confirmacao": "sim"})
-        comeco = "a partir de agora" if pendente.get("troca") else "aprenda que"
-        return self._pipeline(f"{comeco} {pendente['frase']}", busca, resposta, etapas, None, 1)
+        antigo = self.banco.obter_conhecimento(pendente["id"]) if pendente.get("id") else None
+        if antigo and not antigo.get("addon_id") and not protegido(antigo["conteudo"]):
+            c = self.ensinar(f"{_capitalizar(pendente['frase'])}.", pergunta=antigo["pergunta"], tipo=antigo["tipo"],
+                             origem="chat", id=antigo["id"])
+            return (f"Atualizei! Agora tenho guardado:\n\n{c['conteudo']}\n\n*Antes era: {antigo['conteudo']}*",
+                    "ensino", [self._fonte(c)])
+        return self._pipeline(f"aprenda que {pendente['frase']}", busca, resposta, etapas, None, 1)

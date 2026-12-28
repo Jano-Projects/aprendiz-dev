@@ -35,6 +35,7 @@ def _guardados(assistente):
     ("minha tabela de preços está na gaveta", "minha tabela de preços", "na gaveta"),
     ("a senha do wifi mudou", "a senha do wifi", ""),
     ("moro em Curitiba", "", "moro em Curitiba"),
+    ("os remédios ficam na prateleira", "os remédios", "na prateleira"),   # "ficam", e não "fica" + "m"
 ])
 def test_le_o_que_a_pessoa_conta(frase, sujeito, valor):
     lido = relato.ler(frase)
