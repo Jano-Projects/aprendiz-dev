@@ -18,6 +18,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Datas do que você ensinou.** "O que vence esta semana?", "tenho algo amanhã?", "quanto falta para a reunião?" e
   "quantos anos minha filha tem?". Ele responde quando você pergunta; não avisa sozinho.
   Veja [Compreensão](docs/estudo/compreensao.md#datas-do-que-foi-ensinado-231).
+- **Entende a escrita rápida** no que você ensinou: "qd vence a luz", "oq tenho amanha", "minha moto ta na oficina".
+  Veja [Compreensão](docs/estudo/compreensao.md#escrita-rápida-231).
 - "A entrevista é amanhã" é guardada com a data no lugar de "amanhã", e você vê a troca antes de dizer "sim".
 - Contar um valor novo oferece a troca com qualquer verbo ("a conta de luz vence dia 15"), e não só com "é", "fica" e
   "custa".

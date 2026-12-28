@@ -108,6 +108,7 @@ aprendiz/
 │   ├── linguagem/                       # Processamento de linguagem natural (PLN) clássico, sem redes neurais.
 │   │   ├── __init__.py                  # Processamento de linguagem natural (PLN) clássico, sem redes neurais.
 │   │   ├── entidades.py                 # Extração de entidades com expressões regulares (regex).
+│   │   ├── escrita.py                   # Escrita rápida (2.31): "oq tenho amanha", "minha moto ta na oficina", "qd e o niver".
 │   │   ├── intencoes.py                 # Classificador de intenções — Naive Bayes Multinomial, escrito do zero.
 │   │   ├── lexico.py                    # Léxico: lemas e vetores de palavras trazidos pelos addons de compreensão.
 │   │   ├── normalizador.py              # Normalizador: transforma a mensagem crua em algo que o computador compara bem.
@@ -203,6 +204,7 @@ aprendiz/
 │   │   ├── conjunto_calibrado.json      # Perguntas rotuladas (treino e teste) da busca Calibrada, geradas das variações dos addons
 │   │   ├── conversas_pessoais.json      # Conversas sobre o que a pessoa ensinou, com o que cada resposta precisa ter (2.31)
 │   │   ├── dados_exemplo.json           # Base e perguntas usadas no benchmark
+│   │   ├── escrita_rapida.json          # Conversas sobre o que a pessoa contou, com abreviações e sem acento (2.31)
 │   │   ├── memoria_pessoal.json         # Fatos contados no chat e perguntas sobre eles com outras palavras (2.31)
 │   │   ├── perguntas_novas.json         # Perguntas escritas antes de ver as respostas: ele sabe quando não sabe? (homologar.py --novas)
 │   │   └── relatos.json                 # Frases em que a pessoa conta algo dela, e outras parecidas que são dúvida (2.30)
@@ -251,6 +253,7 @@ aprendiz/
 │   ├── test_documentacao.py             # Garante que o projeto continue documentado: todo arquivo tem explicação.
 │   ├── test_ensino_26.py                # Jeitos de ensinar vindos do addon de compreensão (2.6): a seção "ensino".
 │   ├── test_escolha_229.py              # "Você quis dizer…?" (2.29): na dúvida, o Aprendiz mostra até 3 opções; a que a pessoa…
+│   ├── test_escrita_231.py              # Escrita rápida (2.31): "qd vence a luz", "minha moto ta na oficina", sem mexer em nomes…
 │   ├── test_esquecer_220.py             # Esquecer e corrigir pelo chat (2.20): "esquece a senha do wifi" pede confirmação antes de…
 │   ├── test_exportacao.py               # Testes da exportação: prévia com avisos de privacidade, escolha de itens e ida e volta.
 │   ├── test_formato2.py                 # Testes do formato 2: origem, classificação, versão do app, dependências e configurações.

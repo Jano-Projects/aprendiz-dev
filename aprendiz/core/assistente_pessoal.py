@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from aprendiz.capacidades import perguntas, relato
+from aprendiz.linguagem.escrita import por_extenso
 from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.banco import lista_json
 from aprendiz.memoria.cofre import protegido
@@ -47,10 +48,11 @@ class PessoalMixin:
         fatos = self._fatos_do_dono()
         if not fatos:
             return None
+        original, mensagem = mensagem, por_extenso(mensagem)     # "qd vence a luz" (2.31)
         frase = " ".join(mensagem.split()).rstrip(" ?!.")
         ultimo = self._ultimo_fato(contexto)
         if ultimo:
-            respondido = self._corrigir_ultimo(mensagem, frase, ultimo, etapas)
+            respondido = self._corrigir_ultimo(original, frase, ultimo, etapas)
             if respondido:
                 return respondido
         respondido = (self._agenda(mensagem, contexto, etapas) or self._deixou_de_ser(mensagem, frase, etapas)
@@ -63,6 +65,13 @@ class PessoalMixin:
         quem = None
         if not entendida:
             entendida, quem = self._trocar_pronome(frase, ultimo)
+        if not entendida and mensagem != original:
+            achados = self._fatos_da_pergunta(frase)
+            if achados:
+                etapas.marcar("Conversa pessoal", {"por extenso": frase})
+                return self._visivel(achados[0]), "conhecimento", [self._fonte(achados[0])]
+            if self._sabe_responder(frase, busca):
+                return self._pipeline(mensagem, busca, resposta, etapas, None, 1)
         if not entendida:
             return None
         if quem and not self._sabe_responder(entendida, busca):
@@ -102,7 +111,20 @@ class PessoalMixin:
     def _fatos_da_frase(self, frase: str) -> list[dict[str, Any]]:
         """Os fatos que respondem à mesma pergunta que esta frase."""
         principal = perguntas.gerar(frase)[:1]
-        return self._fatos_da_pergunta(principal[0]) if principal else []
+        if not principal:
+            return []
+        achados = self._fatos_da_pergunta(principal[0])
+        lido = relato.ler(frase)
+        if achados or lido is None or not lido.sujeito:
+            return achados
+        # "a luz vence dia 12?" fala da conta de luz, se só ela serve.
+        alvo = set(self.linguagem.processar(lido.sujeito).radicais)
+        for c in self._fatos_do_dono():
+            outro = None if protegido(c["conteudo"]) else relato.ler(c["conteudo"])
+            if outro and alvo and normalizar(outro.verbo) == normalizar(lido.verbo) \
+                    and alvo <= set(self.linguagem.processar(outro.sujeito, corrigir=False).radicais):
+                achados.append(c)
+        return achados if len(achados) == 1 else []
 
     def _ultimo_fato(self, contexto: dict[str, Any]) -> dict[str, Any] | None:
         """O fato do dono em que a resposta anterior se baseou."""
@@ -113,21 +135,23 @@ class PessoalMixin:
         return c if c and not c.get("addon_id") and c.get("tipo") != "trecho" else None
 
     # ------------------------------------------------------------------ mudar
-    def _corrigir_ultimo(self, mensagem: str, frase: str, ultimo: dict[str, Any],
+    def _corrigir_ultimo(self, original: str, frase: str, ultimo: dict[str, Any],
                          etapas: Any) -> tuple[str, str, list] | None:
         """ "na verdade é dia 22", "mudou para 109 reais": oferece trocar o valor do último fato."""
         m = _CORRIGE.match(frase)
-        if not m or "?" in mensagem or not (m["nao"] or m["agora"] or m["mudou"]):
+        if not m or "?" in original or not (m["nao"] or m["agora"] or m["mudou"]):
             return None
         valor = m["v"].strip()
         if protegido(ultimo["conteudo"]):
-            self._guardar_segredo(valor)
+            self._guardar_segredo_digitado(original, valor)
             return (f"**{self._titulo(ultimo)}** está no cofre 🔒. Para trocar, escreva "
                     f"`a partir de agora {ultimo['pergunta']} é …`."), "relato", []
         lido = relato.ler(ultimo["conteudo"])
         if lido is None or not lido.sujeito or _NAO_E_VALOR.match(normalizar(valor)) or len(valor.split()) > 10 \
                 or any(ch.isdigit() for ch in lido.valor) and not any(ch.isdigit() for ch in valor):
             return None
+        if re.fullmatch(r"\d[\d.,]*", valor) and re.search(r"\breais\b", lido.valor):
+            valor += " reais"
         nova = f"{lido.sujeito[:1].lower()}{lido.sujeito[1:]} {lido.verbo.strip()} {valor}"
         etapas.marcar("Conversa pessoal", {"corrige": self._titulo(ultimo), "por": valor})
         etapas.meta["guardar"] = {"frase": nova, "troca": True, "id": ultimo["id"]}

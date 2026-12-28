@@ -392,6 +392,19 @@ Em 19 conversas abertas depois das regras prontas, as inteiramente certas foram 
 Em 17 perguntas abertas depois das regras prontas, as certas foram de 2 (2.30) para 16
 (`ferramentas/dados/agenda_pessoal.json`).
 
+### Escrita rápida (2.31)
+
+A busca já entendia "qd" e "oq", mas quem lê a frase inteira (contar, conferir, corrigir, datas) não.
+`linguagem/escrita.py` escreve a frase por extenso antes dessas etapas: "minha moto ta na oficina" → "minha moto está na
+oficina"; "na vdd e dia 12" → "na verdade é dia 12".
+
+- Só troca palavras inteiras de uma lista. Nomes e valores ("a sala é a q1") ficam como foram escritos.
+- A oferta de guardar mostra a frase já por extenso, antes do "sim". No que parece senha ou documento, nada é trocado.
+- Vale só para o que a pessoa ensinou: as perguntas aos addons seguem como antes.
+
+Em 23 conversas abertas depois das regras prontas, as certas foram de 5 (2.30) para 23
+(`ferramentas/dados/escrita_rapida.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

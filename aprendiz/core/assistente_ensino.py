@@ -8,6 +8,7 @@ arquivo tratar de um assunto. Os métodos usam self como se estivessem lá.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 from aprendiz.addons import pacote as pacotes
 from aprendiz.memoria.banco import lista_json, teia_de
@@ -128,6 +129,16 @@ class EnsinoMixin:
         """O valor digitado de um segredo: mascarado em tudo o que fica gravado."""
         if len(valor.strip(" .!")) >= 3:
             self._segredos.add(valor.strip(" .!"))
+
+    def _guardar_segredo_digitado(self, original: str, valor: str) -> None:
+        """
+        O mesmo, quando `valor` foi lido da frase por extenso (2.31): esconde também o fim do que
+        foi DIGITADO. Uma abreviação nunca tem mais palavras que a forma inteira, então nada escapa.
+        """
+        self._guardar_segredo(valor)
+        palavras = list(re.finditer(r"\S+", original))
+        if palavras:
+            self._guardar_segredo(original[palavras[-min(len(valor.split()), len(palavras))].start():])
 
     def _ensino_explicito_sem_cofre(self, mensagem: str) -> dict[str, Any] | None:
         sensivel = self._ensino_sensivel

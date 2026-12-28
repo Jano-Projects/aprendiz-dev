@@ -14,6 +14,7 @@ from typing import Any
 
 from aprendiz.capacidades import agenda, memoria_chat, perguntas, relato
 from aprendiz.core.comum import PADRAO_FATO, _capitalizar
+from aprendiz.linguagem.escrita import por_extenso
 from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.banco import lista_json
 from aprendiz.memoria.cofre import protegido
@@ -36,7 +37,8 @@ class RelatoMixin:
     def _oferecer_guardar(self, mensagem: str, consulta: Any, busca: str,
                           etapas: Any) -> tuple[str, str, list] | None:
         """Se a mensagem conta algo pessoal, pergunta se é para guardar. Nada é gravado aqui."""
-        contado = relato.ler(mensagem)
+        # Por extenso, menos no que parece senha ou documento: ali cada letra conta.
+        contado = relato.ler(mensagem if memoria_chat.parece_sensivel(mensagem) else por_extenso(mensagem))
         if contado is None:
             return None
         # "a entrevista é amanhã": guardado assim, seria mentira no dia seguinte (2.31).
@@ -57,7 +59,7 @@ class RelatoMixin:
                     f"`a partir de agora {contado.sujeito} é …` e eu guardo o novo."), "relato", []
         if antigo and protegido(antigo["conteudo"]):
             # O valor não pode ficar escrito na conversa: vai direto pelo caminho do cofre.
-            self._guardar_segredo(contado.valor)
+            self._guardar_segredo_digitado(mensagem, contado.valor)
             return (f"**{self._titulo(antigo)}** está no cofre 🔒. Para trocar, escreva "
                     f"`a partir de agora {contado.sujeito} é …`."), "relato", []
         if antigo and " ".join(normalizar(antigo["conteudo"]).split()) == normalizar(contado.frase):
