@@ -26,7 +26,7 @@ from aprendiz.linguagem.normalizador import normalizar
 
 # ------------------------------------------------------------------ ESQUECER
 # Só o imperativo: "excluir o pedido 5" e "como apagar registros" são dúvidas, não pedidos.
-_VERBOS_FORTES = r"(?:esquece|esqueca|esquecam|desaprende|desaprenda)"
+_VERBOS_FORTES = r"(?:(?<=pode )esquecer|esquece|esqueca|esquecam|desaprende|desaprenda)"
 _VERBOS_FRACOS = r"(?:apaga|apague|remove|remova|deleta|delete|exclui|exclua)"
 _VERBOS_ESQUECER = rf"(?P<v>{_VERBOS_FORTES}|{_VERBOS_FRACOS})"
 _LIGACAO = r"(?:sobre|de|do|da|dos|das|que)"

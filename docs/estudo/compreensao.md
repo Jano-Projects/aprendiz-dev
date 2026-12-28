@@ -353,6 +353,24 @@ E "qual a senha do cartão?" nunca é respondida por um addon: só a pessoa pode
 Em 29 perguntas abertas depois das regras prontas, com os addons instalados: 15 respondidas na 2.30, 27 na 2.31. Nas 10
 sobre o que não foi contado, as respostas inventadas foram de 4 para nenhuma (`ferramentas/dados/memoria_pessoal.json`).
 
+### Conversar sobre o que foi ensinado (2.31)
+
+`core/assistente_pessoal.py` só olha os fatos da pessoa. Se nenhum serve, a mensagem segue o caminho de sempre.
+
+| Você diz | Ele faz |
+|---|---|
+| "e a de água?", "onde ela estuda?" | refaz a pergunta para a outra coisa ou pessoa e mostra o que entendeu |
+| "a conta de luz vence dia 12?" | compara com o guardado: **sim**, **não é o que eu tenho guardado** ou **não sei dizer** |
+| "na verdade é dia 22", "mudou para 109 reais" | oferece trocar o valor da última resposta |
+| "minha moto não está mais na oficina" | oferece esquecer |
+| "o que você sabe sobre mim?", "quais contas vencem?" | lista tudo; do cofre, só o nome |
+
+O "não" só sai quando um valor exclui o outro (dia 10 e dia 12). "Minha filha tem alergia a leite?" com só amendoim
+guardado dá "não sei dizer": ela pode ter as duas. Nada é trocado nem apagado sem o seu "sim".
+
+Em 19 conversas abertas depois das regras prontas, as inteiramente certas foram de 3 (2.30) para 17
+(`ferramentas/dados/conversas_pessoais.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

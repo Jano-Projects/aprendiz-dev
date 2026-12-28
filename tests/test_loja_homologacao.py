@@ -212,3 +212,28 @@ def test_memoria_pessoal_acha_o_que_a_pessoa_contou(homologar, com_loja, pasta_l
     inventou = [p for p in dados["sem resposta"]
                 if com_loja.responder(p)["mensagem"]["meta"]["tipo"] == "conhecimento"]
     assert not inventou, inventou
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_conversas_sobre_o_que_a_pessoa_ensinou(homologar, com_loja, pasta_loja, grupo):
+    """Continuar, conferir, corrigir, esquecer e pedir tudo (conversas_pessoais.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "conversas_pessoais.json").read_text(encoding="utf-8"))
+    dados = dados["grupos"][grupo]
+    errou = []
+    for conversa in dados["conversas"]:
+        for c in com_loja.banco.todos_conhecimentos():   # cada conversa começa com os mesmos fatos
+            if not c.get("addon_id"):
+                com_loja.banco.remover_conhecimento(c["id"])
+        for f in dados["fatos"]:
+            com_loja.ensinar(f[0].upper() + f[1:])
+        id_ = None
+        for fala, tem, nao_tem in conversa:
+            r = com_loja.responder(fala, id_)
+            id_, texto = r["conversa_id"], r["mensagem"]["texto"].lower()
+            certo = texto.lstrip("*").startswith(tem) if tem in ("sim", "não") else tem.lower() in texto
+            if not certo or (nao_tem and nao_tem.lower() in texto):
+                errou.append((fala, texto[:120]))
+                break
+    assert len(errou) <= 1, errou

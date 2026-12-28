@@ -25,6 +25,7 @@ Tudo o que o Aprendiz faz, com o link para a explicação de cada recurso.
 | 💬 **Diálogo** | Com o addon de diálogo: cumprimento + pedido na mesma frase, desabafo, pedido de opinião, perguntas reflexivas e reações à resposta anterior ("não entendi", "não era isso", "sim", "e em Portugal?") ([docs](../estudo/compreensao.md#diálogo)) |
 | 📝 **Percebe quando você conta algo** | "A conta de luz vence dia 10" → *Quer que eu guarde isso?* Só grava depois do "sim" ou do botão; se já havia outro valor, oferece a troca ([docs](../estudo/compreensao.md#quando-a-pessoa-conta-algo-230)) |
 | 🔎 **Acha com outras palavras** | O que você ensina ganha outras formas de perguntar: "a conta de luz vence dia 10" responde "que dia pago a luz?" ([docs](../estudo/compreensao.md#outras-formas-de-perguntar-231)) |
+| 🗣️ **Conversa sobre o que você ensinou** | "e a de água?", "vence dia 12?", "na verdade é dia 22", "o que você sabe sobre mim?" ([docs](../estudo/compreensao.md#conversar-sobre-o-que-foi-ensinado-231)) |
 | 📦 **Exporta o que você ensinou** | Gera um addon para compartilhar, escolhendo item a item; dados pessoais vêm desmarcados |
 | 🎨 **Configurações** | Limiares, algoritmos padrão, nome, cor e boas-vindas do assistente |
 | 🔍 **Seletor de algoritmos** | 5 de busca e 3 de resposta, cada um com explicação no botão **?** |

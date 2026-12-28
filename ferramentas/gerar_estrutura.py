@@ -140,6 +140,7 @@ DESCRICOES: dict[str, str] = {
     "docs/referencia/homologacao.md": "Homologação automática e manual por plataforma: roteiro e registro",
     "docs/estudo/linguagem.md": "O pipeline de PLN, etapa por etapa",
     # ---- exemplos e ferramentas
+    "ferramentas/dados/conversas_pessoais.json": "Conversas sobre o que a pessoa ensinou, com o que cada resposta precisa ter (2.31)",
     "ferramentas/dados/memoria_pessoal.json": "Fatos contados no chat e perguntas sobre eles com outras palavras (2.31)",
     "ferramentas/dados/relatos.json": "Frases em que a pessoa conta algo dela, e outras parecidas que são dúvida (2.30)",
     "ferramentas/dados/perguntas_novas.json": "Perguntas escritas antes de ver as respostas: ele sabe quando não sabe? (homologar.py --novas)",

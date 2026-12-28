@@ -63,6 +63,7 @@ from aprendiz.core.comum import (  # noqa: F401 (alguns são reexportados)
     _pedido_atualizacao, sem_cortesia, texto_indexado,
 )
 from aprendiz.core.assistente_ensino import EnsinoMixin
+from aprendiz.core.assistente_pessoal import PessoalMixin
 from aprendiz.core.assistente_relato import RelatoMixin
 from aprendiz.core.assistente_addons import AddonsMixin
 from aprendiz.core.assistente_cofre import CofreMixin
@@ -75,7 +76,7 @@ from aprendiz.core.assistente_escolha import EscolhaMixin
 
 
 class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
-                 PonteMixin, AjusteMixin, EscolhaMixin, RelatoMixin):
+                 PonteMixin, AjusteMixin, EscolhaMixin, RelatoMixin, PessoalMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -90,6 +91,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - AjusteMixin (core/assistente_ajuste.py): Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6)
     - EscolhaMixin (core/assistente_escolha.py): "Você quis dizer…?": as opções na dúvida e a escolha lembrada (2.29)
     - RelatoMixin (core/assistente_relato.py): a pessoa conta algo dela e o Aprendiz oferece para guardar (2.30)
+    - PessoalMixin (core/assistente_pessoal.py): conversa sobre o que ela ensinou (2.31)
     """
 
     def __init__(self, banco: Banco) -> None:
@@ -432,6 +434,12 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
         if profundidade == 0:
             respondido = (self._escolha_lembrada(mensagem, consulta, resposta, etapas)
                           or self._raciocinar(mensagem, contexto, busca, etapas))
+            if respondido:
+                return respondido
+
+        # 2a-1. Conversa sobre o que a pessoa ensinou (2.31): "e a de água?", "vence dia 12?".
+        if profundidade == 0 and not contexto.get("ferramenta"):
+            respondido = self._conversa_pessoal(mensagem, contexto, busca, resposta, etapas)
             if respondido:
                 return respondido
 

@@ -9,6 +9,7 @@ arquivo tratar de um assunto. Os métodos usam self como se estivessem lá.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aprendiz.capacidades import memoria_chat, perguntas, relato
@@ -23,6 +24,10 @@ _SIM = {"sim", "s", "pode", "ok", "claro", "isso", "quero", "por favor", "guarda
         "troca", "troque", "trocar", "pode trocar", "sim troca", "anota", "anote", "salva", "salve"}
 _NAO = {"nao", "n", "nao precisa", "nao guarda", "nao guarde", "deixa", "deixa pra la", "melhor nao", "nao obrigado",
         "nao obrigada", "cancela"}
+
+
+_DATA_OU_PRECO = re.compile(r"\bdia \d|\b\d{1,2}h|\b\d{1,2}:\d\d\b|\breais\b|r\$|\bde (?:janeiro|fevereiro|marco|abril|maio|"
+                            r"junho|julho|agosto|setembro|outubro|novembro|dezembro)\b")
 
 
 class RelatoMixin:
@@ -96,6 +101,8 @@ class RelatoMixin:
         nome de gente são sempre da pessoa.
         """
         if contado.de_gente or memoria_chat.parece_sensivel(contado.sujeito):
+            return False
+        if _DATA_OU_PRECO.search(normalizar(contado.valor)):   # "a consulta é dia 9 de março" não é SQL (2.31)
             return False
         sujeito = self.linguagem.processar(contado.sujeito, corrigir=False)
         if len(set(sujeito.radicais)) == 1 and sujeito.radicais[0] in self._palavras_dos_addons():
