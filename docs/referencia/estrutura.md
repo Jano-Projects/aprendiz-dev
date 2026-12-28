@@ -73,6 +73,7 @@ aprendiz/
 │   │   └── desktop.py                   # Inicializador do app de desktop.
 │   ├── capacidades/                     # Capacidades que os addons de língua ligam: compreensão, diálogo, dicionário e revisão de…
 │   │   ├── __init__.py                  # Capacidades que os addons de língua ligam: compreensão, diálogo, dicionário e revisão de…
+│   │   ├── agenda.py                    # Datas do que a pessoa ensinou (2.31): "a conta de luz vence dia 10" cai todo dia 10; "a…
 │   │   ├── compreensao.py               # Compreensão: o motor que usa os addons "compreensao" e "vetores" (0.7+).
 │   │   ├── dialogo.py                   # Diálogo: o motor que usa a seção "dialogo" dos addons de compreensão (0.9+).
 │   │   ├── dicionario.py                # Dicionário: consultas aos VERBETES dos addons, nos dois sentidos.
@@ -86,6 +87,7 @@ aprendiz/
 │   │   ├── __init__.py                  # Núcleo: o pipeline que conecta linguagem, memória e algoritmos (classe Assistente).
 │   │   ├── assistente.py                # O pipeline: a classe que junta linguagem, memória e algoritmos.
 │   │   ├── assistente_addons.py         # Addons: inspecionar, instalar, agrupar, ativar e remover pacotes e addons.
+│   │   ├── assistente_agenda.py         # Perguntas de data sobre o que a pessoa ensinou (2.31): "o que vence esta semana?", "tenho…
 │   │   ├── assistente_ajuste.py         # Corrigir uma resposta e o ajuste pessoal da busca Calibrada (2.6): avaliações, retreino e…
 │   │   ├── assistente_busca.py          # A etapa de busca do pipeline e as regras em volta dela: assunto declarado, folgas…
 │   │   ├── assistente_cofre.py          # Cofre (2.20) e esquecer pelo chat (2.20): itens sensíveis cifrados e o "esquece X" com…
@@ -196,6 +198,7 @@ aprendiz/
 │       └── modo-exigente.aprendiz       # Addon pronto para importar (limiares mais altos)
 ├── ferramentas/                         # Ferramentas de desenvolvimento: verificar, criar e conferir addons, homologar, treinar, comparar
 │   ├── dados/                           # Dados das ferramentas: base do benchmark e perguntas rotuladas da Calibrada
+│   │   ├── agenda_pessoal.json          # Perguntas de data sobre o que a pessoa contou (2.31)
 │   │   ├── base_pessoal.json            # Base pessoal inventada e perguntas sobre ela (homologar.py --pessoal)
 │   │   ├── conjunto_calibrado.json      # Perguntas rotuladas (treino e teste) da busca Calibrada, geradas das variações dos addons
 │   │   ├── conversas_pessoais.json      # Conversas sobre o que a pessoa ensinou, com o que cada resposta precisa ter (2.31)
@@ -227,6 +230,7 @@ aprendiz/
 │   │       └── casos.json               # Perguntas complexas, com os assuntos que a resposta precisa e pode trazer, por ferramenta
 │   ├── conftest.py                      # Fixtures compartilhadas: cada teste ganha um banco novo, num arquivo temporário.
 │   ├── test_addons.py                   # Testes dos addons: formato, segurança, instalação, ativação e migração.
+│   ├── test_agenda_231.py               # Datas do que a pessoa ensinou (2.31): quando cada fato acontece, o período da pergunta e…
 │   ├── test_ajuste_pessoal.py           # Ajuste pessoal da busca Calibrada (2.6): avaliações do dono viram exemplos e um treino…
 │   ├── test_algoritmos.py               # Testes dos algoritmos de busca e de resposta, e do pipeline completo.
 │   ├── test_api.py                      # Testes da API HTTP (o mesmo caminho que a interface usa).

@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from aprendiz.capacidades import memoria_chat, perguntas, relato
+from aprendiz.capacidades import agenda, memoria_chat, perguntas, relato
 from aprendiz.core.comum import PADRAO_FATO, _capitalizar
 from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.banco import lista_json
@@ -39,6 +39,8 @@ class RelatoMixin:
         contado = relato.ler(mensagem)
         if contado is None:
             return None
+        # "a entrevista é amanhã": guardado assim, seria mentira no dia seguinte (2.31).
+        contado = relato.ler(agenda.fixar(contado.frase, self.hoje())) or contado
         antigo = self._mesmo_relato(contado)
         candidatos, aceitos, _ = self.buscar(consulta, busca)
         if antigo is None and self._e_do_addon(contado, consulta, aceitos):

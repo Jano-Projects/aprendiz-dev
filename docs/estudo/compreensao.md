@@ -371,6 +371,27 @@ guardado dá "não sei dizer": ela pode ter as duas. Nada é trocado nem apagado
 Em 19 conversas abertas depois das regras prontas, as inteiramente certas foram de 3 (2.30) para 17
 (`ferramentas/dados/conversas_pessoais.json`).
 
+### Datas do que foi ensinado (2.31)
+
+`capacidades/agenda.py` lê as datas dos fatos e faz as contas; `core/assistente_agenda.py` conversa.
+
+| A frase | Quando acontece |
+|---|---|
+| "a conta de luz vence dia 10" | todo mês |
+| "o caminhão do gás passa na quarta" | toda semana |
+| "minha mãe faz aniversário em 12 de maio" | todo ano |
+| "a reunião é dia 14" | só no próximo dia 14 depois de ensinado |
+
+- Perguntas: "o que vence esta semana?", "tenho algo amanhã?", "e semana que vem?", "quanto falta para a reunião?",
+  "quantos anos minha filha tem?".
+- "A entrevista é **amanhã**" viraria mentira no dia seguinte: a oferta de guardar já mostra a data no lugar.
+- Com só o mês ("o IPVA vence em janeiro"), o fato aparece nas perguntas sobre o mês, sem inventar um dia.
+- Horário de loja e o que já foi feito ("paguei dia 5") não são compromissos.
+- Ele responde quando perguntam. **Não avisa sozinho.**
+
+Em 17 perguntas abertas depois das regras prontas, as certas foram de 2 (2.30) para 16
+(`ferramentas/dados/agenda_pessoal.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

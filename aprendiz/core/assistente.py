@@ -71,12 +71,13 @@ from aprendiz.core.assistente_busca import BuscaMixin
 from aprendiz.core.assistente_dialogo import DialogoMixin
 from aprendiz.core.assistente_ponte import PonteMixin
 from aprendiz.core.assistente_raciocinio import RaciocinioMixin
+from aprendiz.core.assistente_agenda import AgendaMixin
 from aprendiz.core.assistente_ajuste import AjusteMixin
 from aprendiz.core.assistente_escolha import EscolhaMixin
 
 
 class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin, RaciocinioMixin,
-                 PonteMixin, AjusteMixin, EscolhaMixin, RelatoMixin, PessoalMixin):
+                 PonteMixin, AjusteMixin, EscolhaMixin, RelatoMixin, PessoalMixin, AgendaMixin):
     """
     O Assistente. Este arquivo tem a criação, o responder() e o pipeline; o resto
     está em partes, uma por assunto:
@@ -92,6 +93,7 @@ class Assistente(EnsinoMixin, AddonsMixin, CofreMixin, BuscaMixin, DialogoMixin,
     - EscolhaMixin (core/assistente_escolha.py): "Você quis dizer…?": as opções na dúvida e a escolha lembrada (2.29)
     - RelatoMixin (core/assistente_relato.py): a pessoa conta algo dela e o Aprendiz oferece para guardar (2.30)
     - PessoalMixin (core/assistente_pessoal.py): conversa sobre o que ela ensinou (2.31)
+    - AgendaMixin (core/assistente_agenda.py): as datas do que ela ensinou (2.31)
     """
 
     def __init__(self, banco: Banco) -> None:

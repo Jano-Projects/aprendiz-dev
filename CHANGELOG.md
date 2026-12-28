@@ -15,6 +15,10 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   12?"), corrigir ("na verdade é dia 22"), dizer que mudou ("não está mais na oficina") e pedir tudo ("o que você sabe
   sobre mim?"). Nada é trocado nem apagado sem o seu "sim".
   Veja [Compreensão](docs/estudo/compreensao.md#conversar-sobre-o-que-foi-ensinado-231).
+- **Datas do que você ensinou.** "O que vence esta semana?", "tenho algo amanhã?", "quanto falta para a reunião?" e
+  "quantos anos minha filha tem?". Ele responde quando você pergunta; não avisa sozinho.
+  Veja [Compreensão](docs/estudo/compreensao.md#datas-do-que-foi-ensinado-231).
+- "A entrevista é amanhã" é guardada com a data no lugar de "amanhã", e você vê a troca antes de dizer "sim".
 - Contar um valor novo oferece a troca com qualquer verbo ("a conta de luz vence dia 15"), e não só com "é", "fica" e
   "custa".
 

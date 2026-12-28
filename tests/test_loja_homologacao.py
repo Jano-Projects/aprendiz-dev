@@ -237,3 +237,22 @@ def test_conversas_sobre_o_que_a_pessoa_ensinou(homologar, com_loja, pasta_loja,
                 errou.append((fala, texto[:120]))
                 break
     assert len(errou) <= 1, errou
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_agenda_do_que_a_pessoa_contou(homologar, com_loja, pasta_loja, grupo):
+    """ "o que vence esta semana?", "quanto falta para…?" (agenda_pessoal.json), num dia fixo."""
+    from datetime import date
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "agenda_pessoal.json").read_text(encoding="utf-8"))
+    com_loja.hoje = lambda: date.fromisoformat(dados["hoje"])
+    com_loja._contado_em = lambda c: com_loja.hoje()
+    for f in dados["grupos"][grupo]["fatos"]:
+        com_loja.responder("sim", com_loja.responder(f)["conversa_id"])
+    errou = []
+    for pergunta, tem, nao_tem in dados["grupos"][grupo]["perguntas"]:
+        texto = com_loja.responder(pergunta)["mensagem"]["texto"].lower()
+        if not all(t in texto for t in tem) or any(t in texto for t in nao_tem):
+            errou.append((pergunta, texto[:150]))
+    assert not errou, errou

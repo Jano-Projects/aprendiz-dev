@@ -53,7 +53,8 @@ class PessoalMixin:
             respondido = self._corrigir_ultimo(mensagem, frase, ultimo, etapas)
             if respondido:
                 return respondido
-        respondido = (self._deixou_de_ser(mensagem, frase, etapas) or self._conferir(mensagem, frase, etapas)
+        respondido = (self._agenda(mensagem, contexto, etapas) or self._deixou_de_ser(mensagem, frase, etapas)
+                      or self._conferir(mensagem, frase, etapas)
                       or self._tudo_que_sei(frase, fatos, etapas) or self._quem_e(frase, fatos, etapas)
                       or self._duas_coisas(frase, busca, etapas))
         if respondido:

@@ -50,12 +50,17 @@ _PROBLEMA = re.compile(
     r"null?o?|none|bug\w*|demais|ordem|dificil|complicad\w+|cansad\w+|triste\w*)\b")
 _PERGUNTA = re.compile(r"\b(?:qual|quais|como|quando|onde|quem|quanto|quantos|quantas|por que|porque|ou|sera|ne|"
                        r"que (?:horas?|dias?|mes|ano|lugar|lado|rua|andar|tamanho|cor|numero|nome|jeito|tipo))\b")
+_QUANDO_ANTES = re.compile(r"^(?P<q>hoje|amanhã|amanha|depois de amanhã|depois de amanha|dia \d{1,2}|"
+                           r"n[ao] (?:segunda|terça|quarta|quinta|sexta|sábado|domingo)(?:-feira)?)\s*,?\s+(?P<r>.+)$", re.I)
 MAX_PALAVRAS = 25
 
 
 def ler(mensagem: str) -> Relato | None:
     """O que a pessoa contou, ou None se a frase é outra coisa."""
     frase = " ".join(mensagem.split()).rstrip(" .!")
+    m = _QUANDO_ANTES.match(frase)       # "amanhã eu tenho prova" → "eu tenho prova amanhã" (2.31)
+    if m and _EU.match(f"{m['r']} {m['q']}"):
+        frase = f"{m['r']} {m['q'].lower()}"
     normal = normalizar(frase)
     if "?" in mensagem or normal.endswith(" que") or ":" in frase and not re.search(r"\d:\d", frase) \
             or not 2 <= len(normal.split()) <= MAX_PALAVRAS \
