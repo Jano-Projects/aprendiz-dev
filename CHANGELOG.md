@@ -6,6 +6,8 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.31.0] - 2026-12-28
+
 ### Adicionado
 - **Ele acha o que você ensinou mesmo com outras palavras.** "A conta de luz vence dia 10" agora responde "que dia pago
   a luz?" e "qual o vencimento da luz?". Em 29 perguntas de teste, as respondidas foram de 15 para 27. O que você já
