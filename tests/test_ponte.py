@@ -360,6 +360,23 @@ def test_no_modo_ferramenta_o_addon_dela_tem_prioridade(assistente, pastas):
     assert "outro addon" in assistente.responder("o que é o cst?", ferramenta="teste")["mensagem"]["texto"]
 
 
+# ------------------------------------------------------------ outra pergunta no lugar da resposta
+@pytest.mark.parametrize("frase", ["qual a diferença entre cst e ncm?", "o que é cst", "salva o arquivo agora"])
+def test_mudar_de_assunto_solta_a_pergunta_com_opcoes(no_modo_ferramenta, aberta, frase):
+    """"Qual chocolate?" não prende a conversa: outra pergunta ou outro comando não viram o nome do produto."""
+    no_modo_ferramenta("qual a diferença de imposto do chocolate entre hoje e 01/03/2027")
+    texto, _ = no_modo_ferramenta(frase)
+    assert "Qual chocolate?" not in texto and len(aberta) == 1
+
+
+@pytest.mark.parametrize("frase, item", [("o bombom", "bombom"), ("Bombom", "bombom"), ("em barra", "em barra"),
+                                         ("arroz integral", "arroz integral")])
+def test_resposta_as_opcoes_continua_valendo(no_modo_ferramenta, aberta, frase, item):
+    no_modo_ferramenta("qual a diferença de imposto do chocolate entre hoje e 01/03/2027")
+    no_modo_ferramenta(frase)
+    assert len(aberta) == 2 and aberta[-1]["parametros"]["item"] == item
+
+
 # ------------------------------------------------------------ repetir e corrigir (2.14)
 def test_de_novo_e_trocar_a_data(no_modo_ferramenta, aberta):
     no_modo_ferramenta("qual a diferença de imposto do café entre hoje e 01/03/2027")
@@ -437,7 +454,7 @@ def test_nao_divide_o_texto_depois_dos_dois_pontos(ponte):
 # ------------------------------------------------------------ frases do dono (2.16)
 def test_ensinar_uma_frase_para_um_comando(no_modo_ferramenta, aberta):
     texto, _ = no_modo_ferramenta("quando eu disser grava tudo, é salva o arquivo agora")
-    assert "**salvar**" in texto
+    assert "**Salvar**" in texto
     texto, _ = no_modo_ferramenta("grava tudo")
     assert "Confirma?" in texto
     texto, _ = no_modo_ferramenta("quais frases você aprendeu aqui?")

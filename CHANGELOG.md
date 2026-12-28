@@ -6,6 +6,24 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Perguntas pelo nome, em minúsculas**, sobre o que está aberto numa ferramenta: "onde o campo valor é usado?" e "qual o
+  tipo do campo cidade?". Antes, só valia o nome em MAIÚSCULAS ou com `_`.
+  Veja [Ponte Jano](docs/referencia/ponte.md#ações-de-consulta).
+- **Confirmação em linguagem de gente**: "Vou fazer isto: **Acrescentar uma condição à consulta** · Campo: DATA", e não mais
+  `adicionar_condicao`. A ferramenta pode dar o nome no campo `titulo` do manifesto.
+
+### Corrigido
+- "Filtra as notas por data" usava "notas" como campo. Agora vale o que vem depois do "por", mesmo com o banco no fim ("no Oracle").
+- **Depois de "Qual deles?", a conversa ficava presa**: "abre as fórmulas" ou "qual a diferença entre condição e filtro?"
+  viravam o nome do campo. Outra pergunta ou outro comando agora são atendidos; "o cliente" escolhe `CLIENTE`.
+- "O ipva vence em janeiro" era lido como "iva". Uma palavra de quatro letras não perde mais uma letra na correção.
+- Um campo chamado `DATA` se perdia no pedido ("filtra por período pelo campo DATA"), porque "data" é palavra comum.
+- "Quero filtrar pelo campo cidade" punha "quero" no valor do pedido.
+
+### Homologação
+- JasperLivre 0.23: as ações novas (condições, fórmulas, dependências e novidades), com 64 pedidos e 22 dúvidas a mais.
+
 ## [2.31.0] - 2026-12-28
 
 ### Adicionado
@@ -101,7 +119,7 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - **Perguntas sobre o que está aberto na ferramenta.** "Qual o sql do relatório aberto?", "quais são os campos?" e
-  "qual a expressão da variável V_LOGO?" mostram o que está na tela do JasperLivre (0.21 ou mais novo). A ferramenta
+  "qual a expressão da variável TOTAL_GERAL?" mostram o que está na tela do JasperLivre (0.21 ou mais novo). A ferramenta
   declara as ações que só leem com `"consulta": true`. Veja `docs/referencia/ponte.md`.
 - **Erros de digitação nos comandos**: "qual o slq do relatório?" é entendido como "sql".
 - No pull request, a Homologação usa o ramo de mesmo nome da loja, quando existe: uma versão que muda o app e um addon

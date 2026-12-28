@@ -85,3 +85,10 @@ def test_nomes_de_linguagem_com_simbolo_nao_viram_c():
     assert normalizar("compilar com g++") == "compilar com gpp"
     assert normalizar("classes em C#") == "classes em csharp"
     assert normalizar("struct em C") == "struct em c"
+
+
+def test_sigla_de_quatro_letras_nao_perde_letra(assistente):
+    """"ipva" não é "iva" escrito errado: são dois impostos."""
+    assistente.ensinar("O IVA é um imposto sobre o valor agregado.", pergunta="o que é iva")
+    texto = assistente.linguagem.processar("quando vence o ipva")
+    assert "ipva" not in texto.correcoes and "ipva" in texto.conteudo

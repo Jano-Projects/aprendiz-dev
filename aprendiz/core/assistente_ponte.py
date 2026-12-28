@@ -64,7 +64,7 @@ class PonteMixin:
         pedido: PedidoPonte | str | None = None
         if (anterior.get("pendente") or {}).get("ferramenta") == ferramenta:
             pedido = self.ponte.continuar(PedidoPonte.de_dict(anterior["pendente"]), mensagem,
-                                          bool(anterior.get("confirmar")))
+                                          bool(anterior.get("confirmar")), anterior.get("opcoes"))
             if pedido == "cancelado":
                 etapas.marcar("Ponte", {"ferramenta": ferramenta, "cancelado": True})
                 resto = len(anterior.get("fila") or [])
@@ -103,7 +103,7 @@ class PonteMixin:
                     etapas.meta["ponte"]["fila"] = [p.como_dict() for p in fila]
                 break
             if situacao == "falhou" and fila:
-                nomes = ", ".join(f"**{p.acao}**" for p in fila)
+                nomes = ", ".join(f"**{self.ponte.titulo(ferramenta, p.acao)}**" for p in fila)
                 textos.append(f"Como este passo não deu certo, não segui com: {nomes}.")
                 break
             if not fila:
@@ -165,7 +165,7 @@ class PonteMixin:
                         "*o que posso pedir aqui?* depois da vírgula.")
             self._aprender_frase(ferramenta, comando.acao, m["frase"])
             etapas.marcar("Ponte", {"ferramenta": ferramenta, "aprendeu": {"frase": m["frase"], "acao": comando.acao}})
-            return (f"Combinado: quando você disser *{m['frase'].strip(' ?!.')}*, eu faço **{comando.acao}**. "
+            return (f"Combinado: quando você disser *{m['frase'].strip(' ?!.')}*, eu faço **{self.ponte.titulo(ferramenta, comando.acao)}**. "
                     "Para desfazer: *esquece a frase …*.")
         m = self._ESQUECER_FRASE.match(mensagem)
         if m:
@@ -220,20 +220,20 @@ class PonteMixin:
             etapas.marcar("Ponte", {**info, "situacao": "aguardando confirmação"})
             etapas.meta["ponte"] = {"pendente": pedido.como_dict(), "confirmar": True}
             acao = self.ponte.acao(ferramenta, pedido.acao) or {}
-            texto = f"Vou executar **{pedido.acao}**"
-            if acao.get("descricao"):
-                texto += f": {acao['descricao']}"
-            valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
+            texto = f"Vou fazer isto: **{self.ponte.titulo(ferramenta, pedido.acao)}**"
+            valores = self.ponte.valores(pedido)
             if valores:
-                texto += f"\nCom {valores}."
+                texto += f"\n{valores}"
+            if acao.get("descricao"):
+                texto += f"\n{acao['descricao']}"
             return passo + texto + "\nConfirma? (sim/não)", "ferramenta", "pendente"
         # O pedido executado fica guardado para "de novo" e "agora para 2028" (2.14),
         # mesmo quando falha: "não, era 01/03/2027" corrige o que deu errado.
         ultimo = {**pedido.como_dict(), "confirmado": False, "falta": []}
         aviso = ""
         if repeticao:
-            valores = ", ".join(f"{k} = {v}" for k, v in pedido.parametros.items())
-            aviso = f"*Refiz **{pedido.acao}**" + (f" com {valores}" if valores else "") + ".*\n\n"
+            valores = self.ponte.valores(pedido)
+            aviso = f"Refiz: **{self.ponte.titulo(ferramenta, pedido.acao)}**" + (f" ({valores})" if valores else "") + ".\n\n"
         try:
             retorno = self.ponte.chamar(pedido)
         except ErroPonte as erro:
@@ -250,7 +250,7 @@ class PonteMixin:
         if erro.get("opcoes") and erro.get("campo"):
             pedido.parametros.pop(erro["campo"], None)
             pedido.falta = [erro["campo"]]
-            etapas.meta["ponte"] = {"pendente": pedido.como_dict()}
+            etapas.meta["ponte"] = {"pendente": pedido.como_dict(), "opcoes": erro["opcoes"]}
             opcoes = "\n".join(f"- {o}" for o in erro["opcoes"])
             return passo + f"{erro.get('mensagem') or 'Qual delas?'}\n\n{opcoes}", "ferramenta", "pendente"
         etapas.meta["ponte"] = {"ultimo": ultimo}

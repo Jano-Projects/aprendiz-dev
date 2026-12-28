@@ -470,7 +470,7 @@
     ]
   },
   "jasperlivre": {
-    "piso_duvidas": 36,
+    "piso_duvidas": 58,
     "comandos": [
       [
         "cria um relatório novo com grupos em paisagem",
@@ -613,7 +613,7 @@
         "listar_campos"
       ],
       [
-        "qual o tipo do campo NOT_IN_SEQUENCIA?",
+        "qual o tipo do campo COD_PEDIDO?",
         "listar_campos"
       ],
       [
@@ -629,7 +629,7 @@
         "listar_variaveis"
       ],
       [
-        "qual a expressão da variável V_LOGO?",
+        "qual a expressão da variável TOTAL_GERAL?",
         "listar_variaveis"
       ],
       [
@@ -685,8 +685,288 @@
         "definir_consulta"
       ],
       [
-        "por que a compilação do DANFE falhou?",
+        "por que a compilação do relatório falhou?",
         "explicar_compilacao"
+      ],
+      [
+        "quais condições tem a consulta?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais são as condições do select?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais filtros esse relatório tem?",
+        "explicar_condicoes"
+      ],
+      [
+        "o que filtra o relatório?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais linhas vêm do banco?",
+        "explicar_condicoes"
+      ],
+      [
+        "explica o where",
+        "explicar_condicoes"
+      ],
+      [
+        "mostra as condições",
+        "explicar_condicoes"
+      ],
+      [
+        "tem algum filtro no relatório?",
+        "explicar_condicoes"
+      ],
+      [
+        "o relatório tem filtro?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais as condiçoes da consulta",
+        "explicar_condicoes"
+      ],
+      [
+        "explica a fórmula CNPJ_EMITENTE",
+        "explicar_formulas"
+      ],
+      [
+        "o que faz a fórmula CODIGO_BARRAS?",
+        "explicar_formulas"
+      ],
+      [
+        "o que a fórmula VALOR_DESCONTO faz?",
+        "explicar_formulas"
+      ],
+      [
+        "explica a fórmula margem",
+        "explicar_formulas"
+      ],
+      [
+        "quais fórmulas tem o relatório?",
+        "explicar_formulas"
+      ],
+      [
+        "quantas fórmulas tem?",
+        "explicar_formulas"
+      ],
+      [
+        "lista as formulas",
+        "explicar_formulas"
+      ],
+      [
+        "me explica a fórmula SITUACAO",
+        "explicar_formulas"
+      ],
+      [
+        "onde o campo VALOR é usado?",
+        "mostrar_dependencias"
+      ],
+      [
+        "onde o campo valor é usado?",
+        "mostrar_dependencias"
+      ],
+      [
+        "onde o campo cidade é usado?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quem usa o parâmetro DATA_INI?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quem usa o campo NUMERO_PEDIDO?",
+        "mostrar_dependencias"
+      ],
+      [
+        "de que a fórmula TOTAL depende?",
+        "mostrar_dependencias"
+      ],
+      [
+        "onde é usado o campo NUMERO_PEDIDO?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quais as dependências do campo VALOR?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quais campos não são usados?",
+        "listar_sem_uso"
+      ],
+      [
+        "tem campo sem uso?",
+        "listar_sem_uso"
+      ],
+      [
+        "quais parâmetros não são usados no relatório?",
+        "listar_sem_uso"
+      ],
+      [
+        "o que está sem uso?",
+        "listar_sem_uso"
+      ],
+      [
+        "filtra por período pelo campo DATA",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra o relatório por cliente",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra por data_emissao",
+        "adicionar_condicao"
+      ],
+      [
+        "cria um filtro por período na data_emissao",
+        "adicionar_condicao"
+      ],
+      [
+        "adiciona uma condição pelo campo NUMERO_PEDIDO",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra cliente que contém",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra a partir de data_emissao",
+        "adicionar_condicao"
+      ],
+      [
+        "quero filtrar pelo campo cidade",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra a consulta",
+        "adicionar_condicao"
+      ],
+      [
+        "cria a fórmula: MARGEM = {VALOR} * 0,2",
+        "criar_formula"
+      ],
+      [
+        "cria uma fórmula",
+        "criar_formula"
+      ],
+      [
+        "cria uma fórmula: SITUACAO = se {VALOR} > 1000 então \"Alto\" senão \"Normal\"",
+        "criar_formula"
+      ],
+      [
+        "adiciona a fórmula: DOBRO = {VALOR} * 2",
+        "criar_formula"
+      ],
+      [
+        "abre as condições",
+        "abrir_tela"
+      ],
+      [
+        "abre as fórmulas",
+        "abrir_tela"
+      ],
+      [
+        "abre o filtro",
+        "abrir_tela"
+      ],
+      [
+        "abre a tela de fórmulas",
+        "abrir_tela"
+      ],
+      [
+        "abre o mapa de dependências",
+        "abrir_tela"
+      ],
+      [
+        "abre as tabelas",
+        "abrir_tela"
+      ],
+      [
+        "abre as tabelas e campos",
+        "abrir_tela"
+      ],
+      [
+        "quais as novidades?",
+        "mostrar_novidades"
+      ],
+      [
+        "o que há de novo no jasperlivre?",
+        "mostrar_novidades"
+      ],
+      [
+        "o que tem de novo nessa versão?",
+        "mostrar_novidades"
+      ],
+      [
+        "qual o tipo do campo valor?",
+        "listar_campos"
+      ],
+      [
+        "qual a expressão da variável total?",
+        "listar_variaveis"
+      ],
+      [
+        "quero filtrar as notas por data",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra os pedidos por cliente",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra por período",
+        "adicionar_condicao"
+      ],
+      [
+        "agrupa os clientes por cidade",
+        "agrupar_por"
+      ],
+      [
+        "tira a condição do campo DATA",
+        "remover_condicao"
+      ],
+      [
+        "remove o filtro por cliente",
+        "remover_condicao"
+      ],
+      [
+        "tira o filtro de data_emissao",
+        "remover_condicao"
+      ],
+      [
+        "apaga a condição do parâmetro MINIMO",
+        "remover_condicao"
+      ],
+      [
+        "para de filtrar pelo campo cidade",
+        "remover_condicao"
+      ],
+      [
+        "remove a condição",
+        "remover_condicao"
+      ],
+      [
+        "tira o campo valor do relatório",
+        "remover_campo"
+      ],
+      [
+        "muda a fórmula: DOBRO = {VALOR} * 3",
+        "mudar_formula"
+      ],
+      [
+        "altera a fórmula: X = {A} + 1",
+        "mudar_formula"
+      ],
+      [
+        "corrige a fórmula DOBRO = {VALOR} * 2",
+        "mudar_formula"
+      ],
+      [
+        "filtra por período pelo campo DATA no Oracle",
+        "adicionar_condicao"
       ]
     ],
     "duvidas": [
@@ -857,6 +1137,102 @@
       [
         "o que mudou no relatório?",
         "Comparar com"
+      ],
+      [
+        "qual a diferença entre consulta e fórmula?",
+        "quais linhas vêm"
+      ],
+      [
+        "qual a diferença entre condição e filtro?",
+        "quais linhas vêm"
+      ],
+      [
+        "o que é uma fórmula?",
+        "F7"
+      ],
+      [
+        "como criar uma fórmula?",
+        "F7"
+      ],
+      [
+        "como filtrar o relatório por data?",
+        "período"
+      ],
+      [
+        "como adicionar uma condição na consulta?",
+        "Shift+F7"
+      ],
+      [
+        "o que faz o filtro do relatório?",
+        "depois"
+      ],
+      [
+        "onde vejo as condições do select?",
+        "Shift+F7"
+      ],
+      [
+        "por que o filtro deixa o relatório lento?",
+        "banco"
+      ],
+      [
+        "como saber onde um campo é usado?",
+        "Mapa de dependências"
+      ],
+      [
+        "como testar uma fórmula?",
+        "Testar"
+      ],
+      [
+        "criei o parâmetro e ele não filtra",
+        "não filtra nada"
+      ],
+      [
+        "o que acontece se o parâmetro vier vazio?",
+        "nenhuma linha"
+      ],
+      [
+        "como fazer um período de datas?",
+        "duas datas"
+      ],
+      [
+        "quais funções posso usar na fórmula?",
+        "F7"
+      ],
+      [
+        "posso tirar um campo sem quebrar nada?",
+        "Mapa de dependências"
+      ],
+      [
+        "como abrir as condições da consulta?",
+        "Shift+F7"
+      ],
+      [
+        "por que as fórmulas são tão grandes?",
+        "máscara"
+      ],
+      [
+        "as notas do último dia não aparecem",
+        "23:59"
+      ],
+      [
+        "como colocar uma tabela nova no select?",
+        "Ctrl+F7"
+      ],
+      [
+        "como tirar uma condição da consulta?",
+        "Tirar"
+      ],
+      [
+        "como formatar um telefone?",
+        "telefone("
+      ],
+      [
+        "o período traz notas do dia seguinte",
+        "TRUNC"
+      ],
+      [
+        "como mudar uma fórmula?",
+        "F7"
       ]
     ],
     "varios": [
@@ -890,6 +1266,20 @@
         [
           "listar_campos",
           "listar_parametros"
+        ]
+      ],
+      [
+        "filtra por período pelo campo DATA e compila",
+        [
+          "adicionar_condicao",
+          "compilar"
+        ]
+      ],
+      [
+        "quais as condições e as fórmulas do relatório?",
+        [
+          "explicar_condicoes",
+          "explicar_formulas"
         ]
       ]
     ],

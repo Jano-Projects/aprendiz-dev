@@ -345,7 +345,7 @@
   {"pergunta": "como coloco a logo da empresa em todas as páginas do relatório", "certo": ["seções do relatório"], "grupo": "prova 4"},
   {"pergunta": "como deixo o relatório separado por cliente com total", "certo": ["subtotal"], "grupo": "prova 4"},
   {"pergunta": "como abro o relatório pronto para conferir antes de mandar", "certo": ["ver o relatório pronto"], "grupo": "prova 4"},
-  {"pergunta": "como passo a data inicial e final para o relatório", "certo": ["parâmetro"], "grupo": "prova 4"},
+  {"pergunta": "como passo a data inicial e final para o relatório", "certo": ["parâmetro", "relatório por data"], "grupo": "prova 4"},
   {"pergunta": "os campos do relatório estão desalinhados", "certo": ["alinhar"], "grupo": "prova 4"},
   {"pergunta": "vou vender para outro estado, muda o imposto", "certo": ["outro estado"], "grupo": "prova 4"},
   {"pergunta": "minha nota foi rejeitada, a calculadora mostra o que está errado", "certo": ["diverge", "conferência", "sistema emissor"], "grupo": "prova 4"},

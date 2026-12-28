@@ -28,6 +28,7 @@ from rapidfuzz import fuzz
 from aprendiz.capacidades import raciocinio
 from aprendiz.capacidades.raciocinio import Leitura, Trecho
 from aprendiz.core.comum import Etapas, _capitalizar
+from aprendiz.capacidades.ponte import Pedido as PedidoPonte
 from aprendiz.core.proximidade import Proximidade
 from aprendiz.linguagem.normalizador import normalizar
 from aprendiz.memoria.banco import teia_de
@@ -108,7 +109,8 @@ class RaciocinioMixin:
         """
         ferramenta = contexto.get("ferramenta")
         anterior = (((contexto.get("resposta") or {}).get("meta") or {}).get("ponte") or {})
-        if ferramenta and anterior.get("pendente"):
+        if ferramenta and anterior.get("pendente") and not self.ponte.mudou_de_assunto(
+                PedidoPonte.de_dict(anterior["pendente"]), mensagem, anterior.get("opcoes")):
             return None                    # a pessoa está respondendo a uma pergunta da ferramenta
         leitura, dados = self._ler_caso(mensagem, contexto)
         if dados and ferramenta:

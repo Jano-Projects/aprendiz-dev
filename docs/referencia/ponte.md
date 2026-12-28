@@ -41,6 +41,7 @@ Regras:
   "acoes": [
     {
       "nome": "comparar_tributacao",
+      "titulo": "Comparar a tributação",
       "descricao": "Compara a tributação de um item em duas datas.",
       "parametros": {
         "item":   { "tipo": "texto", "obrigatorio": true,  "descricao": "Produto ou NCM" },
@@ -60,6 +61,9 @@ Regras:
 Campos:
 
 - `id`: minúsculas, números e hífen; igual ao nome do arquivo.
+- `titulo` (opcional): o nome da ação para a pessoa, usado na confirmação (*Vou fazer isto: **Comparar a tributação***).
+  Sem ele, vale o `nome` sem os sublinhados. Os valores aparecem com o começo da `descricao` de cada parâmetro.
+- Uma ação com o exemplo "por um campo" ou "pelo campo" recebe a palavra depois do "por": *filtra as notas por data*.
 - `addon_recomendado`: addon `.aprendiz` da loja oficial que tira as dúvidas sobre a ferramenta (opcional). No
   modo ferramenta, o assistente oferece instalá-lo (ou ativá-lo) com um clique e, entre respostas que cobrem a
   pergunta igualmente bem, prefere as dele.
@@ -168,9 +172,11 @@ Desde o Aprendiz 2.27, a ferramenta declara essas ações com `"consulta": true`
 o ignora). Com ele, a ação pode ter parâmetros opcionais (`nome`, para um item só), e o Aprendiz:
 
 - chama a consulta quando a pergunta fala só do que ela mostra: toda palavra precisa estar nos `exemplos` ou nas
-  `palavras`, ser vazia ("o", "do", "aberto") ou ser um nome do documento (`V_LOGO`). *quais parâmetros tem o
+  `palavras`, ser vazia ("o", "do", "aberto") ou ser um nome do documento (`TOTAL_GERAL`). *quais parâmetros tem o
   relatório?* lista; *quais parâmetros devo criar?* é dúvida. Um número de até três dígitos é o do item (2.28); um
   ano ou uma data fala da regra, e *o que é…* pede o conceito: os dois são dúvida. Por isso, dê vários `exemplos` do jeito que se pergunta;
+- entende o nome em minúsculas logo depois da palavra que diz o que ele é: *onde o campo valor é usado?*. Um campo
+  chamado `DATA`, em maiúsculas, não se confunde com a palavra "data";
 - **nunca** usa uma pergunta para mudar algo: *o relatório está em paisagem ou retrato?* e *mostra a consulta* não
   chamam uma ação sem `consulta`, a não ser que um exemplo dela comece com a mesma palavra;
 - não mostra quando a frase manda mudar (*troca o sql*).
@@ -253,6 +259,7 @@ Falha:
 ```
 
 `campo` e `opcoes` são opcionais. Com `opcoes`, o assistente pergunta ao usuário qual delas e repete o pedido.
+Se a pessoa responder com outra pergunta ou outro comando, o pedido é largado e a frase nova é atendida.
 
 | Código | HTTP | Significado |
 |---|---|---|

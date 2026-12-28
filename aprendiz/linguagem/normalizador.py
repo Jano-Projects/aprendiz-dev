@@ -249,7 +249,8 @@ class Linguagem:
                                                    limit=8, score_cutoff=minimo / escala):
                 vistas.add(candidata)
         achados = [(c, round(OSA.normalized_similarity(palavra, c) * 100, 4),
-                    round(fuzz.ratio(palavra, c), 4)) for c in vistas]
+                    round(fuzz.ratio(palavra, c), 4)) for c in vistas
+                   if len(c) >= self.TAMANHO_MINIMO_CORRECAO]   # "ipva" não é "iva": em sigla, uma letra muda tudo
         return sorted(achados, key=lambda a: (-a[1], -a[2], a[0]))
 
     def _desempatar(self, achados, anterior: str | None, proxima: str | None) -> str:

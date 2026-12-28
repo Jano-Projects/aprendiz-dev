@@ -71,7 +71,7 @@ _O_QUE_POSSO = (
 # Palavras que sobram de um comando sem serem o valor de um parâmetro de texto:
 # "qual a diferença de imposto *sobre o item* chocolate *de hoje*" → "chocolate".
 _VAZIAS = {
-    "tambem", "agora", "depois",
+    "tambem", "agora", "depois", "quero", "queria", "preciso", "gostaria", "poderia",
     "a", "o", "as", "os", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
     "e", "entre", "para", "pra", "por", "pelo", "pela", "com", "sobre", "que", "qual", "quais", "se",
     "item", "produto", "mercadoria", "dia", "data", "favor", "aprendiz", "me", "mim", "eu", "voce",
@@ -93,6 +93,12 @@ _MUDAR = frozenset({"troca", "troque", "trocar", "muda", "mude", "mudar", "alter
                     "inclui", "inclua", "remove", "remova", "remover", "apaga", "apague", "apagar", "tira", "tire", "tirar",
                     "exclui", "exclua", "excluir", "cria", "crie", "criar", "edita", "edite", "editar", "substitui",
                     "substitua", "corrige", "corrija", "limpa", "limpe", "renomeia", "renomeie", "acrescenta"})
+_INTERROGATIVAS = frozenset({"qual", "quais", "como", "onde", "quem", "quando", "quanto", "quantos", "quantas", "porque"})
+# "o campo valor", "a fórmula margem", "o parâmetro data_ini": quem vem logo depois é o nome (2.32).
+_NOME_DA_COISA = re.compile(r"\b(campo|par[âa]metro|vari[áa]vel|f[óo]rmula|tabela|coluna|total)\s+([\wÀ-ÿ]{2,})", re.IGNORECASE)
+_NAO_E_NOME = frozenset({"certo", "certa", "correto", "correta", "errado", "errada", "vazio", "vazia", "nulo", "nula", "novo", "nova",
+                         "devo", "deve", "posso", "pode", "preciso", "melhor", "sai", "saem", "vem", "nao", "ideal", "calculado",
+                         "calculada", "numerico", "numerica", "obrigatorio", "opcional", "fica", "aparece", "serve", "faz"})
 # Palavras que cabem numa pergunta sobre o que está aberto sem mudar o assunto dela.
 _DO_QUE_ESTA_ABERTO = frozenset({"aberto", "aberta", "atual", "sao", "tem", "ha", "existe", "existem", "esta", "estao",
                                  "quantos", "quantas", "quanto", "usa", "ele", "ela", "nele", "nela", "nesse", "nessa",
@@ -450,7 +456,7 @@ class Ponte:
     def pergunta_da_tela(self, mensagem: str, *pedidos: Pedido) -> bool:
         """
         A mensagem pergunta só o que estas ações de consulta mostram: "qual o slq do relatório aberto?". Toda
-        palavra precisa ser da ação, vazia, um erro de digitação ou um nome do relatório (NOT_IN_SEQUENCIA):
+        palavra precisa ser da ação, vazia, um erro de digitação ou um nome do relatório (COD_PEDIDO):
         "qual a diferença entre campo e parâmetro?" tem "diferença" e continua dúvida. Um número curto é o do item
         ("qual o ncm do item 2?"); um ano ou uma data ("a cbs em 2027") fala da regra, não da tela.
         """
@@ -466,6 +472,10 @@ class Ponte:
         if _CONCEITO.match(normalizar(mensagem)) and not any(_CONCEITO.match(" ".join(e)) for e in exemplos):
             return False
         conhecidas |= {t for e in exemplos for t in e}
+        # "onde o campo valor é usado?": a palavra logo depois do nome da coisa é a coisa (2.32)
+        if any(e.get("tipo") == "texto" for p in pedidos for e in (self.acao(p.ferramenta, p.acao) or {}).get("parametros", {}).values()):
+            mensagem = _NOME_DA_COISA.sub(lambda m: m[0] if normalizar(m[2]) in conhecidas | _VAZIAS | _DO_QUE_ESTA_ABERTO | _MUDAR
+                                          or normalizar(m[2]) in _NAO_E_NOME else m[1], mensagem)
         mensagem = re.sub(r"\$[FPV]\{\w+\}|\b\w*[A-Za-z]\w*_\w+\b|\b(?!SQL\b)[A-Z][A-Z\d]{2,}\b", " ", mensagem)
         palavras = _corrigir(normalizar(mensagem), conhecidas, conhecidas).split()
         return any(t in conhecidas for t in palavras) and all(
@@ -581,6 +591,13 @@ class Ponte:
         if codigo:
             return codigo.group()
         conhecidas = {t for ex in acao.get("exemplos", []) for t in normalizar(ex).split()}
+        # "filtra as notas por data": numa ação que se pede "por um campo", o campo vem depois do "por".
+        if any(re.search(r"\b(por um|pelo) campo\b", normalizar(ex)) for ex in acao.get("exemplos", [])):
+            opcoes = {normalizar(str(o)) for e in acao.get("parametros", {}).values() for o in e.get("opcoes", [])}
+            # "... no Oracle": a opção do fim já foi lida e tirada, e sobra o "no"
+            fim = re.search(r"\b(?:por|pelo|pela)\s+(?:campo\s+)?([\wÀ-ÿ]+)(?:\s+(?:no|na|em|para))?[\s?!.]*$", sem_datas, re.IGNORECASE)
+            if fim and normalizar(fim[1]) not in conhecidas | opcoes and not fim[1].isdigit():
+                return fim[1]
         sobra: list[str] = []
         for original in re.findall(r"[\wÀ-ÿ'-]+", sem_datas):
             chave = normalizar(original)
@@ -590,12 +607,16 @@ class Ponte:
                 continue
             sobra.append(original)
         trechos = [t.strip() for t in " ".join(sobra).split("|")]
+
+        def nome(palavra: str) -> bool:
+            """Um campo chamado DATA é um nome, e não a palavra "data" (se a frase não está toda em maiúsculas)."""
+            return len(palavra) > 2 and palavra.isupper() and not mensagem.isupper()
         candidatos = []
         for trecho in trechos:
             palavras = trecho.split()
-            while palavras and normalizar(palavras[0]) in _VAZIAS:
+            while palavras and normalizar(palavras[0]) in _VAZIAS and not nome(palavras[0]):
                 palavras.pop(0)
-            while palavras and normalizar(palavras[-1]) in _VAZIAS:
+            while palavras and normalizar(palavras[-1]) in _VAZIAS and not nome(palavras[-1]):
                 palavras.pop()
             if palavras:
                 candidatos.append(" ".join(palavras))
@@ -746,8 +767,31 @@ class Ponte:
                 mudou = True
         return novo if mudou else None
 
+    def mudou_de_assunto(self, pendente: Pedido, mensagem: str, opcoes: list[Any] | None = None) -> bool:
+        """
+        A ferramenta perguntou um texto ("Qual campo?") e a mensagem não é a resposta: é outra pergunta ou
+        outro comando. Sem isto, "abre as fórmulas" virava o nome do campo, e a conversa não saía do lugar.
+        Um texto livre (um título) pode ter qualquer forma: aí só vale a pergunta com "?" ou um exemplo da ação.
+        """
+        acao = self.acao(pendente.ferramenta, pendente.acao)
+        if acao is None or not pendente.falta or acao["parametros"][pendente.falta[0]].get("tipo") != "texto":
+            return False
+        palavras = re.findall(r"\w+", normalizar(mensagem))
+        if len(palavras) < 2:
+            return False
+        if palavras[0] in _INTERROGATIVAS or palavras[:2] in (["o", "que"], ["por", "que"], ["para", "que"], ["me", "explica"]):
+            if opcoes or mensagem.rstrip().endswith("?"):
+                return True
+        if opcoes and (set(palavras) - _VAZIAS) & {w for o in opcoes for w in re.findall(r"\w+", normalizar(str(o)))}:
+            return False                   # cita uma das opções
+        outro = self.interpretar(mensagem, pendente.ferramenta)
+        if outro is None:
+            return False
+        exemplos = (self.acao(outro.ferramenta, outro.acao) or {}).get("exemplos") or []
+        return bool(opcoes) or any(fuzz.ratio(" ".join(palavras), normalizar(e)) >= 90 for e in exemplos)
+
     def continuar(self, pendente: Pedido, mensagem: str,
-                  aguardando_confirmacao: bool) -> Pedido | str | None:
+                  aguardando_confirmacao: bool, opcoes: list[Any] | None = None) -> Pedido | str | None:
         """
         A mensagem seguinte a uma pergunta da ponte.
         Devolve o pedido atualizado, "cancelado", ou None (não era resposta:
@@ -763,7 +807,7 @@ class Ponte:
                 return pendente
             return None
         acao = self.acao(pendente.ferramenta, pendente.acao)
-        if acao is None or not pendente.falta:
+        if acao is None or not pendente.falta or self.mudou_de_assunto(pendente, mensagem, opcoes):
             return None
         nome = pendente.falta[0]
         espec = acao["parametros"][nome]
@@ -782,6 +826,10 @@ class Ponte:
                           if set(normalizar(str(o)).split()) <= palavras), None)
         else:                       # texto: a resposta inteira
             valor = mensagem.strip() or None
+            if opcoes and valor:    # "o cliente" escolhe CLIENTE
+                ditas = set(re.findall(r"\w+", normalizar(mensagem)))
+                citadas = [o for o in opcoes if (w := set(re.findall(r"\w+", normalizar(str(o))))) and w <= ditas]
+                valor = citadas[0] if len(citadas) == 1 else valor
         if valor is not None:
             pendente.parametros[nome] = valor
             pendente.falta = pendente.falta[1:]
@@ -810,6 +858,20 @@ class Ponte:
         linhas.append("Também respondo dúvidas sobre a ferramenta com o que me foi ensinado. "
                       "As sugestões acima da caixa de mensagem preenchem um exemplo para você ajustar.")
         return "\n".join(linhas)
+
+    def titulo(self, ferramenta: str, nome: str) -> str:
+        """O nome da ação para a pessoa: o "titulo" do manifesto ou, sem ele, o nome sem os sublinhados."""
+        acao = self.acao(ferramenta, nome) or {}
+        return str(acao.get("titulo") or "").strip() or nome.replace("_", " ").strip().capitalize()
+
+    def valores(self, pedido: Pedido) -> str:
+        """Os valores do pedido com o rótulo de cada um: "Campo da condição: DATA · Como comparar: período"."""
+        especs = (self.acao(pedido.ferramenta, pedido.acao) or {}).get("parametros", {})
+        partes = []
+        for nome, valor in pedido.parametros.items():
+            rotulo = re.split(r"[(,.:;]", str((especs.get(nome) or {}).get("descricao") or ""))[0].strip()
+            partes.append(f"{rotulo or nome.replace('_', ' ')}: **{valor}**")
+        return " · ".join(partes)
 
     def pergunta_falta(self, pedido: Pedido) -> str:
         acao = self.acao(pedido.ferramenta, pedido.acao) or {}
