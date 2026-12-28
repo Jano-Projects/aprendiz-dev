@@ -6,6 +6,34 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Ele acha o que você ensinou mesmo com outras palavras.** "A conta de luz vence dia 10" agora responde "que dia pago
+  a luz?" e "qual o vencimento da luz?". Em 29 perguntas de teste, as respondidas foram de 15 para 27. O que você já
+  tinha guardado também ganha isso ao abrir esta versão, sem mudar o texto.
+  Veja [Compreensão](docs/estudo/compreensao.md#outras-formas-de-perguntar-231).
+- **Conversa sobre o que você ensinou.** Dá para continuar ("e a de água?", "onde ela estuda?"), conferir ("vence dia
+  12?"), corrigir ("na verdade é dia 22"), dizer que mudou ("não está mais na oficina") e pedir tudo ("o que você sabe
+  sobre mim?"). Nada é trocado nem apagado sem o seu "sim".
+  Veja [Compreensão](docs/estudo/compreensao.md#conversar-sobre-o-que-foi-ensinado-231).
+- **Datas do que você ensinou.** "O que vence esta semana?", "tenho algo amanhã?", "quanto falta para a reunião?" e
+  "quantos anos minha filha tem?". Ele responde quando você pergunta; não avisa sozinho.
+  Veja [Compreensão](docs/estudo/compreensao.md#datas-do-que-foi-ensinado-231).
+- **Entende a escrita rápida** no que você ensinou: "qd vence a luz", "oq tenho amanha", "minha moto ta na oficina".
+  Veja [Compreensão](docs/estudo/compreensao.md#escrita-rápida-231).
+- "A entrevista é amanhã" é guardada com a data no lugar de "amanhã", e você vê a troca antes de dizer "sim".
+- Contar um valor novo oferece a troca com qualquer verbo ("a conta de luz vence dia 15"), e não só com "é", "fica" e
+  "custa".
+
+### Corrigido
+- "Onde minha mãe mora?" respondia onde **você** mora. Se o fato não fala da pessoa ou da coisa da pergunta, ele avisa.
+- "Qual a senha do cartão?" respondia com um trecho da documentação.
+- "A que eu tenho alergia?" recebia o texto de ajuda, mesmo com a alergia ensinada.
+- "Eu moro em Londrina?" respondia "Moro em Curitiba" sem dizer que não.
+- "Esquece isso" agora vale para a resposta que você acabou de ver, e não só para o último ensino.
+- "E o que é join?" depois de outra pergunta era lido como continuação dela.
+- "A consulta é dia 9 de março" era tomada por assunto de SQL e não era guardada.
+- "Os remédios ficam na prateleira" era lido pela metade ("fica" + "m na prateleira"): plurais agora são lidos inteiros.
+
 ## [2.30.0] - 2026-12-25
 
 ### Adicionado

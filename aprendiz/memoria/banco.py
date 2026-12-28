@@ -563,6 +563,7 @@ class Banco:
         texto_busca: str = "",
         id: str | None = None,
         addon_id: str | None = None,
+        variacoes: list[str] | None = None,
     ) -> dict[str, Any]:
         """Cria (ou substitui, se o id já existir) um conhecimento."""
         id = id or novo_id()
@@ -574,9 +575,10 @@ class Banco:
             criado = existente["criado_em"] if existente else momento
             self._con.execute(
                 "INSERT OR REPLACE INTO conhecimentos "
-                "(id, tipo, pergunta, conteudo, origem, texto_busca, criado_em, atualizado_em, addon_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (id, tipo, pergunta, conteudo, origem, texto_busca, criado, momento, addon_id),
+                "(id, tipo, pergunta, conteudo, origem, texto_busca, criado_em, atualizado_em, addon_id, variacoes) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (id, tipo, pergunta, conteudo, origem, texto_busca, criado, momento, addon_id,
+                 json.dumps(variacoes, ensure_ascii=False) if variacoes else None),
             )
             # O índice FTS é mantido "na mão": apaga a linha antiga e insere a nova.
             self._con.execute("DELETE FROM conhecimentos_fts WHERE id = ?", (id,))
@@ -594,6 +596,14 @@ class Banco:
             self._con.execute("DELETE FROM conhecimentos_fts WHERE id = ?", (id,))
             self._con.execute("INSERT INTO conhecimentos_fts (id, texto) VALUES (?, ?)",
                               (id, texto_busca))
+            self._con.commit()
+        self.versao_conhecimento += 1
+
+    def definir_variacoes(self, por_id: dict[str, list[str]]) -> None:
+        """Outras formas de perguntar (2.31), sem mexer no resto do conhecimento."""
+        with self._trava:
+            self._con.executemany("UPDATE conhecimentos SET variacoes = ? WHERE id = ?",
+                                  [(json.dumps(v, ensure_ascii=False), i) for i, v in por_id.items()])
             self._con.commit()
         self.versao_conhecimento += 1
 

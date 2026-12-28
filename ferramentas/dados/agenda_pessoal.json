@@ -1,0 +1,43 @@
+{"sobre": "Perguntas de data sobre o que a pessoa contou (2.31), como se hoje fosse 28/12/2026, segunda-feira. Cada uma: a pergunta, o que a resposta precisa ter e o que não pode ter. O grupo 'prova' só foi aberto depois das regras prontas: 16 de 17 (2 na 2.30). Tudo inventado.",
+ "hoje": "2026-12-28",
+ "grupos": {
+  "ajuste": {"fatos": ["a conta de luz vence dia 10", "a conta de água vence dia 30", "a reunião de pais é dia 14 às 19h", "minha mãe faz aniversário em 12 de maio", "o caminhão do gás passa na quarta", "a consulta do dentista é dia 29 às 15h", "minha filha nasceu em 5 de janeiro de 2015", "o ipva vence em janeiro", "meu passaporte vence em 20 de agosto de 2027", "moro em curitiba", "o mercado abre às 8h", "minha moto está na oficina"], "perguntas": [
+    ["o que eu tenho amanhã?", ["dentista"], ["luz"]],
+    ["tenho algo hoje?", ["nada"], ["luz"]],
+    ["o que vence esta semana?", ["água"], ["luz", "dentista"]],
+    ["quais contas vencem esta semana?", ["água"], ["luz"]],
+    ["o que tenho dia 14?", ["reunião"], ["dentista"]],
+    ["o que tenho na quarta?", ["gás", "água"], ["dentista"]],
+    ["o que vence em janeiro?", ["luz", "ipva"], ["passaporte"]],
+    ["o que tem semana que vem?", [], ["dentista", "14"]],
+    ["tenho algum compromisso esta semana?", ["dentista", "gás"], []],
+    ["quantos dias faltam para a reunião de pais?", ["17 dias"], []],
+    ["quanto falta para o aniversário da minha mãe?", ["135 dias"], []],
+    ["quantos anos minha filha tem?", ["11 anos"], []],
+    ["quantos anos minha filha vai fazer?", ["12 anos"], []],
+    ["daqui a quantos dias vence a conta de luz?", ["13 dias"], []],
+    ["quando vence a conta de luz?", ["dia 10"], []],
+    ["quais são meus próximos compromissos?", ["dentista"], []],
+    ["o que é hoje em dia em sql?", [], ["dentista"]],
+    ["como somar dias em uma data no sql?", [], ["dentista", "luz"]]
+  ]},
+  "prova": {"fatos": ["o aluguel vence dia 5", "o condomínio vence dia 28", "a festa da escola é dia 9 às 10h", "meu pai faz aniversário em 3 de março", "a faxineira vem na sexta", "a entrevista é amanhã às 14h", "meu filho nasceu em 30 de dezembro de 2018", "o seguro do carro vence em fevereiro", "minha carteira de motorista vence em 15 de julho de 2028", "trabalho na prefeitura", "a padaria abre às 6h"], "perguntas": [
+    ["o que vence hoje?", ["condomínio"], ["aluguel"]],
+    ["o que tenho para amanhã?", ["entrevista"], ["condomínio"]],
+    ["tem alguma coisa na sexta?", ["faxineira"], ["entrevista"]],
+    ["o que vence semana que vem?", ["aluguel"], ["condomínio", "festa"]],
+    ["tenho alguma coisa dia 9?", ["festa"], ["aluguel"]],
+    ["o que vence no mês que vem?", ["aluguel", "condomínio"], ["carteira", "seguro"]],
+    ["quantos dias faltam pro aniversário do meu pai?", ["65 dias"], []],
+    ["quantos anos tem meu filho?", ["7 anos"], []],
+    ["falta quanto tempo para a festa da escola?", ["12 dias"], []],
+    ["quando meu filho faz aniversário?", ["30 de dezembro"], []],
+    ["tenho conta para pagar esta semana?", ["condomínio"], ["seguro"]],
+    ["o que tem depois de amanhã?", ["aniversário", "filho"], []],
+    ["o que vence em fevereiro?", ["seguro", "aluguel"], ["carteira"]],
+    ["o que tenho no fim de semana?", ["nada"], []],
+    ["minha agenda da semana", ["entrevista", "faxineira"], ["carteira"]],
+    ["o que é uma agenda?", [], ["entrevista"]],
+    ["como calcular a idade em sql?", [], ["7 anos"]]
+  ]}
+}}

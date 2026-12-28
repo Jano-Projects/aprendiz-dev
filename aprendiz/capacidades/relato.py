@@ -22,6 +22,7 @@ class Relato:
     valor: str            # o que se conta; vazio em "a senha do wifi mudou"
     pessoal: bool         # tem "meu", "minha", "nosso" ou é na 1ª pessoa
     de_gente: bool = False   # "se chama", "faz 80 anos": só se diz de gente e de bicho
+    verbo: str = ""       # "vence", "se chama"; vazio na 1ª pessoa
 
 
 _DONO = r"(?:(?:o|a|os|as)\s+)?(?:meu|minha|meus|minhas|nosso|nossa|nossos|nossas)\s+"
@@ -32,7 +33,7 @@ _VERBO = (r"é|são|fica|ficam|custa|custam|abre|abrem|fecha|fecham|vence|vencem
           r"cobra|cobram|entrega|entregam|precisa\s+ser|pertence|fala|falam|torce|"
           r"faz\s+(?:aniversário|anos|\d+\s+anos)|tem\s+(?:alergia|consulta|reunião|prova|aula|\d+)|"
           r"(?:está|estão|tá|tão)\s+(?=(?:n[oa]s?|em|debaixo|embaixo|dentro|atrás|guardad[oa]s?|com\s+(?:o|a|meu|minha))\s)")
-_COISA = re.compile(rf"^(?P<s>(?P<dono>{_DONO})?(?:(?<=\s)|(?:o|a|os|as)\s+)?(?:\S+\s+){{0,6}}?\S+)\s+(?P<v>{_VERBO})\s*(?P<r>\S.*)$",
+_COISA = re.compile(rf"^(?P<s>(?P<dono>{_DONO})?(?:(?<=\s)|(?:o|a|os|as)\s+)?(?:\S+\s+){{0,6}}?\S+)\s+(?P<v>{_VERBO})(?:\s+|(?<=\s))(?P<r>\S.*)$",
                     re.I | re.S)
 _COMECA = re.compile(rf"^(?:{_DONO}|(?:o|a|os|as)\s+)(?!que\b)", re.I)
 _EU = re.compile(
@@ -49,14 +50,19 @@ _PROBLEMA = re.compile(
     r"null?o?|none|bug\w*|demais|ordem|dificil|complicad\w+|cansad\w+|triste\w*)\b")
 _PERGUNTA = re.compile(r"\b(?:qual|quais|como|quando|onde|quem|quanto|quantos|quantas|por que|porque|ou|sera|ne|"
                        r"que (?:horas?|dias?|mes|ano|lugar|lado|rua|andar|tamanho|cor|numero|nome|jeito|tipo))\b")
+_QUANDO_ANTES = re.compile(r"^(?P<q>hoje|amanhã|amanha|depois de amanhã|depois de amanha|dia \d{1,2}|"
+                           r"n[ao] (?:segunda|terça|quarta|quinta|sexta|sábado|domingo)(?:-feira)?)\s*,?\s+(?P<r>.+)$", re.I)
 MAX_PALAVRAS = 25
 
 
 def ler(mensagem: str) -> Relato | None:
     """O que a pessoa contou, ou None se a frase é outra coisa."""
     frase = " ".join(mensagem.split()).rstrip(" .!")
+    m = _QUANDO_ANTES.match(frase)       # "amanhã eu tenho prova" → "eu tenho prova amanhã" (2.31)
+    if m and _EU.match(f"{m['r']} {m['q']}"):
+        frase = f"{m['r']} {m['q'].lower()}"
     normal = normalizar(frase)
-    if "?" in mensagem or ":" in frase and not re.search(r"\d:\d", frase) \
+    if "?" in mensagem or normal.endswith(" que") or ":" in frase and not re.search(r"\d:\d", frase) \
             or not 2 <= len(normal.split()) <= MAX_PALAVRAS \
             or _PROBLEMA.search(normal) or _PERGUNTA.search(normal):
         return None
@@ -72,4 +78,4 @@ def ler(mensagem: str) -> Relato | None:
     if not m:
         return None
     de_gente = normalizar(m["v"]).startswith(("se chama", "faz"))
-    return Relato(frase, m["s"], m["r"], pessoal, de_gente)
+    return Relato(frase, m["s"], m["r"], pessoal, de_gente, m["v"])

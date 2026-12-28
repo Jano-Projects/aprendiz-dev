@@ -225,7 +225,8 @@ class Dialogo:
             return None
         # O que vem depois do "e": "em Portugal", "o tfidf".
         cauda = " ".join(_palavras_originais(mensagem)[1:]).strip(" ?!.,;:")
-        if not cauda:
+        # "e o que é join?" já é uma pergunta inteira, não a continuação da anterior (2.31).
+        if not cauda or normalizar(cauda).startswith(("o que ", "a que ")):
             return None
         base = _palavras_originais(anterior.strip().rstrip("?!.").strip())
         segunda = tokens[1] if len(tokens) > 1 else ""

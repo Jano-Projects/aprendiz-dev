@@ -180,7 +180,10 @@ class BuscaMixin:
             return FOLGA_MELHOR_ASSUNTO if unico and bate[c.id] == maior else FOLGA_ASSUNTO
 
         aceitos = [c for c in candidatos
-                   if c.confianca >= folga(c) * limiar and self._cobre_palavra_forte(consulta, c)]
+                   if (c.confianca >= folga(c) * limiar and self._cobre_palavra_forte(consulta, c))
+                   # A mesma pergunta que o dono ensinou não depende da nota (2.31).
+                   or (consulta.conteudo and not dono_definiu and not c.conhecimento.get("addon_id")
+                       and self._mesmas_palavras(consulta, c))]
         # Quem declarou exatamente esta pergunta (pergunta ou variação) vem antes
         # de tudo: "o que é c?" é a variação do fragmento sobre a linguagem C.
         exata = {c.id: self._mesmas_palavras(consulta, c) for c in aceitos}

@@ -134,8 +134,10 @@ class CofreMixin:
         if assunto == memoria_chat.ULTIMO:
             anterior = contexto.get("resposta") or {}
             meta = anterior.get("meta") or {}
-            ids = [f["id"] for f in meta.get("fontes") or []] if meta.get("tipo") == "ensino" else []
-            dono = [c for c in map(self.banco.obter_conhecimento, ids) if c and not c.get("addon_id")]
+            ids = [f["id"] for f in meta.get("fontes") or []] if meta.get("tipo") in ("ensino", "conhecimento") else []
+            dono = [c for c in map(self.banco.obter_conhecimento, ids) if c]
+            # A resposta que a pessoa acabou de ver também é "isso" (2.31), se foi ela que ensinou.
+            dono = [] if any(c.get("addon_id") for c in dono) else dono
             addons: list[dict] = []
             if not dono:
                 if not forte:

@@ -327,6 +327,84 @@ valor novo não fica escrito na conversa.
 Em 40 frases escritas antes de ver o resultado, reconheceu 17 de 20 relatos e ofereceu guardar 3 de 20 dúvidas
 (`ferramentas/dados/relatos.json`).
 
+### Outras formas de perguntar (2.31)
+
+Quem conta escreve "a conta de luz vence dia 10"; quem pergunta escreve "que dia pago a luz?". Os addons trazem várias
+perguntas para cada resposta; o que a pessoa ensinava entrava só com a frase dela, e metade das perguntas ficava logo
+abaixo do limiar. Agora `capacidades/perguntas.py` escreve essas perguntas pelo verbo da frase:
+
+| A frase tem | Ganha |
+|---|---|
+| vence | quando vence, vencimento de, que dia pago |
+| mora, moro | onde mora, endereço, cidade |
+| se chama | nome de, quem é |
+| fica, está, guardei | onde está, onde guardei, cadê |
+| abre, fecha, passa | que horas, que dia, horário de |
+
+- Elas ficam na coluna `variacoes`, que os addons já usavam. No índice entram só as palavras que faltam.
+- O **valor** não entra nas perguntas, e o que está no cofre não é lido.
+- O que já estava guardado ganha as perguntas ao abrir a 2.31, uma vez, sem mudar o texto.
+- A primeira pergunta identifica o fato: contar "a conta de luz vence dia 15" oferece trocar o dia 10.
+
+**Sem falar de outra coisa.** Com mais perguntas, "que dia passa **o lixo**" acharia o caminhão do gás. Se a coisa ou a
+pessoa da pergunta (depois de *o, a, meu, minha*) não está no fato, a resposta sai como "Não tenho nada sobre **lixo**".
+E "qual a senha do cartão?" nunca é respondida por um addon: só a pessoa pode ter ensinado.
+
+Em 29 perguntas abertas depois das regras prontas, com os addons instalados: 15 respondidas na 2.30, 27 na 2.31. Nas 10
+sobre o que não foi contado, as respostas inventadas foram de 4 para nenhuma (`ferramentas/dados/memoria_pessoal.json`).
+
+### Conversar sobre o que foi ensinado (2.31)
+
+`core/assistente_pessoal.py` só olha os fatos da pessoa. Se nenhum serve, a mensagem segue o caminho de sempre.
+
+| Você diz | Ele faz |
+|---|---|
+| "e a de água?", "onde ela estuda?" | refaz a pergunta para a outra coisa ou pessoa e mostra o que entendeu |
+| "a conta de luz vence dia 12?" | compara com o guardado: **sim**, **não é o que eu tenho guardado** ou **não sei dizer** |
+| "na verdade é dia 22", "mudou para 109 reais" | oferece trocar o valor da última resposta |
+| "minha moto não está mais na oficina" | oferece esquecer |
+| "o que você sabe sobre mim?", "quais contas vencem?" | lista tudo; do cofre, só o nome |
+
+O "não" só sai quando um valor exclui o outro (dia 10 e dia 12). "Minha filha tem alergia a leite?" com só amendoim
+guardado dá "não sei dizer": ela pode ter as duas. Nada é trocado nem apagado sem o seu "sim".
+
+Em 19 conversas abertas depois das regras prontas, as inteiramente certas foram de 3 (2.30) para 17
+(`ferramentas/dados/conversas_pessoais.json`).
+
+### Datas do que foi ensinado (2.31)
+
+`capacidades/agenda.py` lê as datas dos fatos e faz as contas; `core/assistente_agenda.py` conversa.
+
+| A frase | Quando acontece |
+|---|---|
+| "a conta de luz vence dia 10" | todo mês |
+| "o caminhão do gás passa na quarta" | toda semana |
+| "minha mãe faz aniversário em 12 de maio" | todo ano |
+| "a reunião é dia 14" | só no próximo dia 14 depois de ensinado |
+
+- Perguntas: "o que vence esta semana?", "tenho algo amanhã?", "e semana que vem?", "quanto falta para a reunião?",
+  "quantos anos minha filha tem?".
+- "A entrevista é **amanhã**" viraria mentira no dia seguinte: a oferta de guardar já mostra a data no lugar.
+- Com só o mês ("o IPVA vence em janeiro"), o fato aparece nas perguntas sobre o mês, sem inventar um dia.
+- Horário de loja e o que já foi feito ("paguei dia 5") não são compromissos.
+- Ele responde quando perguntam. **Não avisa sozinho.**
+
+Em 17 perguntas abertas depois das regras prontas, as certas foram de 2 (2.30) para 16
+(`ferramentas/dados/agenda_pessoal.json`).
+
+### Escrita rápida (2.31)
+
+A busca já entendia "qd" e "oq", mas quem lê a frase inteira (contar, conferir, corrigir, datas) não.
+`linguagem/escrita.py` escreve a frase por extenso antes dessas etapas: "minha moto ta na oficina" → "minha moto está na
+oficina"; "na vdd e dia 12" → "na verdade é dia 12".
+
+- Só troca palavras inteiras de uma lista. Nomes e valores ("a sala é a q1") ficam como foram escritos.
+- A oferta de guardar mostra a frase já por extenso, antes do "sim". No que parece senha ou documento, nada é trocado.
+- Vale só para o que a pessoa ensinou: as perguntas aos addons seguem como antes.
+
+Em 23 conversas abertas depois das regras prontas, as certas foram de 5 (2.30) para 23
+(`ferramentas/dados/escrita_rapida.json`).
+
 ### Recomendação de addon
 
 O addon de compreensão leva uma cópia resumida do catálogo da loja oficial (id, nome,

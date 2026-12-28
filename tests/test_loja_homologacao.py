@@ -34,6 +34,8 @@ PISO_PESSOAL = {"busca": "calibrado", "acertos": 41, "inventou": 1}
 # Eram 22 e 138 com 290 perguntas; com a prova 4 (2.30) são 380.
 PISO_NOVAS = {"enganou": 26, "certas": 182}
 # Relatos (2.30): de 75 contos, os que ficam sem a oferta de guardar; de 75 dúvidas, as que a recebem.
+# Memória pessoal (2.31): de umas 30 perguntas por grupo sobre o que a pessoa contou, as que ficam sem resposta certa.
+MEMORIA_ERROS = 2
 PISO_RELATOS = {"perdeu": 8, "demais": 4}
 
 # Fração mínima de perguntas que continuam certas depois de cada transformação
@@ -190,3 +192,103 @@ def test_relatos_oferece_guardar_so_o_que_e_da_pessoa(homologar, com_loja, pasta
             (perdeu if f["conta"] else demais).append(f["frase"])
     assert len(perdeu) <= PISO_RELATOS["perdeu"], perdeu
     assert len(demais) <= PISO_RELATOS["demais"], demais
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_memoria_pessoal_acha_o_que_a_pessoa_contou(homologar, com_loja, pasta_loja, grupo):
+    """Conta, confirma com "sim" e pergunta com outras palavras (memoria_pessoal.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "memoria_pessoal.json").read_text(encoding="utf-8"))
+    fatos = [f for f in dados["fatos"] if f["grupo"] == grupo]
+    for f in fatos:
+        com_loja.responder("sim", com_loja.responder(f["conta"])["conversa_id"])
+    errou = []
+    for p in (p for f in fatos for p in f["perguntas"]):
+        m = com_loja.responder(p["pergunta"])["mensagem"]
+        if m["meta"]["tipo"] != "conhecimento" or p["certo"].lower() not in m["texto"].lower():
+            errou.append(p["pergunta"])
+    assert len(errou) <= MEMORIA_ERROS, errou
+    inventou = [p for p in dados["sem resposta"]
+                if com_loja.responder(p)["mensagem"]["meta"]["tipo"] == "conhecimento"]
+    assert not inventou, inventou
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_conversas_sobre_o_que_a_pessoa_ensinou(homologar, com_loja, pasta_loja, grupo):
+    """Continuar, conferir, corrigir, esquecer e pedir tudo (conversas_pessoais.json)."""
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "conversas_pessoais.json").read_text(encoding="utf-8"))
+    dados = dados["grupos"][grupo]
+    errou = []
+    for conversa in dados["conversas"]:
+        for c in com_loja.banco.todos_conhecimentos():   # cada conversa começa com os mesmos fatos
+            if not c.get("addon_id"):
+                com_loja.banco.remover_conhecimento(c["id"])
+        for f in dados["fatos"]:
+            com_loja.ensinar(f[0].upper() + f[1:])
+        id_ = None
+        for fala, tem, nao_tem in conversa:
+            r = com_loja.responder(fala, id_)
+            id_, texto = r["conversa_id"], r["mensagem"]["texto"].lower()
+            certo = texto.lstrip("*").startswith(tem) if tem in ("sim", "não") else tem.lower() in texto
+            if not certo or (nao_tem and nao_tem.lower() in texto):
+                errou.append((fala, texto[:120]))
+                break
+    assert len(errou) <= 1, errou
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_agenda_do_que_a_pessoa_contou(homologar, com_loja, pasta_loja, grupo):
+    """ "o que vence esta semana?", "quanto falta para…?" (agenda_pessoal.json), num dia fixo."""
+    from datetime import date
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "agenda_pessoal.json").read_text(encoding="utf-8"))
+    com_loja.hoje = lambda: date.fromisoformat(dados["hoje"])
+    com_loja._contado_em = lambda c: com_loja.hoje()
+    for f in dados["grupos"][grupo]["fatos"]:
+        com_loja.responder("sim", com_loja.responder(f)["conversa_id"])
+    errou = []
+    for pergunta, tem, nao_tem in dados["grupos"][grupo]["perguntas"]:
+        texto = com_loja.responder(pergunta)["mensagem"]["texto"].lower()
+        if not all(t in texto for t in tem) or any(t in texto for t in nao_tem):
+            errou.append((pergunta, texto[:150]))
+    assert not errou, errou
+
+
+@pytest.mark.parametrize("grupo", ["ajuste", "prova"])
+def test_escrita_rapida(homologar, com_loja, pasta_loja, grupo):
+    """ "qd vence a luz", "minha moto ta na oficina" (escrita_rapida.json), num dia fixo."""
+    from datetime import date
+    for id_ in homologar.ADDONS_DAS_NOVAS:
+        com_loja.instalar_addon((pasta_loja / "addons" / f"{id_}.aprendiz").read_bytes())
+    dados = json.loads((homologar.PERGUNTAS_NOVAS.parent / "escrita_rapida.json").read_text(encoding="utf-8"))
+    hoje = date.fromisoformat(dados["hoje"])
+    com_loja.hoje = lambda: hoje
+    com_loja._contado_em = lambda c: hoje
+    dados, errou = dados["grupos"][grupo], []
+
+    def fatos():
+        return sorted(c["conteudo"] for c in com_loja.banco.todos_conhecimentos() if not c.get("addon_id"))
+
+    inicio = None
+    for conversa in dados["conversas"]:
+        if inicio is None or fatos() != inicio:      # cada conversa começa com os mesmos fatos
+            for c in com_loja.banco.todos_conhecimentos():
+                if not c.get("addon_id"):
+                    com_loja.banco.remover_conhecimento(c["id"])
+            for f in dados["fatos"]:
+                com_loja.responder("sim", com_loja.responder(f)["conversa_id"])
+            inicio = fatos()
+            assert len(inicio) == len(dados["fatos"]), inicio
+        id_ = None
+        for fala, tem, nao_tem in conversa:
+            r = com_loja.responder(fala, id_)
+            id_, texto = r["conversa_id"], r["mensagem"]["texto"].lower()
+            certo = texto.lstrip("*").startswith("não é o que") if tem == ["não"] else all(t in texto for t in tem)
+            if not certo or any(t in texto for t in nao_tem) or r["mensagem"]["meta"]["tipo"] == "incerto":
+                errou.append((fala, texto[:120]))
+                break
+    assert not errou, errou

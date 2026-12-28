@@ -26,7 +26,7 @@ from aprendiz.linguagem.normalizador import normalizar
 
 # ------------------------------------------------------------------ ESQUECER
 # Só o imperativo: "excluir o pedido 5" e "como apagar registros" são dúvidas, não pedidos.
-_VERBOS_FORTES = r"(?:esquece|esqueca|esquecam|desaprende|desaprenda)"
+_VERBOS_FORTES = r"(?:(?<=pode )esquecer|esquece|esqueca|esquecam|desaprende|desaprenda)"
 _VERBOS_FRACOS = r"(?:apaga|apague|remove|remova|deleta|delete|exclui|exclua)"
 _VERBOS_ESQUECER = rf"(?P<v>{_VERBOS_FORTES}|{_VERBOS_FRACOS})"
 _LIGACAO = r"(?:sobre|de|do|da|dos|das|que)"
@@ -202,3 +202,12 @@ _PARECE_SENSIVEL = re.compile(r"\b(?:senha|senhas|pin|codigo|cartao|cvv|token|ch
 
 def parece_sensivel(pergunta: str | None) -> bool:
     return bool(pergunta) and bool(_PARECE_SENSIVEL.search(normalizar(pergunta)))
+
+
+_DADO_PESSOAL = re.compile(r"^(?:qual (?:e |era )?|me (?:diz|diga|fala|passa|mostra) |sabe )(?:a |o |meu |minha )*"
+                           r"(?:senha|pin|cpf|rg|cvv|login|agencia|numero (?:da conta|do cartao|do cpf|do rg))\b")
+
+
+def pergunta_dado_pessoal(mensagem: str) -> bool:
+    """"qual a senha do cartão?", "me passa o cpf da Ana": só a pessoa pode ter ensinado (2.31)."""
+    return bool(_DADO_PESSOAL.match(normalizar(mensagem)))
