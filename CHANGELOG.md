@@ -6,6 +6,25 @@ seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.32.0] - 2026-12-29
+
+### Adicionado
+- **Homologação do JasperLivre 1.0 (LTS)**, com as ações que ele ganhou desde a 0.21: explicar as condições e as
+  fórmulas, mostrar onde algo é usado e o que nada usa, criar e tirar condições, criar e mudar fórmulas, abrir uma
+  janela e contar as novidades. São 27 comandos, 17 dúvidas e 5 perguntas de várias partes a mais. Com o
+  addon do JasperLivre 3.0, o lote de perguntas de várias partes passou de 49 certas e 1 trocada (de 57) para 53 e
+  nenhuma (de 62).
+
+### Corrigido
+- **O nome do campo que também é palavra comum.** Em "filtra por período pelo campo DATA", "DATA" sumia da frase e o
+  Aprendiz perguntava qual era o campo. Vale para DATA, ITEM, PRODUTO, DIA e MERCADORIA, depois de "campo" (ou
+  "parâmetro", "fórmula"…) ou escritos em maiúsculas.
+- "Onde o campo valor é usado?" só valia com o nome em maiúsculas; em minúsculas, a resposta vinha da base.
+- **As palavras de uma opção não viram mais o nome.** "Filtra pelo campo dt com datas como texto" procurava um campo
+  chamado "datas".
+- **Perguntar se pode não faz.** "Posso apagar um campo sem quebrar o relatório?" era lido como ordem de remover. Agora
+  é dúvida, assim como "devo…?" e "será que…?".
+
 ## [2.31.0] - 2026-12-28
 
 ### Adicionado

@@ -84,6 +84,8 @@ Como o assistente tira um parâmetro `texto` da frase (quando a ação tem um s�
   from vendas* → `select nome, valor from vendas` (vírgulas, aspas e `*` preservados);
 - um **código** com pontos ou com 8 dígitos ou mais vai inteiro, e não vira número: *inclui o 0901.21.00 na
   nota* → `0901.21.00`;
+- o nome logo depois de *campo*, *coluna*, *parâmetro*, *variável* ou *fórmula* (2.32), mesmo que seja uma palavra
+  comum: *filtra por período pelo campo DATA* → `DATA`;
 - fora isso, as palavras que **não** estão nos `exemplos` da ação. Por isso os exemplos devem ser genéricos
   (*adiciona o campo*, e não *adiciona o campo cidade*): uma palavra do exemplo some do valor extraído.
 
@@ -172,7 +174,8 @@ o ignora). Com ele, a ação pode ter parâmetros opcionais (`nome`, para um ite
   relatório?* lista; *quais parâmetros devo criar?* é dúvida. Um número de até três dígitos é o do item (2.28); um
   ano ou uma data fala da regra, e *o que é…* pede o conceito: os dois são dúvida. Por isso, dê vários `exemplos` do jeito que se pergunta;
 - **nunca** usa uma pergunta para mudar algo: *o relatório está em paisagem ou retrato?* e *mostra a consulta* não
-  chamam uma ação sem `consulta`, a não ser que um exemplo dela comece com a mesma palavra;
+  chamam uma ação sem `consulta`, a não ser que um exemplo dela comece com a mesma palavra. *Posso apagar um
+  campo?* e *devo trocar a consulta?* também não (2.32): quem pergunta se pode ainda não mandou;
 - não mostra quando a frase manda mudar (*troca o sql*).
 
 Uma ação que muda a tela, mesmo sem parâmetros (*numera as páginas*), **não** é consulta. Nas ferramentas que não
@@ -269,12 +272,19 @@ Falha:
 A ferramenta executa a ação **e atualiza a própria tela** (preenche os campos, destaca o resultado).
 O assistente só mostra a `mensagem` no chat.
 
+O arquivo de execução pode aparecer antes de a janela ficar pronta. Um pedido que chega nesse meio-tempo deve
+**esperar** a ferramenta terminar de abrir (o JasperLivre 1.0 espera até 10 s), e não falhar: o assistente aguarda a
+resposta por até 45 s.
+
 ## 6. Segurança
 
 - Escutar só em `127.0.0.1`; nunca em `0.0.0.0`.
 - Comparar o token em tempo constante.
 - **Não** enviar cabeçalhos CORS: assim uma página aberta no navegador não consegue chamar a ponte.
-- Validar todos os parâmetros pelo manifesto antes de executar.
+- Validar todos os parâmetros pelo manifesto antes de executar: ação declarada, obrigatórios, tipos e `opcoes` (sem
+  diferenciar maiúsculas nem acentos). Um pedido recusado não muda nada na tela.
+- Conferir de novo a confirmação: a ação com `confirmar: true` sem `"confirmado": true` é recusada com
+  `precisa_confirmacao`, mesmo que o assistente já devesse ter perguntado.
 
 ## 7. Versão da ponte
 

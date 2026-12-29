@@ -100,3 +100,46 @@ def test_partes_que_pedem_a_mesma_coisa_sao_um_pedido_so(ponte):
     frase = "de onde sai e para onde vai a nota?"
     assert ponte.dividir(frase, "calculadora-rtc") is None
     assert acao(ponte, frase, "calculadora-rtc") == "mostrar_operacao"
+
+
+@pytest.mark.parametrize("frase,nome", [
+    ("filtra por período pelo campo DATA", "DATA"), ("filtra por período pelo campo DATA no Oracle", "DATA"),
+    ("filtra por período pelo campo DATA com datas como texto", "DATA"), ("filtra a partir de DATA", "DATA"),
+    ("filtra pelo campo data", "data"), ("filtra pelo campo dt com datas como texto", "dt"),
+    ("filtra pelo campo CIDADE", "CIDADE"), ("FILTRA PELO CAMPO CIDADE", "CIDADE"),
+    ("tira a condição do campo DATA", "DATA"), ("remove a condição do campo CIDADE", "CIDADE")])
+def test_nome_do_campo_que_tambem_e_palavra_comum(ponte, frase, nome):
+    """2.32: "data" é o nome mais comum de campo e sumia da frase; as palavras da opção viravam o nome."""
+    pedido = ponte.interpretar(frase, "jasperlivre")
+    assert pedido.acao in ("adicionar_condicao", "remover_condicao") and pedido.parametros["campo"] == nome
+    assert "texto" not in frase or pedido.parametros["datas"] == "como texto"
+
+
+def test_campo_chamado_data_com_o_tipo_data(ponte):
+    for frase in ("adiciona o campo data", "adiciona o campo data do tipo data"):
+        assert ponte.interpretar(frase, "jasperlivre").parametros == {"nome": "data", "tipo": "data"}
+
+
+def test_sem_nome_na_frase_o_aprendiz_pergunta(ponte):
+    pedido = ponte.interpretar("filtra por período", "jasperlivre")
+    assert pedido.falta == ["campo"] and "campo" not in pedido.parametros
+
+
+@pytest.mark.parametrize("frase", ["posso apagar um campo sem quebrar o relatório?", "posso remover o campo cidade?",
+                                   "será que devo trocar a consulta?", "devo agrupar o relatório por cidade?"])
+def test_perguntar_se_pode_nao_faz(ponte, frase):
+    """2.32: "posso apagar…?" quer saber antes de fazer."""
+    assert acao(ponte, frase) is None
+
+
+@pytest.mark.parametrize("frase,esperada,nome", [
+    ("onde o campo valor é usado?", "mostrar_dependencias", "valor"), ("quem usa o campo cidade?", "mostrar_dependencias", "cidade"),
+    ("o que faz a fórmula margem?", "explicar_formulas", "margem"), ("de que a fórmula margem depende?", "mostrar_dependencias", "margem")])
+def test_nome_em_minusculas_na_pergunta(ponte, frase, esperada, nome):
+    pedido = ponte.interpretar(frase, "jasperlivre")
+    assert pedido.acao == esperada and pedido.parametros == {"nome": nome}
+
+
+@pytest.mark.parametrize("frase", ["onde o campo novo deve ficar?", "o que faz o campo esticar?"])
+def test_nome_em_minusculas_nao_engole_a_duvida(ponte, frase):
+    assert acao(ponte, frase) is None

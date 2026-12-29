@@ -687,6 +687,114 @@
       [
         "por que a compilação do DANFE falhou?",
         "explicar_compilacao"
+      ],
+      [
+        "quais condições tem a consulta?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais filtros tem o relatório?",
+        "explicar_condicoes"
+      ],
+      [
+        "o que a consulta filtra?",
+        "explicar_condicoes"
+      ],
+      [
+        "quais linhas o banco envia?",
+        "explicar_condicoes"
+      ],
+      [
+        "explica a fórmula MARGEM",
+        "explicar_formulas"
+      ],
+      [
+        "quais fórmulas tem o relatório?",
+        "explicar_formulas"
+      ],
+      [
+        "o que faz a fórmula V_TOTAL?",
+        "explicar_formulas"
+      ],
+      [
+        "onde o campo VALOR é usado?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quem usa o parâmetro DATA_INI?",
+        "mostrar_dependencias"
+      ],
+      [
+        "quais campos não são usados?",
+        "listar_sem_uso"
+      ],
+      [
+        "tem algum campo sem uso?",
+        "listar_sem_uso"
+      ],
+      [
+        "filtra por período pelo campo DATA",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra por período pelo campo DATA no Oracle",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra por período pelo campo DATA com datas como texto",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra pelo campo CIDADE",
+        "adicionar_condicao"
+      ],
+      [
+        "filtra cliente que contém",
+        "adicionar_condicao"
+      ],
+      [
+        "cria um filtro por período",
+        "adicionar_condicao"
+      ],
+      [
+        "tira a condição do campo DATA",
+        "remover_condicao"
+      ],
+      [
+        "remove a condição do campo CIDADE",
+        "remover_condicao"
+      ],
+      [
+        "tira o filtro do campo cidade",
+        "remover_condicao"
+      ],
+      [
+        "cria a fórmula: DOBRO = {VALOR} * 2",
+        "criar_formula"
+      ],
+      [
+        "muda a fórmula: DOBRO = {VALOR} * 3",
+        "mudar_formula"
+      ],
+      [
+        "abre as condições",
+        "abrir_tela"
+      ],
+      [
+        "abre as fórmulas",
+        "abrir_tela"
+      ],
+      [
+        "abre o mapa de dependências",
+        "abrir_tela"
+      ],
+      [
+        "quais as novidades?",
+        "mostrar_novidades"
+      ],
+      [
+        "o que mudou nesta versão?",
+        "mostrar_novidades"
       ]
     ],
     "duvidas": [
@@ -857,6 +965,74 @@
       [
         "o que mudou no relatório?",
         "Comparar com"
+      ],
+      [
+        "como filtro por período?",
+        "Shift+F7"
+      ],
+      [
+        "o sistema envia a data como texto, o que faço?",
+        "como texto"
+      ],
+      [
+        "deu Long cannot be cast to Date",
+        "como texto"
+      ],
+      [
+        "erro ao converter o parâmetro de data no erp",
+        "como texto"
+      ],
+      [
+        "o relatório não traz as vendas do último dia",
+        "último dia"
+      ],
+      [
+        "qual a diferença entre a condição e o filtro do relatório?",
+        "banco"
+      ],
+      [
+        "como crio uma fórmula?",
+        "F7"
+      ],
+      [
+        "como faço um se então?",
+        "então"
+      ],
+      [
+        "para que serve o mapa de dependências?",
+        "depende"
+      ],
+      [
+        "como tiro uma condição da consulta?",
+        "Shift+F7"
+      ],
+      [
+        "o que é uma condição da consulta?",
+        "banco"
+      ],
+      [
+        "posso apagar um campo sem quebrar o relatório?",
+        "Mapa de dependências"
+      ],
+      [
+        "como adiciono uma tabela na consulta?",
+        "Ctrl+F7"
+      ],
+      [
+        "o arquivo mudou no disco, o que eu faço?",
+        "outro nome"
+      ],
+      [
+        "qual versão do jasperlivre devo instalar?",
+        "LTS"
+      ],
+      [
+        "quando usar fórmula ou condição?",
+        "banco"
+      ],
+      [
+        "cannot format given object as a number",
+        "DecimalFormat"
       ]
     ],
     "varios": [

@@ -78,6 +78,13 @@ _VAZIAS = {
     "hoje", "amanha", "ontem", "ai", "aqui", "agora", "isso", "esse", "essa", "este", "esta",
 }
 
+# Depois destas palavras vem o nome de algo do documento: "pelo campo DATA", "a fórmula MARGEM" (2.32).
+_ANTES_DO_NOME = frozenset({"campo", "coluna", "parametro", "variavel", "formula"})
+# "onde o campo valor é usado?", "o que faz a fórmula margem?": o nome dito em minúsculas (2.32).
+_PERGUNTA_COM_NOME = re.compile(r"^(?:onde|quem|de que|do que|o que)\b.*\b[oa] (?:campo|coluna|parametro|variavel|formula) (\w+)")
+# Palavras vazias que também são nomes comuns de campo: "filtra pelo campo data".
+_VAZIA_QUE_E_NOME = frozenset({"data", "dia", "item", "produto", "mercadoria"})
+
 # Ações que só leem a tela (2.27). O manifesto diz com `"consulta": true`; numa ferramenta anterior a esse
 # campo, vale o começo do nome da ação.
 _NOME_DE_CONSULTA = re.compile(r"^(?:descrever|explicar|resumir|mostrar|listar|conferir)_")
@@ -85,6 +92,8 @@ _NOME_DE_CONSULTA = re.compile(r"^(?:descrever|explicar|resumir|mostrar|listar|c
 _PERGUNTA_ESTADO = re.compile(
     r"^(?:(?:o|a|os|as|esse|essa|esses|essas|este|esta|meu|minha)\s+[\w-]+\s+(?:(?:do|da|de|desse|deste|aberto|aberta)\s+)?"
     r"(?:[\w-]+\s+)?)?(?:esta|estao|tem|sao|ficou|usa|usam|possui)\b")
+# "posso apagar um campo sem quebrar o relatório?": quer saber antes de fazer (2.32).
+_PEDE_LICENCA = re.compile(r"^(?:e )?(?:se )?(?:eu )?(?:posso|podemos|devo|devemos|poderia eu|sera que)\b")
 # "o que é cbs?", "o que significa diverge?": pede o conceito, mesmo que a palavra também esteja na tela.
 _CONCEITO = re.compile(r"^(?:e )?o que (?:e|sao|significa|significam|quer dizer)\b")
 _VER = frozenset({"mostra", "mostre", "mostrar", "ver", "veja", "exibe", "exiba", "exibir", "lista", "liste", "listar"})
@@ -467,7 +476,11 @@ class Ponte:
             return False
         conhecidas |= {t for e in exemplos for t in e}
         mensagem = re.sub(r"\$[FPV]\{\w+\}|\b\w*[A-Za-z]\w*_\w+\b|\b(?!SQL\b)[A-Z][A-Z\d]{2,}\b", " ", mensagem)
-        palavras = _corrigir(normalizar(mensagem), conhecidas, conhecidas).split()
+        frase = normalizar(mensagem)
+        nome = _PERGUNTA_COM_NOME.search(frase)
+        if nome and nome.group(1) not in conhecidas | _MUDAR | _VAZIAS:
+            frase = f"{frase[:nome.start(1)]}{frase[nome.end(1):]}"
+        palavras = _corrigir(frase, conhecidas, conhecidas).split()
         return any(t in conhecidas for t in palavras) and all(
             t in conhecidas or t in _VAZIAS or t in _DO_QUE_ESTA_ABERTO or (t.isdigit() and len(t) <= 3) for t in palavras)
 
@@ -483,11 +496,12 @@ class Ponte:
     def _so_pergunta(alvo: str, acao: dict[str, Any]) -> bool:
         """
         A frase quer ver ou saber, e a ação muda alguma coisa: "o relatório está em retrato?" não põe em
-        retrato, "mostra a consulta" não troca a consulta. Vale o comando se um exemplo dele começa igual.
+        retrato, "mostra a consulta" não troca a consulta e "posso apagar um campo?" não apaga. Vale o comando
+        se um exemplo dele começa igual.
         """
         primeira = alvo.split()[0]
         abre_igual = any(normalizar(e).split()[:1] == [primeira] for e in acao.get("exemplos", []))
-        return not abre_igual and (primeira in _VER or bool(_PERGUNTA_ESTADO.match(alvo)))
+        return not abre_igual and (primeira in _VER or bool(_PERGUNTA_ESTADO.match(alvo) or _PEDE_LICENCA.match(alvo)))
 
     # ---- interpretação
     def interpretar(self, mensagem: str, ferramenta: str) -> Pedido | None:
@@ -581,8 +595,12 @@ class Ponte:
         if codigo:
             return codigo.group()
         conhecidas = {t for ex in acao.get("exemplos", []) for t in normalizar(ex).split()}
+        termos = re.findall(r"[\wÀ-ÿ'-]+", sem_datas)
+        dito = Ponte._nome_dito(termos)
+        if dito:
+            return dito
         sobra: list[str] = []
-        for original in re.findall(r"[\wÀ-ÿ'-]+", sem_datas):
+        for original in termos:
             chave = normalizar(original)
             if not chave or chave.isdigit() or chave in conhecidas:
                 if sobra:          # a sobra é um trecho só: o que vem depois de um buraco já é outra coisa
@@ -599,7 +617,26 @@ class Ponte:
                 palavras.pop()
             if palavras:
                 candidatos.append(" ".join(palavras))
-        return max(candidatos, key=len) if candidatos else None
+        if not candidatos:
+            return None
+        # "pelo campo dt com o banco novo": o trecho logo depois de "campo" é o nome, mesmo sendo o mais curto.
+        antes = {normalizar(b): normalizar(a) for a, b in zip(termos, termos[1:])}
+        return max(candidatos, key=lambda c: (antes.get(normalizar(c.split()[0])) in _ANTES_DO_NOME, len(c)))
+
+    @staticmethod
+    def _nome_dito(termos: list[str]) -> str | None:
+        """
+        O nome de um campo que também é palavra comum: "pelo campo DATA", "tira a condição do campo data",
+        "filtra a partir de DATA". Fora dessas formas, "data" continua vazia ("na data de hoje").
+        """
+        gritada = all(t.isupper() for t in termos if len(t) > 3)      # A FRASE TODA EM MAIÚSCULAS não diz nada
+        for anterior, termo in zip(["", *termos], termos):
+            chave, nome = normalizar(termo), termo.isupper() and len(termo) >= 2 and not gritada
+            if normalizar(anterior) in _ANTES_DO_NOME and (nome or chave in _VAZIA_QUE_E_NOME):
+                return termo
+            if nome and chave in _VAZIA_QUE_E_NOME:
+                return termo
+        return None
 
     def _preencher(self, pedido: Pedido, acao: dict[str, Any], mensagem: str) -> None:
         # Estados (2.25): saem da frase antes de tudo, para não virarem parte do nome do produto.
@@ -628,6 +665,9 @@ class Ponte:
             # A opção escolhida não faz parte do texto: "adiciona o campo total decimal" → nome "total".
             usadas = {t for n, e in acao.get("parametros", {}).items() if e.get("tipo") == "escolha"
                       and n in pedido.parametros for t in normalizar(str(pedido.parametros[n])).split()}
+            dito = self._nome_dito(re.findall(r"[\wÀ-ÿ'-]+", mensagem)) if ":" not in mensagem else None
+            if dito:
+                usadas = set()
             if usadas:
                 # Um trecho curto depois da vírgula que só diz a opção sai inteiro: ", quem vende é a indústria" (2.25).
                 partes = mensagem.split(",")
