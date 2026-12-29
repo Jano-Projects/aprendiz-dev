@@ -49,7 +49,7 @@ português, perguntando o que faltar e confirmando antes de gravar ou apagar.
 | Ferramenta | O que dá para pedir |
 |---|---|
 | [Calculadora RTC Fácil](https://github.com/Jano-Projects/calculadora-rtc-facil) | *qual a diferença de imposto do chocolate entre hoje e 01/03/2027*, *calcula o café em 01/07/2027*, *adiciona o chocolate na nota com valor 12,50*, *calcula a nota*, *resume a nota* |
-| [JasperLivre](https://github.com/Jano-Projects/jasperlivre) | *cria um relatório novo com grupos em paisagem*, *adiciona o campo valor decimal*, *usa esta consulta: select ...*, *por que a compilação falhou?*, *salva e compila* |
+| [JasperLivre](https://github.com/Jano-Projects/jasperlivre) | *cria um relatório novo com grupos em paisagem*, *adiciona o campo valor decimal*, *filtra por período pelo campo DATA*, *quais condições tem a consulta?*, *por que a compilação falhou?*, *salva e compila* |
 
 Em qualquer uma, *o que posso pedir aqui?* lista as ações, e sugestões clicáveis aparecem acima
 da caixa de mensagem. Tudo fica no computador: a ponte só aceita conexões da própria máquina, com

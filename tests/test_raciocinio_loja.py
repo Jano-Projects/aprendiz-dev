@@ -30,7 +30,7 @@ CASOS = {f: c for f, c in json.loads((DADOS / "raciocinio" / "casos.json").read_
 ESSENCIAIS = ["compreensao-portugues", "dialogo-portugues", "vetores-portugues", "portugues-brasil"]
 # (ferramenta, lote): (piso de respostas certas, teto de respostas trocadas)
 PISOS = {("calculadora-rtc", "ajuste"): (92, 1), ("calculadora-rtc", "inedito"): (5, 2),
-         ("jasperlivre", "ajuste"): (49, 1)}
+         ("jasperlivre", "ajuste"): (53, 0)}
 
 
 @pytest.fixture(scope="module")
