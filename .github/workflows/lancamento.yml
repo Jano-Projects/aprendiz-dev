@@ -121,7 +121,7 @@ jobs:
           - { nome: 'Ubuntu (mais recente)', imagem: 'ubuntu:rolling', pacote: deb }
           - { nome: 'Fedora (mais recente)', imagem: 'fedora:latest', pacote: rpm }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: pacotes-linux, path: pacotes }
       - name: Instalar o pacote
         run: |
@@ -166,7 +166,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: pacotes-windows, path: pacotes }
       - name: Instalar, abrir, conversar, conferir a Ponte Jano e desinstalar
         shell: pwsh
@@ -227,7 +227,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: baixados }
       - name: Publicar
         env:
